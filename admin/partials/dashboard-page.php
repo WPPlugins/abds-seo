@@ -1,0 +1,200 @@
+<?php
+/**
+ * Dashboard: overall SEO score, scan history, prioritized page list — laid out
+ * as a bento grid (Stage 7.6), with the overall score as the hero card and the
+ * rest as smaller cards around it. A React screen mounts into
+ * #abds-seo-dashboard-root when build/admin.js is present (see
+ * ABDS_SEO_Admin::enqueue_assets()).
+ *
+ * @package ABDS_SEO
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Wrapped in an immediately-invoked closure so every variable below is a
+ * genuine function-local, not a top-level "global" one — WordPress.NamingConventions.PrefixAllGlobals
+ * otherwise treats top-level script variables in an included file the same
+ * as real globals and demands an abds_seo_ prefix on template-local names
+ * like $row or $settings, which would be misleading (they are private to
+ * this render pass, never read from outside it).
+ */
+( function () {
+	global $wpdb;
+
+	$page_scores_table = $wpdb->prefix . 'abds_seo_page_scores';
+	$scans_table       = $wpdb->prefix . 'abds_seo_scans';
+
+	// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $page_scores_table/$scans_table are built only from $wpdb->prefix plus a hardcoded literal, never user input, so string interpolation is safe here ($wpdb->prepare() cannot parameterize identifiers anyway). This dashboard is an admin-only screen loaded rarely (one pageview per visit), so the summary aggregates are recomputed on each load rather than cached — the query cost is negligible next to the page's own render cost.
+	$avg_technical = $wpdb->get_var( "SELECT AVG(technical_score) FROM {$page_scores_table}" );
+	$avg_content   = $wpdb->get_var( "SELECT AVG(content_score) FROM {$page_scores_table}" );
+	$last_scan     = $wpdb->get_row( "SELECT * FROM {$scans_table} ORDER BY id DESC LIMIT 1" );
+
+	// phpcs:enable
+
+	// Ranked by ABDS_SEO_Priority_Service, not by raw score: a broken page
+	// nobody visits matters less than a slightly-off page carrying real
+	// traffic. Passing false forbids an inline GSC call — a cache miss
+	// queues a background refresh instead of stalling this page load.
+	$attention = ( new ABDS_SEO_Priority_Service() )->get_attention_list( 10, false );
+
+	$abds_seo_license_status = ( new ABDS_SEO_License_Store() )->get_status();
+	$abds_seo_license_state  = (string) ( $abds_seo_license_status['status'] ?? 'none' );
+	$abds_seo_license_labels = array(
+		'active'             => __( 'License active', 'abds-seo' ),
+		'expired'            => __( 'License expired', 'abds-seo' ),
+		'revoked'            => __( 'License revoked', 'abds-seo' ),
+		'not_found'          => __( 'License not found', 'abds-seo' ),
+		'site_limit_reached' => __( 'Site limit reached', 'abds-seo' ),
+		'none'               => __( 'License not activated', 'abds-seo' ),
+	);
+	$abds_seo_license_label  = $abds_seo_license_labels[ $abds_seo_license_state ] ?? $abds_seo_license_labels['none'];
+	$abds_seo_settings_url   = admin_url( 'admin.php?page=abds-seo-settings' );
+
+	// The overall score is the focus of the dashboard — the average of the
+	// technical and content scores when both exist, otherwise whichever is
+	// present. Its band drives the hero colour.
+	$abds_seo_tech    = ( null !== $avg_technical ) ? (int) round( (float) $avg_technical ) : null;
+	$abds_seo_content = ( null !== $avg_content ) ? (int) round( (float) $avg_content ) : null;
+	if ( null !== $abds_seo_tech && null !== $abds_seo_content ) {
+		$abds_seo_overall = (int) round( ( $abds_seo_tech + $abds_seo_content ) / 2 );
+	} else {
+		$abds_seo_overall = $abds_seo_tech ?? $abds_seo_content;
+	}
+	$abds_seo_band = 'na';
+	if ( null !== $abds_seo_overall ) {
+		$abds_seo_band = $abds_seo_overall >= 80 ? 'good' : ( $abds_seo_overall >= 50 ? 'ok' : 'poor' );
+	}
+	?>
+	<div class="wrap abds-seo-wrap">
+		<h1 class="abds-seo-page-title">
+			<img
+				class="abds-seo-logo"
+				src="<?php echo esc_url( ABDS_SEO_PLUGIN_URL . 'assets/icon.svg' ); ?>"
+				alt=""
+				width="28"
+				height="28"
+			/>
+			<?php esc_html_e( 'ABDS SEO — Dashboard', 'abds-seo' ); ?>
+		</h1>
+
+		<div class="abds-seo-bento">
+			<?php // Hero: the overall SEO score is the largest, most prominent card. ?>
+			<section class="abds-seo-bento-card abds-seo-bento-card--hero">
+				<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'Overall SEO score', 'abds-seo' ); ?></h2>
+				<p class="abds-seo-bento-card__desc">
+					<?php esc_html_e( 'Average of the technical and content scores across analyzed pages.', 'abds-seo' ); ?>
+				</p>
+				<div class="abds-seo-hero-score abds-seo-hero-score--<?php echo esc_attr( $abds_seo_band ); ?>">
+					<?php echo null !== $abds_seo_overall ? esc_html( (string) $abds_seo_overall ) : '—'; ?>
+				</div>
+				<div class="abds-seo-hero-substats">
+					<div>
+						<span class="abds-seo-hero-substats__num"><?php echo null !== $abds_seo_tech ? esc_html( (string) $abds_seo_tech ) : '—'; ?></span>
+						<?php esc_html_e( 'Technical', 'abds-seo' ); ?>
+					</div>
+					<div>
+						<span class="abds-seo-hero-substats__num"><?php echo null !== $abds_seo_content ? esc_html( (string) $abds_seo_content ) : '—'; ?></span>
+						<?php esc_html_e( 'Content', 'abds-seo' ); ?>
+					</div>
+				</div>
+			</section>
+
+			<?php // Last scan. ?>
+			<section class="abds-seo-bento-card abds-seo-bento-card--wide">
+				<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'Last scan', 'abds-seo' ); ?></h2>
+				<p>
+					<?php
+					if ( $last_scan ) {
+						printf(
+							/* translators: 1: scan status, 2: number of pages scanned. */
+							esc_html__( 'Status: %1$s, pages: %2$d', 'abds-seo' ),
+							esc_html( $last_scan->status ),
+							(int) $last_scan->pages_scanned
+						);
+					} else {
+						esc_html_e( 'No scan has run yet.', 'abds-seo' );
+					}
+					?>
+				</p>
+			</section>
+
+			<?php // License status + the optional onboarding launcher (React). ?>
+			<section class="abds-seo-bento-card abds-seo-bento-card--wide">
+				<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'License and settings', 'abds-seo' ); ?></h2>
+				<p class="abds-seo-license-status">
+					<span class="dashicons dashicons-lock" aria-hidden="true"></span>
+					<strong><?php echo esc_html( $abds_seo_license_label ); ?></strong>
+					<?php if ( 'active' !== $abds_seo_license_state ) : ?>
+						&mdash; <a href="<?php echo esc_url( $abds_seo_settings_url ); ?>"><?php esc_html_e( 'manage license', 'abds-seo' ); ?></a>
+					<?php endif; ?>
+				</p>
+				<?php // Quick-setup wizard: a "run again" button + the modal, which auto-opens once. ?>
+				<div id="abds-seo-onboarding-root" class="abds-seo-onboarding-launcher"></div>
+			</section>
+
+			<?php // Prioritized attention list (full width). ?>
+			<section class="abds-seo-bento-card abds-seo-bento-card--full">
+				<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'Pages that need attention', 'abds-seo' ); ?></h2>
+				<p class="abds-seo-bento-card__desc">
+					<?php
+					if ( $attention['traffic_available'] ) {
+						printf(
+							/* translators: %d: number of days in the traffic window. */
+							esc_html__( 'Sorted by priority: issue severity weighted by real Search Console traffic over %d days.', 'abds-seo' ),
+							(int) $attention['window_days']
+						);
+					} else {
+						esc_html_e( 'Sorted by issue severity. Connect Search Console to weight priority by real page traffic.', 'abds-seo' );
+					}
+					?>
+				</p>
+				<table class="widefat striped">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Page', 'abds-seo' ); ?></th>
+							<th><?php esc_html_e( 'Priority', 'abds-seo' ); ?></th>
+							<th><?php esc_html_e( 'Reasons', 'abds-seo' ); ?></th>
+							<th><?php esc_html_e( 'Clicks', 'abds-seo' ); ?></th>
+							<th><?php esc_html_e( 'Content score', 'abds-seo' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php if ( empty( $attention['items'] ) ) : ?>
+							<tr>
+								<td colspan="5"><?php esc_html_e( 'No problem pages found — or no scan has run yet.', 'abds-seo' ); ?></td>
+							</tr>
+						<?php else : ?>
+							<?php
+							foreach ( $attention['items'] as $row ) :
+								$page_title = '' !== $row['title'] ? $row['title'] : '#' . (int) $row['post_id'];
+								?>
+								<tr>
+									<td>
+										<a href="<?php echo esc_url( (string) $row['edit_link'] ); ?>">
+											<?php echo esc_html( $page_title ); ?>
+										</a>
+									</td>
+									<td><?php echo esc_html( (string) $row['score'] ); ?></td>
+									<td><?php echo esc_html( implode( '; ', $row['reason_labels'] ) ); ?></td>
+									<td><?php echo null !== $row['traffic'] ? esc_html( number_format_i18n( (int) $row['traffic'] ) ) : '—'; ?></td>
+									<td><?php echo null !== $row['content_score'] ? esc_html( (string) $row['content_score'] ) : '—'; ?></td>
+								</tr>
+							<?php endforeach; ?>
+						<?php endif; ?>
+					</tbody>
+				</table>
+			</section>
+
+			<?php // Premium overview: tier + a teaser for every locked feature (React, full width). ?>
+			<section class="abds-seo-bento-card abds-seo-bento-card--full">
+				<div id="abds-seo-premium-root"></div>
+			</section>
+		</div>
+
+		<div id="abds-seo-dashboard-root"></div>
+	</div>
+	<?php
+} )();

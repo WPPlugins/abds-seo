@@ -1,0 +1,718 @@
+/**
+ * Admin bundle (free): the licence panel, onboarding, and the tier/premium
+ * teasers. Every premium panel — the Reports-page ones (rank, local, decay,
+ * links, backlinks, competitor, heatmaps, popups) and the Settings-page ones
+ * (AI, SERP, GSC, DataForSEO, digest, CRO settings, cabinet) — lives in the
+ * abds-seo-pro bundle. Here each premium root gets only an upgrade teaser while
+ * its feature is locked (see the mount helpers at the bottom); when a feature
+ * is unlocked the Pro bundle renders the real panel into the same root, so
+ * exactly one bundle ever calls createRoot() per node.
+ */
+
+import {
+	createRoot,
+	useCallback,
+	useEffect,
+	useState,
+} from '@wordpress/element';
+import {
+	Button,
+	Modal,
+	Notice,
+	Spinner,
+	TextControl,
+} from '@wordpress/components';
+import { __, sprintf } from '@wordpress/i18n';
+import apiFetch from '@wordpress/api-fetch';
+
+/**
+ * A compact contextual hint under a settings block's heading: one or two
+ * sentences of "what this is and why", with an optional expandable "Детальніше"
+ * for the longer explanation — so the short line never becomes a wall of text
+ * but the detail is a click away for those who want it.
+ *
+ * @param {Object} props          Props.
+ * @param {string} props.children The short hint (always shown).
+ * @param {string} [props.more]   Optional longer detail, revealed on demand.
+ * @return {JSX.Element} The hint.
+ */
+function FieldHint( { children, more } ) {
+	const [ open, setOpen ] = useState( false );
+
+	return (
+		<div className="abds-seo-field-hint">
+			<p className="abds-seo-field-hint__text">{ children }</p>
+			{ more && (
+				<>
+					<Button
+						variant="link"
+						className="abds-seo-field-hint__toggle"
+						onClick={ () => setOpen( ( value ) => ! value ) }
+						aria-expanded={ open }
+					>
+						{ open
+							? __( 'Collapse', 'abds-seo' )
+							: __( 'Details', 'abds-seo' ) }
+					</Button>
+					{ open && (
+						<p className="abds-seo-field-hint__more">{ more }</p>
+					) }
+				</>
+			) }
+		</div>
+	);
+}
+
+// The site's tier + per-feature presentation data, localized by the admin
+// enqueue. Falls back to a safe Free default if it's ever missing.
+const LICENSE = ( typeof window !== 'undefined' && window.abdsSeoLicense ) || {
+	tier: 'free',
+	tierLabel: 'Free',
+	features: [],
+	settingsUrl: '#',
+};
+
+/**
+ * Looks up a feature's presentation entry by key.
+ *
+ * @param {string} key Feature key.
+ * @return {Object|null} The feature entry, or null.
+ */
+function findFeature( key ) {
+	return ( LICENSE.features || [] ).find( ( f ) => f.key === key ) || null;
+}
+
+/**
+ * Always-visible current-tier badge with a link to license management.
+ *
+ * @return {JSX.Element} The indicator.
+ */
+function TierIndicator() {
+	return (
+		<div className="abds-seo-tier">
+			<span className="abds-seo-tier__label">
+				{ __( 'Your plan:', 'abds-seo' ) }
+			</span>
+			<span
+				className={ `abds-seo-tier__badge abds-seo-tier__badge--${ LICENSE.tier }` }
+			>
+				{ LICENSE.tierLabel }
+			</span>
+			<a className="abds-seo-tier__link" href={ LICENSE.settingsUrl }>
+				{ __( 'Manage license', 'abds-seo' ) }
+			</a>
+		</div>
+	);
+}
+
+/**
+ * Turns a locked feature into a visible teaser — name, benefit, the tier it
+ * needs, and an upgrade link — instead of hiding it. Renders nothing when the
+ * feature is available on the current tier (or the key is unknown), so it can be
+ * dropped in wherever a premium feature would otherwise just be absent.
+ *
+ * @param {Object} props         Props.
+ * @param {string} props.feature Feature key (from ABDS_SEO_Feature_Map).
+ * @return {JSX.Element|null} The teaser, or null when available.
+ */
+function LockedFeatureNotice( { feature } ) {
+	const data = findFeature( feature );
+	if ( ! data || data.allowed ) {
+		return null;
+	}
+
+	return (
+		<div className="abds-seo-locked" role="note">
+			<div className="abds-seo-locked__head">
+				<span className="abds-seo-locked__lock" aria-hidden="true">
+					{ '🔒' }
+				</span>
+				<span className="abds-seo-locked__title">{ data.label }</span>
+				<span className="abds-seo-locked__tier">
+					{ sprintf(
+						/* translators: %s: minimum tier name, e.g. "Business". */
+						__( 'Available from %s', 'abds-seo' ),
+						data.required_tier_label
+					) }
+				</span>
+			</div>
+			<p className="abds-seo-locked__benefit">{ data.benefit }</p>
+			<a
+				className="abds-seo-locked__cta components-button is-primary is-small"
+				href={ LICENSE.settingsUrl }
+			>
+				{ __( 'Upgrade plan', 'abds-seo' ) }
+			</a>
+		</div>
+	);
+}
+
+/**
+ * The premium overview: every feature the current tier doesn't have, each shown
+ * as a teaser — so the user sees the full list of what an upgrade unlocks and
+ * why, never a blank space. When everything is already unlocked, a positive
+ * confirmation instead.
+ *
+ * @return {JSX.Element} The panel.
+ */
+function PremiumFeaturesPanel() {
+	const locked = ( LICENSE.features || [] ).filter( ( f ) => ! f.allowed );
+
+	return (
+		<div className="abds-seo-premium">
+			<h2>{ __( 'Features and plans', 'abds-seo' ) }</h2>
+			<TierIndicator />
+			{ locked.length === 0 ? (
+				<p className="description">
+					{ __(
+						'All features are active on your plan. Thank you for your support!',
+						'abds-seo'
+					) }
+				</p>
+			) : (
+				<>
+					<p className="description">
+						{ __(
+							'These features are available on higher plans — here is what they give you:',
+							'abds-seo'
+						) }
+					</p>
+					<div className="abds-seo-premium__grid">
+						{ locked.map( ( f ) => (
+							<LockedFeatureNotice
+								key={ f.key }
+								feature={ f.key }
+							/>
+						) ) }
+					</div>
+				</>
+			) }
+		</div>
+	);
+}
+
+/**
+ * A bento card surface: one reusable module over the shared .abds-seo-bento-card
+ * CSS, so React screens and the PHP partials share exactly one card style.
+ * Renders a strong title + optional muted description when given; otherwise just
+ * wraps the children (e.g. a settings panel that supplies its own heading).
+ * `span` picks a grid width variant ('wide' | 'full' | 'hero').
+ *
+ * @param {Object}      props               Props.
+ * @param {string}      [props.title]       Card title.
+ * @param {string}      [props.description] Optional muted description.
+ * @param {string}      [props.span]        Grid span variant.
+ * @param {string}      [props.className]   Extra class names.
+ * @param {JSX.Element} props.children      Card body.
+ * @return {JSX.Element} The card.
+ */
+function Card( { title, description, span, className, children } ) {
+	const classes = [
+		'abds-seo-bento-card',
+		span ? `abds-seo-bento-card--${ span }` : '',
+		className || '',
+	]
+		.filter( Boolean )
+		.join( ' ' );
+
+	return (
+		<section className={ classes }>
+			{ title && (
+				<h2 className="abds-seo-bento-card__title">{ title }</h2>
+			) }
+			{ description && (
+				<p className="abds-seo-bento-card__desc">{ description }</p>
+			) }
+			<div className="abds-seo-bento-card__body">{ children }</div>
+		</section>
+	);
+}
+
+// The wizard's per-user state, localized by the admin enqueue.
+const ONBOARDING = ( typeof window !== 'undefined' &&
+	window.abdsSeoOnboarding ) || { status: 'pending', step: 0 };
+
+/**
+ * Persists the wizard's progress. Best-effort and fire-and-forget: the wizard
+ * must never block on a network call, so a failure is swallowed.
+ *
+ * @param {string} status 'pending' or 'done'.
+ * @param {number} step   Last-seen step index.
+ * @return {Promise} The (ignored) request promise.
+ */
+function persistOnboarding( status, step ) {
+	return apiFetch( {
+		path: '/abds-seo/v1/onboarding',
+		method: 'POST',
+		data: { status, step },
+	} ).catch( () => {} );
+}
+
+/**
+ * The optional quick-setup wizard. A dismissible modal that walks through what
+ * can be connected — each step is purely explanatory ("what it gives"), never a
+ * gate: the plugin's base features already work whether or not this is opened,
+ * and Skip is always available. Dismissing (finish/skip/close) records "done" so
+ * it won't auto-open again.
+ *
+ * @param {Object}   props         Props.
+ * @param {Function} props.onClose Called after the wizard is dismissed.
+ * @return {JSX.Element} The modal.
+ */
+function OnboardingWizard( { onClose } ) {
+	const settingsUrl =
+		( window.abdsSeoLicense && window.abdsSeoLicense.settingsUrl ) || '#';
+
+	const steps = [
+		{
+			title: __( 'Welcome to ABDS SEO', 'abds-seo' ),
+			benefit: __(
+				'Basic content analysis already works — page scanning and hints are available right away, with no setup.',
+				'abds-seo'
+			),
+			note: __(
+				'In a minute we will show what else you can connect. Everything is optional — this wizard blocks nothing and can be skipped anytime.',
+				'abds-seo'
+			),
+		},
+		{
+			title: __( 'AI assistant (BYOK)', 'abds-seo' ),
+			benefit: __(
+				'Generate and improve titles, descriptions, and content. Works on your own AI provider key.',
+				'abds-seo'
+			),
+			note: __(
+				'Optional. The key is yours, you pay the provider directly; ABDS takes no commission. You can connect it in Settings.',
+				'abds-seo'
+			),
+		},
+		{
+			title: __( 'Search-results data: SERP and DataForSEO', 'abds-seo' ),
+			benefit: __(
+				'Competitor analysis in search, content gaps, backlinks, and keyword data.',
+				'abds-seo'
+			),
+			note: __(
+				'Optional, on your own provider keys. You can add it later in Settings.',
+				'abds-seo'
+			),
+		},
+		{
+			title: __( 'Google Search Console', 'abds-seo' ),
+			benefit: __(
+				'Real Google data — clicks, impressions, CTR — to find pages losing traffic.',
+				'abds-seo'
+			),
+			note: __(
+				'A free official API (OAuth). Connect it in Settings whenever it is convenient.',
+				'abds-seo'
+			),
+		},
+		{
+			title: __( 'License key', 'abds-seo' ),
+			benefit: __(
+				'If you have an ABDS SEO key, enter it to unlock premium features on your plan.',
+				'abds-seo'
+			),
+			note: __(
+				'No key? No problem — the free features work without it.',
+				'abds-seo'
+			),
+		},
+		{
+			title: __( 'Done!', 'abds-seo' ),
+			benefit: __(
+				'Run the first scan on the dashboard, and connect integrations in Settings anytime.',
+				'abds-seo'
+			),
+			note: __(
+				'You can open this wizard again with the button on the dashboard.',
+				'abds-seo'
+			),
+			isSummary: true,
+		},
+	];
+
+	const [ step, setStep ] = useState(
+		Math.min( Math.max( 0, ONBOARDING.step || 0 ), steps.length - 1 )
+	);
+	const isLast = step === steps.length - 1;
+	const current = steps[ step ];
+
+	const finish = () => {
+		persistOnboarding( 'done', step );
+		onClose();
+	};
+
+	const next = () => {
+		if ( isLast ) {
+			finish();
+			return;
+		}
+		const nextStep = step + 1;
+		setStep( nextStep );
+		persistOnboarding( 'pending', nextStep );
+	};
+
+	const back = () => setStep( ( s ) => Math.max( 0, s - 1 ) );
+
+	// The summary link records "done" before navigating away.
+	const goToSettings = async ( event ) => {
+		event.preventDefault();
+		await persistOnboarding( 'done', step );
+		window.location.assign( settingsUrl );
+	};
+
+	return (
+		<Modal
+			title={ __( 'Quick setup for ABDS SEO', 'abds-seo' ) }
+			onRequestClose={ finish }
+			className="abds-seo-wizard"
+		>
+			<p className="abds-seo-wizard__progress">
+				{ sprintf(
+					/* translators: 1: current step number, 2: total steps. */
+					__( 'Step %1$d of %2$d', 'abds-seo' ),
+					step + 1,
+					steps.length
+				) }
+			</p>
+			<h3 className="abds-seo-wizard__title">{ current.title }</h3>
+			<p className="abds-seo-wizard__benefit">{ current.benefit }</p>
+			{ current.note && (
+				<p className="abds-seo-wizard__note">{ current.note }</p>
+			) }
+
+			{ current.isSummary && (
+				<p>
+					<a
+						className="components-button is-secondary"
+						href={ settingsUrl }
+						onClick={ goToSettings }
+					>
+						{ __( 'Go to settings', 'abds-seo' ) }
+					</a>
+				</p>
+			) }
+
+			<div className="abds-seo-wizard__actions">
+				<Button variant="tertiary" onClick={ finish }>
+					{ __( 'Skip the wizard', 'abds-seo' ) }
+				</Button>
+				<div className="abds-seo-wizard__nav">
+					{ step > 0 && (
+						<Button variant="secondary" onClick={ back }>
+							{ __( 'Back', 'abds-seo' ) }
+						</Button>
+					) }
+					<Button variant="primary" onClick={ next }>
+						{ isLast
+							? __( 'Done', 'abds-seo' )
+							: __( 'Next', 'abds-seo' ) }
+					</Button>
+				</div>
+			</div>
+		</Modal>
+	);
+}
+
+/**
+ * Hosts the wizard: auto-opens it once (only while still pending) and exposes a
+ * "run again" button so it can be reopened any time.
+ *
+ * @return {JSX.Element} The launcher.
+ */
+function OnboardingLauncher() {
+	const [ open, setOpen ] = useState( ONBOARDING.status !== 'done' );
+
+	return (
+		<>
+			<Button variant="secondary" onClick={ () => setOpen( true ) }>
+				{ __( 'Run the setup wizard', 'abds-seo' ) }
+			</Button>
+			{ open && <OnboardingWizard onClose={ () => setOpen( false ) } /> }
+		</>
+	);
+}
+
+const LICENSE_STATUS_LABELS = {
+	active: __( 'Active', 'abds-seo' ),
+	expired: __( 'Expired', 'abds-seo' ),
+	revoked: __( 'Revoked', 'abds-seo' ),
+	not_found: __( 'Not found', 'abds-seo' ),
+	site_limit_reached: __( 'Site limit', 'abds-seo' ),
+	none: __( 'Not activated', 'abds-seo' ),
+};
+
+/**
+ * "Ліцензія ABDS SEO" settings panel — the PRODUCT license, deliberately set
+ * apart from the BYOK provider keys below it. Unlike those (the user's own
+ * third-party keys, used directly from their site), this key is checked
+ * against the ABDS license server; the panel says so, so the two are never
+ * confused.
+ *
+ * @return {JSX.Element} Panel.
+ */
+function LicensePanel() {
+	const [ data, setData ] = useState( null );
+	const [ keyInput, setKeyInput ] = useState( '' );
+	const [ busy, setBusy ] = useState( false );
+	const [ notice, setNotice ] = useState( null );
+
+	const load = useCallback( () => {
+		apiFetch( { path: '/abds-seo/v1/license' } )
+			.then( setData )
+			.catch( () =>
+				setNotice( {
+					status: 'error',
+					text: __(
+						'Could not load the license status.',
+						'abds-seo'
+					),
+				} )
+			);
+	}, [] );
+
+	useEffect( () => {
+		load();
+	}, [ load ] );
+
+	if ( ! data ) {
+		return <Spinner />;
+	}
+
+	const activate = async () => {
+		setBusy( true );
+		setNotice( null );
+		try {
+			const res = await apiFetch( {
+				path: '/abds-seo/v1/license/activate',
+				method: 'POST',
+				data: { license_key: keyInput.trim() },
+			} );
+			setData( res );
+			setKeyInput( '' );
+			setNotice( {
+				status: 'success',
+				text: __( 'The license has been activated.', 'abds-seo' ),
+			} );
+		} catch ( err ) {
+			setNotice( {
+				status: 'error',
+				text:
+					err?.message ||
+					__( 'Could not activate the license.', 'abds-seo' ),
+			} );
+		} finally {
+			setBusy( false );
+		}
+	};
+
+	const deactivate = async () => {
+		setBusy( true );
+		setNotice( null );
+		try {
+			const res = await apiFetch( {
+				path: '/abds-seo/v1/license',
+				method: 'DELETE',
+			} );
+			setData( res );
+			setNotice( {
+				status: 'success',
+				text: __(
+					'The license has been deactivated on this site.',
+					'abds-seo'
+				),
+			} );
+		} finally {
+			setBusy( false );
+		}
+	};
+
+	const status = data.status || {};
+	const statusName = status.status || 'none';
+
+	return (
+		<div>
+			<h2>{ __( 'ABDS SEO license', 'abds-seo' ) }</h2>
+			<FieldHint
+				more={ __(
+					'The license key unlocks premium features on your plan (Pro/Business/Agency). It is a separate category from provider keys: the license is with ABDS, while provider keys (AI, SERP, DataForSEO) are your own with their services. Basic content analysis works without a license too.',
+					'abds-seo'
+				) }
+			>
+				{ __(
+					'This is the license key for the ABDS SEO product itself. It is checked against the ABDS server — unlike the provider keys below (your own keys that work directly from your site).',
+					'abds-seo'
+				) }
+			</FieldHint>
+
+			{ notice && (
+				<Notice
+					status={ notice.status }
+					onRemove={ () => setNotice( null ) }
+				>
+					{ notice.text }
+				</Notice>
+			) }
+
+			{ data.has_key ? (
+				<>
+					<p>
+						<strong>{ __( 'Key:', 'abds-seo' ) }</strong>{ ' ' }
+						<code>{ data.masked }</code>
+					</p>
+					<table
+						className="widefat striped"
+						style={ { maxWidth: '520px' } }
+					>
+						<tbody>
+							<tr>
+								<td>{ __( 'Status', 'abds-seo' ) }</td>
+								<td>
+									<strong>
+										{ LICENSE_STATUS_LABELS[ statusName ] ||
+											statusName }
+									</strong>
+								</td>
+							</tr>
+							{ status.tier && (
+								<tr>
+									<td>{ __( 'Plan', 'abds-seo' ) }</td>
+									<td>{ status.tier }</td>
+								</tr>
+							) }
+							{ status.expires_at && (
+								<tr>
+									<td>{ __( 'Valid until', 'abds-seo' ) }</td>
+									<td>{ status.expires_at }</td>
+								</tr>
+							) }
+							{ typeof status.active_sites === 'number' &&
+								typeof status.max_sites === 'number' && (
+									<tr>
+										<td>{ __( 'Sites', 'abds-seo' ) }</td>
+										<td>
+											{ `${ status.active_sites } / ${ status.max_sites }` }
+										</td>
+									</tr>
+								) }
+							{ status.checked_at && (
+								<tr>
+									<td>{ __( 'Last check', 'abds-seo' ) }</td>
+									<td>{ status.checked_at }</td>
+								</tr>
+							) }
+						</tbody>
+					</table>
+					<p style={ { marginTop: '12px' } }>
+						<Button
+							variant="secondary"
+							isDestructive
+							onClick={ deactivate }
+							disabled={ busy }
+						>
+							{ __( 'Deactivate on this site', 'abds-seo' ) }
+						</Button>
+					</p>
+				</>
+			) : (
+				<>
+					<TextControl
+						label={ __( 'License key', 'abds-seo' ) }
+						value={ keyInput }
+						onChange={ setKeyInput }
+						placeholder="ABDS-XXXX-XXXX-XXXX-XXXX"
+					/>
+					<Button
+						variant="primary"
+						onClick={ activate }
+						disabled={ busy || keyInput.trim() === '' }
+					>
+						{ __( 'Activate', 'abds-seo' ) }
+					</Button>
+				</>
+			) }
+		</div>
+	);
+}
+
+// The licence panel is the only Settings-page card that stays free; it mounts
+// into its own root inside the settings bento.
+const licenseRoot = document.getElementById( 'abds-seo-license-root' );
+if ( licenseRoot ) {
+	createRoot( licenseRoot ).render(
+		<Card className="abds-seo-settings-card">
+			<LicensePanel />
+		</Card>
+	);
+}
+
+const onboardingRoot = document.getElementById( 'abds-seo-onboarding-root' );
+if ( onboardingRoot ) {
+	createRoot( onboardingRoot ).render( <OnboardingLauncher /> );
+}
+
+const tierRoot = document.getElementById( 'abds-seo-tier-indicator-root' );
+if ( tierRoot ) {
+	createRoot( tierRoot ).render( <TierIndicator /> );
+}
+
+const premiumRoot = document.getElementById( 'abds-seo-premium-root' );
+if ( premiumRoot ) {
+	createRoot( premiumRoot ).render( <PremiumFeaturesPanel /> );
+}
+
+/**
+ * Fills a locked Settings-page card with an upgrade teaser wrapped in the same
+ * bento card the real panel would use, so the settings grid keeps its shape.
+ * Renders nothing when the feature is unlocked — the Pro bundle owns the root
+ * then — so exactly one bundle ever calls createRoot() on it.
+ *
+ * @param {string} id      Root element id.
+ * @param {string} feature Feature key (ABDS_SEO_Feature_Map).
+ */
+function mountSettingsLocked( id, feature ) {
+	const el = document.getElementById( id );
+	const entry = findFeature( feature );
+	if ( el && entry && ! entry.allowed ) {
+		createRoot( el ).render(
+			<Card className="abds-seo-settings-card">
+				<LockedFeatureNotice feature={ feature } />
+			</Card>
+		);
+	}
+}
+
+mountSettingsLocked( 'abds-seo-ai-root', 'ai' );
+mountSettingsLocked( 'abds-seo-serp-root', 'serp' );
+mountSettingsLocked( 'abds-seo-gsc-root', 'gsc' );
+mountSettingsLocked( 'abds-seo-dataforseo-root', 'dataforseo' );
+mountSettingsLocked( 'abds-seo-digest-root', 'rank_tracking' );
+mountSettingsLocked( 'abds-seo-cabinet-root', 'agent_cabinet' );
+mountSettingsLocked( 'abds-seo-cro-settings-root', 'cro' );
+
+/**
+ * Fills a locked Reports-page root with an upgrade teaser. The Reports partial
+ * already wraps each section in its own bento card, so the teaser mounts bare.
+ * Renders nothing when the feature is unlocked (the Pro bundle owns the root).
+ *
+ * @param {string} id      Root element id.
+ * @param {string} feature Feature key (ABDS_SEO_Feature_Map).
+ */
+function mountLockedTeaser( id, feature ) {
+	const el = document.getElementById( id );
+	const entry = findFeature( feature );
+	if ( el && entry && ! entry.allowed ) {
+		createRoot( el ).render( <LockedFeatureNotice feature={ feature } /> );
+	}
+}
+
+mountLockedTeaser( 'abds-seo-rank-tracker-root', 'rank_tracking' );
+mountLockedTeaser( 'abds-seo-local-seo-root', 'local_seo' );
+mountLockedTeaser( 'abds-seo-decay-root', 'content_decay' );
+mountLockedTeaser( 'abds-seo-internal-links-root', 'internal_links' );
+mountLockedTeaser( 'abds-seo-backlinks-root', 'dataforseo' );
+mountLockedTeaser( 'abds-seo-competitor-root', 'dataforseo' );
+mountLockedTeaser( 'abds-seo-cro-heatmap-root', 'cro' );
+mountLockedTeaser( 'abds-seo-cro-popups-root', 'popups' );

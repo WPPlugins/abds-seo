@@ -1,0 +1,2116 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: ABDS SEO 0.8.0\n"
+"Report-Msgid-Bugs-To: https://abds.dev/\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+"X-Domain: abds-seo\n"
+
+#. admin/partials/settings-page.php
+msgid "ABDS SEO — Settings"
+msgstr ""
+
+msgid "Settings saved."
+msgstr ""
+
+msgid "Data on plugin deletion"
+msgstr ""
+
+msgid "Keep the plugin's tables and settings after deletion"
+msgstr ""
+
+msgid "Save changes"
+msgstr ""
+
+msgid "The AI provider (BYOK) section requires JavaScript. Without a key, the rule-based content analysis keeps working."
+msgstr ""
+
+#. admin/partials/migration-wizard-page.php
+msgid "ABDS SEO — Migration Wizard"
+msgstr ""
+
+msgid "Data migrated successfully (%1$d of %2$d pages)."
+msgstr ""
+
+msgid "The previous SEO plugin has been deactivated."
+msgstr ""
+
+msgid "Could not automatically deactivate the previous SEO plugin. Please deactivate it manually from the Plugins menu."
+msgstr ""
+
+msgid "The action could not be completed: the source SEO plugin was not found or is already inactive. Refresh the page and try again."
+msgstr ""
+
+msgid "Migration is already complete. No other active SEO plugins were detected."
+msgstr ""
+
+msgid "No other active SEO plugins were detected — you can go straight to scanning the site."
+msgstr ""
+
+msgid "Active SEO plugins detected. Until you confirm migration, ABDS SEO does not output its own meta tags/schema, to avoid duplication on the page."
+msgstr ""
+
+msgid "Found %d pages with SEO data to migrate."
+msgstr ""
+
+msgid "Migrate data"
+msgstr ""
+
+msgid "Deactivate this plugin"
+msgstr ""
+
+#. admin/partials/monthly-report-page.php
+msgid "Monthly report"
+msgstr ""
+
+msgid "Period:"
+msgstr ""
+
+msgid "Show"
+msgstr ""
+
+msgid "Export CSV"
+msgstr ""
+
+msgid "Print / save PDF"
+msgstr ""
+
+msgid "Period: %1$s · Generated: %2$s"
+msgstr ""
+
+#. admin/partials/dashboard-page.php
+msgid "License active"
+msgstr ""
+
+msgid "License expired"
+msgstr ""
+
+msgid "License revoked"
+msgstr ""
+
+msgid "License not found"
+msgstr ""
+
+msgid "Site limit reached"
+msgstr ""
+
+msgid "License not activated"
+msgstr ""
+
+msgid "ABDS SEO — Dashboard"
+msgstr ""
+
+msgid "Overall SEO score"
+msgstr ""
+
+msgid "Average of the technical and content scores across analyzed pages."
+msgstr ""
+
+msgid "Technical"
+msgstr ""
+
+msgid "Content"
+msgstr ""
+
+msgid "Last scan"
+msgstr ""
+
+msgid "Status: %1$s, pages: %2$d"
+msgstr ""
+
+msgid "No scan has run yet."
+msgstr ""
+
+msgid "License and settings"
+msgstr ""
+
+msgid "manage license"
+msgstr ""
+
+msgid "Pages that need attention"
+msgstr ""
+
+msgid "Sorted by priority: issue severity weighted by real Search Console traffic over %d days."
+msgstr ""
+
+msgid "Sorted by issue severity. Connect Search Console to weight priority by real page traffic."
+msgstr ""
+
+msgid "Page"
+msgstr ""
+
+msgid "Priority"
+msgstr ""
+
+msgid "Reasons"
+msgstr ""
+
+msgid "Clicks"
+msgstr ""
+
+msgid "Content score"
+msgstr ""
+
+msgid "No problem pages found — or no scan has run yet."
+msgstr ""
+
+#. admin/class-abds-seo-admin.php
+msgid "You do not have permission to perform this action."
+msgstr ""
+
+msgid "You do not have permission to view this page."
+msgstr ""
+
+msgid "Dashboard"
+msgstr ""
+
+msgid "Migration"
+msgstr ""
+
+msgid "Reports"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+#. admin/partials/reports-page.php
+msgid "Good"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Poor"
+msgstr ""
+
+msgid "Not analyzed"
+msgstr ""
+
+msgid "ABDS SEO — Reports"
+msgstr ""
+
+msgid "Page content scores"
+msgstr ""
+
+msgid "Rule-based content quality score for each page (no AI). Filter by date, type, and score; export to CSV."
+msgstr ""
+
+msgid "Date from"
+msgstr ""
+
+msgid "Date to"
+msgstr ""
+
+msgid "Post type"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "Score from"
+msgstr ""
+
+msgid "Score to"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Found: %d"
+msgstr ""
+
+msgid "Type"
+msgstr ""
+
+msgid "Date"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "No records match these filters."
+msgstr ""
+
+msgid "Content gaps"
+msgstr ""
+
+msgid "Topics competitors cover in search results that your site does not. The analysis runs in the background and needs a configured AI provider; without a SERP key it works in a simplified mode (related topics without search-results data)."
+msgstr ""
+
+msgid "Content-gap analysis has been queued. Refresh the page in a minute or two to see the result."
+msgstr ""
+
+msgid "No SERP key configured — the analysis will rely on AI only, without real search-results data."
+msgstr ""
+
+msgid "Configure the search-results data source"
+msgstr ""
+
+msgid "Analysis is running in the background…"
+msgstr ""
+
+msgid "The analysis failed."
+msgstr ""
+
+msgid "Last analysis: %1$s (%2$s)"
+msgstr ""
+
+msgid "with search-results data"
+msgstr ""
+
+msgid "AI only, without search-results data"
+msgstr ""
+
+msgid "Uncovered topic"
+msgstr ""
+
+msgid "Suggested keyword"
+msgstr ""
+
+msgid "The analysis has not run yet."
+msgstr ""
+
+msgid "Run content-gap analysis"
+msgstr ""
+
+msgid "Rank tracking"
+msgstr ""
+
+msgid "Scheduled regular rank checks. Each check of each keyword is a paid SERP request on your key; a cost estimate is shown before you enable it."
+msgstr ""
+
+msgid "This section requires JavaScript."
+msgstr ""
+
+msgid "Local SEO"
+msgstr ""
+
+msgid "NAP (name/address/phone) consistency across the site and LocalBusiness schema validity."
+msgstr ""
+
+msgid "Backlinks"
+msgstr ""
+
+msgid "Referring domains and new/lost backlinks from your DataForSEO account. Each new request spends your balance, so the result is cached for a week and fetched only on demand."
+msgstr ""
+
+msgid "Competitor: site vs site"
+msgstr ""
+
+msgid "Compares your domain with a specific competitor by backlinks, organic keywords, and traffic estimate, plus shared queries where the competitor ranks higher. The traffic estimate is a DataForSEO calculation, not measured data. Each comparison is several paid requests, so the result is cached for a week."
+msgstr ""
+
+msgid "Internal linking"
+msgstr ""
+
+msgid "Orphan pages (nothing links to them) and link suggestions where a focus keyword is already mentioned in another page's text. These are suggestions only — the plugin changes nothing in your content."
+msgstr ""
+
+msgid "Content at risk"
+msgstr ""
+
+msgid "Posts whose tracked keywords show a sustained downward position trend. This is a report only — no automatic actions."
+msgstr ""
+
+msgid "Heatmaps (clicks and scrolling)"
+msgstr ""
+
+msgid "Aggregated, anonymized interaction maps: which areas of the page get clicked and how far it is scrolled. Data is bucketed into a 20×20 grid and four depth levels — no session recording and no visitor identification."
+msgstr ""
+
+msgid "Popups (CRO)"
+msgstr ""
+
+msgid "A limited popup builder with mandatory safeguards: no fullscreen popups on mobile, a minimum delay before showing, a frequency cap, and an always-present close button. They appear only when CRO tracking and the popups feature are enabled in settings."
+msgstr ""
+
+#. includes/license/class-abds-seo-license-controller.php
+msgid "Could not contact the license server. Please try again later."
+msgstr ""
+
+msgid "No such key exists. Check that it is correct."
+msgstr ""
+
+msgid "The license has expired. Renew it to activate."
+msgstr ""
+
+msgid "The site limit for this key has been reached. Free a slot on another site."
+msgstr ""
+
+msgid "The license has been revoked."
+msgstr ""
+
+msgid "Could not activate the license."
+msgstr ""
+
+#. includes/license/class-abds-seo-license-notices.php
+msgid "Manage license"
+msgstr ""
+
+msgid "The ABDS SEO license has not been verified for %1$d h. Pro features stay active for another %2$d h while the plugin retries the check."
+msgstr ""
+
+msgid "The ABDS SEO license could not be verified for over %d h — Pro features are disabled. Check the connection to the license server or re-activate the key."
+msgstr ""
+
+msgid "The ABDS SEO license has expired — Pro features are disabled. Renew the license to restore them."
+msgstr ""
+
+msgid "The ABDS SEO license has been revoked — Pro features are disabled."
+msgstr ""
+
+msgid "The ABDS SEO license key is invalid for this site — Pro features are disabled."
+msgstr ""
+
+#. includes/license/class-abds-seo-updater.php
+msgid "The license server did not authorize the download. Check that the license is active."
+msgstr ""
+
+msgid "ABDS SEO version %s is available. Activate a license to update."
+msgstr ""
+
+#. includes/license/class-abds-seo-feature-presentation.php
+msgid "AI assistant (BYOK)"
+msgstr ""
+
+msgid "Generate and improve titles, descriptions, and content with your own AI provider key."
+msgstr ""
+
+msgid "Unlimited audit"
+msgstr ""
+
+msgid "Scan every page of the site without a limit, not just the first few."
+msgstr ""
+
+msgid "Position tracking"
+msgstr ""
+
+msgid "Track keyword positions in Google and see how they change over time."
+msgstr ""
+
+msgid "Search results analysis (SERP)"
+msgstr ""
+
+msgid "Analyze competitors in the search results and find content gaps."
+msgstr ""
+
+msgid "Real Google data — clicks, impressions, CTR — for traffic-based decisions."
+msgstr ""
+
+msgid "Backlinks and keywords"
+msgstr ""
+
+msgid "Backlink data and keyword volume and difficulty (DataForSEO)."
+msgstr ""
+
+msgid "Spot pages losing traffic or positions while it can still be fixed."
+msgstr ""
+
+msgid "Internal links"
+msgstr ""
+
+msgid "Find orphan pages and get internal-link suggestions."
+msgstr ""
+
+msgid "Behavioral analytics (CRO)"
+msgstr ""
+
+msgid "Click and scroll heatmaps and rage clicks — without cookies or personal data."
+msgstr ""
+
+msgid "Search-results CTR tests"
+msgstr ""
+
+msgid "Test snippet variants sequentially and compare CTR using GSC data."
+msgstr ""
+
+msgid "Popup builder"
+msgstr ""
+
+msgid "Collect leads with popups that have safeguards against SEO harm."
+msgstr ""
+
+msgid "NAP consistency checking and LocalBusiness markup for local search."
+msgstr ""
+
+msgid "Extended change history"
+msgstr ""
+
+msgid "A longer history of SEO-field edits, not just the most recent entries."
+msgstr ""
+
+msgid "White-label reports"
+msgstr ""
+
+msgid "Reports under your brand — logo, colors, and agency name."
+msgstr ""
+
+msgid "Agency cabinet"
+msgstr ""
+
+msgid "A single cloud dashboard with an overview of all client sites."
+msgstr ""
+
+msgid "Team access"
+msgstr ""
+
+msgid "Invite team members and give clients view-only access."
+msgstr ""
+
+msgid "Alerts"
+msgstr ""
+
+msgid "Automatic warnings about ranking drops and critical issues."
+msgstr ""
+
+#. includes/ai/*
+msgid "AI requests are paused on this (test/staging) environment so they do not spend your limit. This can be changed with the abds_seo_allow_ai_on_staging filter."
+msgstr ""
+
+msgid "The configured monthly limit of AI requests/tokens has been reached. Increase the limit in settings or wait until next month."
+msgstr ""
+
+msgid "Unknown AI suggestion type."
+msgstr ""
+
+msgid "OpenAI-compatible API"
+msgstr ""
+
+msgid "No AI key configured. Add a provider key in the ABDS SEO settings."
+msgstr ""
+
+msgid "The provider did not respond in time or the connection failed. Please try again."
+msgstr ""
+
+msgid "The API key is invalid or was rejected by the provider. Check the key in settings."
+msgstr ""
+
+msgid "The provider rate-limited the requests or the plan limit is exhausted. Please try again later."
+msgstr ""
+
+msgid "The selected model is unavailable for this key or does not exist."
+msgstr ""
+
+msgid "An error on the AI provider side. Please try again."
+msgstr ""
+
+#. includes/serp/*
+msgid "The search-results data source is not configured. Add a SERP key in the ABDS SEO settings."
+msgstr ""
+
+msgid "The search-results data source did not respond in time or the connection failed. Please try again."
+msgstr ""
+
+msgid "The SERP key is invalid or was rejected by the provider. Check the key in settings."
+msgstr ""
+
+msgid "The SERP provider search-request limit is exhausted. Check your plan in the provider dashboard."
+msgstr ""
+
+msgid "An error on the SERP provider side. Please try again."
+msgstr ""
+
+msgid "Action Scheduler is unavailable — the background analysis cannot be started."
+msgstr ""
+
+msgid "No published post has a focus keyword — there is nothing to compare."
+msgstr ""
+
+msgid "The AI provider returned a response in an unexpected format. Try running the analysis again."
+msgstr ""
+
+msgid "Enter a focus keyword to see competitors in the search results."
+msgstr ""
+
+#. includes/dataforseo/*
+msgid "No keyword specified."
+msgstr ""
+
+msgid "Both the DataForSEO login and password are required."
+msgstr ""
+
+msgid "Could not save the DataForSEO credentials."
+msgstr ""
+
+msgid "DataForSEO is not configured. Add a login and password in the ABDS SEO settings."
+msgstr ""
+
+msgid "DataForSEO returned a response that could not be parsed."
+msgstr ""
+
+msgid "DataForSEO returned error %1$d: %2$s"
+msgstr ""
+
+msgid "DataForSEO did not return any task."
+msgstr ""
+
+msgid "Enter a valid competitor domain, for example example.com."
+msgstr ""
+
+msgid "The domain of this site is not public — comparison is not possible. Try it on a live domain."
+msgstr ""
+
+msgid "This is the domain of your own site — enter a competitor domain."
+msgstr ""
+
+msgid "The post has no permalink."
+msgstr ""
+
+msgid "No target specified for backlink analysis."
+msgstr ""
+
+msgid "Could not connect to DataForSEO."
+msgstr ""
+
+msgid "DataForSEO rejected the login or password."
+msgstr ""
+
+msgid "The DataForSEO account has insufficient funds."
+msgstr ""
+
+msgid "DataForSEO temporarily rate-limited the requests. Please try again later."
+msgstr ""
+
+msgid "DataForSEO returned HTTP %d."
+msgstr ""
+
+#. includes/rank/*
+msgid "The keyword cannot be empty."
+msgstr ""
+
+msgid "This keyword with this location is already being tracked."
+msgstr ""
+
+msgid "Action Scheduler is unavailable."
+msgstr ""
+
+msgid "ABDS SEO: a ranking drop was detected"
+msgstr ""
+
+msgid "Got it, dismiss"
+msgstr ""
+
+msgid "A significant ranking drop was detected:"
+msgstr ""
+
+msgid "ABDS SEO (%s): ranking drop"
+msgstr ""
+
+msgid "\"%1$s\"%2$s dropped out of the results (was at position %3$d)"
+msgstr ""
+
+#. includes/local/*
+msgid "Action Scheduler is unavailable — the background scan cannot be started."
+msgstr ""
+
+msgid "Home page"
+msgstr ""
+
+#. includes/cro/*
+msgid "The popup builder is available on the Business plan and above."
+msgstr ""
+
+msgid "Limit reached: at most %d popups."
+msgstr ""
+
+msgid "#%d (untitled)"
+msgstr ""
+
+#. includes/ctr/*
+msgid "The sequential CTR test is available on the Pro plan and above."
+msgstr ""
+
+msgid "A CTR test is already running for this post. Stop it first."
+msgstr ""
+
+msgid "The sequential CTR test measures impressions and clicks via Search Console — connect GSC first."
+msgstr ""
+
+msgid "Only the SEO title or description can be tested."
+msgstr ""
+
+msgid "At least %d different variants are required."
+msgstr ""
+
+#. includes/gsc/*
+msgid "Could not fetch the list of sites from GSC."
+msgstr ""
+
+msgid "GSC returned an error while fetching sites."
+msgstr ""
+
+msgid "No Search Console property is selected."
+msgstr ""
+
+msgid "Could not complete the request to GSC."
+msgstr ""
+
+msgid "GSC returned an error while querying data."
+msgstr ""
+
+msgid "Search Console is not connected."
+msgstr ""
+
+msgid "Google rejected the token request. Check the client ID/secret and try connecting again."
+msgstr ""
+
+msgid "Could not contact Google to exchange the token. Please try again."
+msgstr ""
+
+#. includes/priority/*
+msgid "Low content score: %d"
+msgstr ""
+
+msgid "Sustained drop in traffic/positions"
+msgstr ""
+
+msgid "The page has not been analyzed yet"
+msgstr ""
+
+msgid "Critical error: %d"
+msgid_plural "Critical errors: %d"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Warning: %d"
+msgid_plural "Warnings: %d"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Minor note: %d"
+msgid_plural "Minor notes: %d"
+msgstr[0] ""
+msgstr[1] ""
+
+#. includes/cabinet/*
+msgid "Enter a valid cabinet URL."
+msgstr ""
+
+msgid "Enter the sync key issued by the cabinet."
+msgstr ""
+
+msgid "Could not save the cabinet connection."
+msgstr ""
+
+msgid "The agency cabinet is available on the Agency plan."
+msgstr ""
+
+#. includes/digest/* + activator
+msgid "Invalid recipient e-mail address."
+msgstr ""
+
+msgid "SEO Manager"
+msgstr ""
+
+#. includes/reports/class-abds-seo-monthly-report-builder.php
+msgid "Pages analyzed"
+msgstr ""
+
+msgid "Average technical score"
+msgstr ""
+
+msgid "Average content score"
+msgstr ""
+
+msgid "Critical errors"
+msgstr ""
+
+msgid "Warnings"
+msgstr ""
+
+msgid "Tracked keywords"
+msgstr ""
+
+msgid "Overall metrics"
+msgstr ""
+
+msgid "Metric"
+msgstr ""
+
+msgid "Value"
+msgstr ""
+
+msgid "Priority actions"
+msgstr ""
+
+msgid "No problem pages found."
+msgstr ""
+
+msgid "Positions over the period"
+msgstr ""
+
+msgid "Keyword"
+msgstr ""
+
+msgid "At the start"
+msgstr ""
+
+msgid "At the end"
+msgstr ""
+
+msgid "Change (lower is better)"
+msgstr ""
+
+msgid "No position measurements for this period."
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Confidence"
+msgstr ""
+
+msgid "No sustained negative trends found."
+msgstr ""
+
+msgid "Backlink data was not collected for this period — open the \"Backlinks\" tab to fetch it."
+msgstr ""
+
+msgid "Referring domains"
+msgstr ""
+
+msgid "Domain rank"
+msgstr ""
+
+msgid "Broken backlinks"
+msgstr ""
+
+msgid "Competitor comparison"
+msgstr ""
+
+msgid "No competitor comparison was run for this period."
+msgstr ""
+
+msgid "Competitor comparison: %s"
+msgstr ""
+
+msgid "Measure"
+msgstr ""
+
+msgid "You"
+msgstr ""
+
+msgid "Competitor"
+msgstr ""
+
+msgid "The traffic estimate is a DataForSEO calculation, not measured data."
+msgstr ""
+
+msgid "ABDS SEO report"
+msgstr ""
+
+msgid "Period"
+msgstr ""
+
+msgid "Generated"
+msgstr ""
+
+#. includes/content-analysis/class-abds-seo-content-analyzer.php
+msgid "Add the focus keyword to the page title."
+msgstr ""
+
+msgid "Add the focus keyword to the H1 heading."
+msgstr ""
+
+msgid "Mention the keyword in the first 100 words of the text."
+msgstr ""
+
+msgid "Add a subheading (H2–H6) with the keyword or a variation of it."
+msgstr ""
+
+msgid "Add a meta description containing the keyword."
+msgstr ""
+
+msgid "Consider adding the keyword to the URL slug."
+msgstr ""
+
+msgid "Keyword over-stuffing (density %s%%) — remove some repetitions."
+msgstr ""
+
+msgid "Keyword density is too low (%s%%) — add a few natural mentions in the text."
+msgstr ""
+
+msgid "Add the focus keyword to this subheading."
+msgstr ""
+
+msgid "The first paragraph does not contain the focus keyword."
+msgstr ""
+
+msgid "This paragraph is too long — split it for better readability."
+msgstr ""
+
+msgid "This image has no alt text."
+msgstr ""
+
+msgid "This list is empty."
+msgstr ""
+
+#. includes/api/class-abds-seo-rest-controller.php
+msgid "Unknown SEO plugin for migration."
+msgstr ""
+
+msgid "The key is valid and the model is available."
+msgstr ""
+
+msgid "Connection to DataForSEO successful."
+msgstr ""
+
+msgid "DataForSEO is not configured — competitor analysis is unavailable."
+msgstr ""
+
+msgid "DataForSEO is not configured — keyword data is unavailable."
+msgstr ""
+
+msgid "Enable the weekly digest first."
+msgstr ""
+
+msgid "Sending is already scheduled — wait for it to complete."
+msgstr ""
+
+msgid "The SERP key is valid."
+msgstr ""
+
+msgid "Change-history entry not found."
+msgstr ""
+
+msgid "Unknown change type."
+msgstr ""
+
+#. includes/scanner/class-abds-seo-site-scanner.php
+msgid "The page title is missing."
+msgstr ""
+
+msgid "The title exceeds the recommended length (60 characters)."
+msgstr ""
+
+msgid "The meta description is missing."
+msgstr ""
+
+msgid "The meta description exceeds the recommended length (160 characters)."
+msgstr ""
+
+msgid "The page has no H1 heading."
+msgstr ""
+
+msgid "The page has multiple H1 headings."
+msgstr ""
+
+msgid "%d image without an alt attribute."
+msgid_plural "%d images without an alt attribute."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "No canonical URL is set."
+msgstr ""
+
+msgid "The content is too short (fewer than %d words)."
+msgstr ""
+
+msgid "The %1$s markup is incomplete for a rich result: %2$s"
+msgstr ""
+
+msgid "The LocalBusiness markup is incomplete: %s"
+msgstr ""
+
+#. includes/digest/class-abds-seo-digest-builder.php
+msgid "ABDS SEO (%s): no critical actions this week"
+msgstr ""
+
+msgid "No pages that need attention were found. Nothing to do."
+msgstr ""
+
+msgid "Priority actions for your site:"
+msgstr ""
+
+msgid "Priority takes into account real Search Console traffic over %d days."
+msgstr ""
+
+msgid "Priority is computed by issue severity only — Search Console is not connected."
+msgstr ""
+
+msgid "The full list is in the dashboard:"
+msgstr ""
+
+msgid "Priority: %d"
+msgstr ""
+
+msgid "Clicks: %d"
+msgstr ""
+
+#. src/*.js (Stage 8 #120 JS pass)
+
+msgid "%1$d keywords × %2$s ≈ %3$s SERP requests/week (billed to your SERP key)."
+msgstr ""
+
+msgid "%1$s vs %2$s"
+msgstr ""
+
+msgid "(No title)"
+msgstr ""
+
+msgid "(No description)"
+msgstr ""
+
+msgid "(untitled)"
+msgstr ""
+
+msgid "(worse)"
+msgstr ""
+
+msgid "(better)"
+msgstr ""
+
+msgid "(empty)"
+msgstr ""
+
+msgid "100 = all visitors. Lower it to limit the volume on a busy site."
+msgstr ""
+
+msgid "AI provider (BYOK)"
+msgstr ""
+
+msgid "API key"
+msgstr ""
+
+msgid "API key (saved: %s — enter a new one to replace it)"
+msgstr ""
+
+msgid "Authorized redirect URI (copy into Google Cloud)"
+msgstr ""
+
+msgid "BYOK (\"bring your own key\") means you use your own provider account and the plugin only makes requests with it. ABDS never sees your key and takes no commission — you pay only the provider for actual usage."
+msgstr ""
+
+msgid "Base URL (optional)"
+msgstr ""
+
+msgid "Brand voice / style (optional)"
+msgstr ""
+
+msgid "Content SEO score %1$d is below the recommended threshold %2$d."
+msgstr ""
+
+msgid "Content SEO score:"
+msgstr ""
+
+msgid "Recipient email"
+msgstr ""
+
+msgid "GSC (clicks)"
+msgstr ""
+
+msgid "GSC provides real Google data about your site — impressions, clicks, average position, and CTR per query. The plugin uses it to detect content losing traffic and for CTR analysis. The API is free; you only need an OAuth client in your Google Cloud."
+msgstr ""
+
+msgid "LocalBusiness schema"
+msgstr ""
+
+msgid "NAP is a business name, address, and phone. Enter your reference data to check its consistency across the site and to generate structured markup for local search."
+msgstr ""
+
+msgid "OAuth Client Secret (saved — enter a new one to replace it)"
+msgstr ""
+
+msgid "Rage clicks (frustration detection)"
+msgstr ""
+
+msgid "SEO title"
+msgstr ""
+
+msgid "SERP API key"
+msgstr ""
+
+msgid "SERP API key (saved: %s — enter a new one to replace it)"
+msgstr ""
+
+msgid "The SERP key has been deleted."
+msgstr ""
+
+msgid "Search Console is not connected — decay is computed from the tracker position history. Connect GSC in settings to analyze real traffic (clicks)."
+msgstr ""
+
+msgid "Slack and Telegram are only stored in settings for now — the plugin sends nothing to them. This is a placeholder for the agency plan."
+msgstr ""
+
+msgid "Cabinet URL"
+msgstr ""
+
+msgid "Other channels"
+msgstr ""
+
+msgid "Change history"
+msgstr ""
+
+msgid "The change history is empty."
+msgstr ""
+
+msgid "Their position"
+msgstr ""
+
+msgid "The agency cabinet is available on the Agency plan. Upgrade your license to connect the site to the cabinet."
+msgstr ""
+
+msgid "Adapt"
+msgstr ""
+
+msgid "Address"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Activate"
+msgstr ""
+
+msgid "Competitor analysis in search, content gaps, backlinks, and keyword data."
+msgstr ""
+
+msgid "The analysis has been queued — refresh the page in a minute."
+msgstr ""
+
+msgid "Anchor"
+msgstr ""
+
+msgid "Basic content analysis already works — page scanning and hints are available right away, with no setup."
+msgstr ""
+
+msgid "Bottom banner"
+msgstr ""
+
+msgid "A free official API (OAuth). Connect it in Settings whenever it is convenient."
+msgstr ""
+
+msgid "A free official Google API (OAuth). Create an OAuth client in Google Cloud, add the redirect URI below, and enter the client ID/secret."
+msgstr ""
+
+msgid "Backlinks (count)"
+msgstr ""
+
+msgid "Was:"
+msgstr ""
+
+msgid "Variant"
+msgstr ""
+
+msgid "Variants (one per line)"
+msgstr ""
+
+msgid "Your plan:"
+msgstr ""
+
+msgid "Your position"
+msgstr ""
+
+msgid "Appearance"
+msgstr ""
+
+msgid "Deleted."
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Delete key"
+msgstr ""
+
+msgid "AI usage"
+msgstr ""
+
+msgid "Require consent before tracking"
+msgstr ""
+
+msgid "Disabled — no script is loaded and nothing is collected."
+msgstr ""
+
+msgid "Disable tracking"
+msgstr ""
+
+msgid "Enter a focus keyword to see block-level recommendations."
+msgstr ""
+
+msgid "Insert"
+msgstr ""
+
+msgid "No lost ones found."
+msgstr ""
+
+msgid "Lost backlinks"
+msgstr ""
+
+msgid "Tuesday"
+msgstr ""
+
+msgid "From 2 to 5 variants. The first becomes active immediately."
+msgstr ""
+
+msgid "Revoked"
+msgstr ""
+
+msgid "Disconnected from GSC."
+msgstr ""
+
+msgid "Disconnect"
+msgstr ""
+
+msgid "Deactivate on this site"
+msgstr ""
+
+msgid "Roll back"
+msgstr ""
+
+msgid "Relevance"
+msgstr ""
+
+msgid "Reject"
+msgstr ""
+
+msgid "A free-form description of your brand style — added to every AI request when filled in."
+msgstr ""
+
+msgid "Generate and improve titles, descriptions, and content. Works on your own AI provider key."
+msgstr ""
+
+msgid "Depth"
+msgstr ""
+
+msgid "Scroll depth"
+msgstr ""
+
+msgid "Scroll depth, %"
+msgstr ""
+
+msgid "Hour (in the site time zone)"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Done!"
+msgstr ""
+
+msgid "Chart"
+msgstr ""
+
+msgid "Position over time chart"
+msgstr ""
+
+msgid "Next"
+msgstr ""
+
+msgid "There is no heatmap data yet. It appears once enabled tracking collects interactions on public pages and the background aggregation processes them."
+msgstr ""
+
+msgid "No data."
+msgstr ""
+
+msgid "Search-results data: SERP and DataForSEO"
+msgstr ""
+
+msgid "Data is collected without cookies and without tying it to a person; form fields are masked in the browser before sending. Raw events are kept briefly and aggregated into heatmaps. Everything is turned off by the master switch below."
+msgstr ""
+
+msgid "Data is anonymized and cookieless: the session identifier is a daily-rotated salted hash, the IP is never stored in the clear, and there is no cross-session tracking. So there is no separate \"cookie mode\" here — you only choose whether to require consent."
+msgstr ""
+
+msgid "Sending day"
+msgstr ""
+
+msgid "Details"
+msgstr ""
+
+msgid "Search-results data source (SERP, BYOK)"
+msgstr ""
+
+msgid "For compatible APIs: leave empty for api.openai.com."
+msgstr ""
+
+msgid "There is no scroll data for this device yet."
+msgstr ""
+
+msgid "There are no recorded clicks for this device yet."
+msgstr ""
+
+msgid "Days per variant"
+msgstr ""
+
+msgid "Added."
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "Add a link to"
+msgstr ""
+
+msgid "Add a popup"
+msgstr ""
+
+msgid "Only simple tags are allowed: <strong>, <em>, <a>, <br>."
+msgstr ""
+
+msgid "Domain"
+msgstr ""
+
+msgid "Competitor domain"
+msgstr ""
+
+msgid "Available from %s"
+msgstr ""
+
+msgid "Valid until"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "The reference NAP has been saved."
+msgstr ""
+
+msgid "From cache as of %s — no new request to DataForSEO was made."
+msgstr ""
+
+msgid "From cache — no new request was made."
+msgstr ""
+
+msgid "In a minute we will show what else you can connect. Everything is optional — this wizard blocks nothing and can be skipped anytime."
+msgstr ""
+
+msgid "Leave empty to use the cheap default model."
+msgstr ""
+
+msgid "Too few impressions to reliably determine a winner — reverted to the original value."
+msgstr ""
+
+msgid "Measurements"
+msgstr ""
+
+msgid "Query"
+msgstr ""
+
+msgid "Requests"
+msgstr ""
+
+msgid "Requests/month"
+msgstr ""
+
+msgid "Requests/month:"
+msgstr ""
+
+msgid "Suggest with AI"
+msgstr ""
+
+msgid "Run the setup wizard"
+msgstr ""
+
+msgid "Run scan"
+msgstr ""
+
+msgid "Run test"
+msgstr ""
+
+msgid "Run the first scan on the dashboard, and connect integrations in Settings anytime."
+msgstr ""
+
+msgid "Variant %1$d of %2$d is currently active, %3$d days each."
+msgstr ""
+
+msgid "Delay before showing, s (minimum %d)"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Save AI settings"
+msgstr ""
+
+msgid "Save NAP"
+msgstr ""
+
+msgid "Save SERP settings"
+msgstr ""
+
+msgid "Save credentials"
+msgstr ""
+
+msgid "Save sample rate"
+msgstr ""
+
+msgid "The report was sent to the cabinet successfully."
+msgstr ""
+
+msgid "Mentions"
+msgstr ""
+
+msgid "Collapse"
+msgstr ""
+
+msgid "Change"
+msgstr ""
+
+msgid "Significant position change"
+msgstr ""
+
+msgid "Stop and restore the original"
+msgstr ""
+
+msgid "From page"
+msgstr ""
+
+msgid "The cabinet has been disconnected."
+msgstr ""
+
+msgid "The cabinet rejected the report. Check the URL and sync key."
+msgstr ""
+
+msgid "The cabinet is not connected."
+msgstr ""
+
+msgid "The cabinet is connected."
+msgstr ""
+
+msgid "The cabinet is temporarily unavailable. It will be retried automatically."
+msgstr ""
+
+msgid "The cabinet is a separate product for agencies: one dashboard overviewing all client sites, plus white-label reports. The site only pushes aggregated numbers; the cabinet never reads your site itself. This feature is available on the Agency plan."
+msgstr ""
+
+msgid "Click map"
+msgstr ""
+
+msgid "The key has been deleted."
+msgstr ""
+
+msgid "The key is stored encrypted and used only by your site for direct requests to the chosen provider. You pay the provider directly at its rates."
+msgstr ""
+
+msgid "The license key unlocks premium features on your plan (Pro/Business/Agency). It is a separate category from provider keys: the license is with ABDS, while provider keys (AI, SERP, DataForSEO) are your own with their services. Basic content analysis works without a license too."
+msgstr ""
+
+msgid "Sync key"
+msgstr ""
+
+msgid "Sync key (saved: %s — enter a new one to replace it)"
+msgstr ""
+
+msgid "Key:"
+msgstr ""
+
+msgid "Keywords with a sustained drop: %d"
+msgstr ""
+
+msgid "Keywords where the competitor ranks higher"
+msgstr ""
+
+msgid "Each variant takes its turn as the active meta tag for a set number of days; CTR for that period comes from GSC. This is not a simultaneous A/B split — only one variant shows at any time. The live title/description will change, and each change is recorded in the log."
+msgstr ""
+
+msgid "When to show"
+msgstr ""
+
+msgid "Cell %1$d×%2$d: %3$d clicks"
+msgstr ""
+
+msgid "Competitors in search results"
+msgstr ""
+
+msgid "Step %1$d of %2$d"
+msgstr ""
+
+msgid "Welcome to ABDS SEO"
+msgstr ""
+
+msgid "Login"
+msgstr ""
+
+msgid "Location"
+msgstr ""
+
+msgid "Location (optional)"
+msgstr ""
+
+msgid "Site limit"
+msgstr ""
+
+msgid "License key"
+msgstr ""
+
+msgid "The license has been activated."
+msgstr ""
+
+msgid "The license has been deactivated on this site."
+msgstr ""
+
+msgid "ABDS SEO license"
+msgstr ""
+
+msgid "Meta description"
+msgstr ""
+
+msgid "Mobile"
+msgstr ""
+
+msgid "Modal (within the screen)"
+msgstr ""
+
+msgid "Model (optional)"
+msgstr ""
+
+msgid "Features and plans"
+msgstr ""
+
+msgid "Monthly request limit (0 = no limit)"
+msgstr ""
+
+msgid "Monthly token limit (0 = no limit)"
+msgstr ""
+
+msgid "NO"
+msgstr ""
+
+msgid "On mobile, any appearance shows as a small bottom banner — there are no fullscreen popups."
+msgstr ""
+
+msgid "Sending has been queued — the email goes to %s on the next background cycle."
+msgstr ""
+
+msgid "Send a weekly digest"
+msgstr ""
+
+msgid "Sends only aggregated metrics (overall score, issue counts by type, trend) to your agency cabinet. No page content or visitor data is transmitted. The sync key is separate from the AI/SERP keys and the license key."
+msgstr ""
+
+msgid "Send now (test)"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Name (heading)"
+msgstr ""
+
+msgid "Business name"
+msgstr ""
+
+msgid "Hottest cell: %d clicks. Blue is cold zones, red is the most active."
+msgstr ""
+
+msgid "AI settings saved."
+msgstr ""
+
+msgid "CRO settings saved."
+msgstr ""
+
+msgid "SERP settings saved."
+msgstr ""
+
+msgid "Digest settings saved."
+msgstr ""
+
+msgid "Configure the search-results data source so tracking has something to query."
+msgstr ""
+
+msgid "E.g. \"Kyiv, Ukraine\""
+msgstr ""
+
+msgid "Next send: %s UTC"
+msgstr ""
+
+msgid "Not activated"
+msgstr ""
+
+msgid "Could not delete the key."
+msgstr ""
+
+msgid "Could not delete the credentials."
+msgstr ""
+
+msgid "Could not run the comparison."
+msgstr ""
+
+msgid "Could not disconnect the cabinet."
+msgstr ""
+
+msgid "Could not load the AI settings."
+msgstr ""
+
+msgid "Could not load the CRO settings."
+msgstr ""
+
+msgid "Could not load the DataForSEO settings."
+msgstr ""
+
+msgid "Could not load the SERP settings."
+msgstr ""
+
+msgid "Could not load the digest settings."
+msgstr ""
+
+msgid "Could not load the cabinet settings."
+msgstr ""
+
+msgid "Could not load the GSC status."
+msgstr ""
+
+msgid "Could not load the license status."
+msgstr ""
+
+msgid "Could not load the tracker status."
+msgstr ""
+
+msgid "Could not load the status."
+msgstr ""
+
+msgid "Could not load the page."
+msgstr ""
+
+msgid "Could not load the heatmap."
+msgstr ""
+
+msgid "Could not schedule the sending."
+msgstr ""
+
+msgid "Could not start the analysis."
+msgstr ""
+
+msgid "Could not start the test."
+msgstr ""
+
+msgid "Could not save the settings."
+msgstr ""
+
+msgid "Could not save the credentials."
+msgstr ""
+
+msgid "Could not save the popup."
+msgstr ""
+
+msgid "Could not stop the test."
+msgstr ""
+
+msgid "Could not get an AI suggestion."
+msgstr ""
+
+msgid "Could not fetch GSC data."
+msgstr ""
+
+msgid "Could not fetch backlink data."
+msgstr ""
+
+msgid "Could not fetch search-results data."
+msgstr ""
+
+msgid "Could not fetch the data."
+msgstr ""
+
+msgid "Could not fetch the list of properties."
+msgstr ""
+
+msgid "Could not verify the connection."
+msgstr ""
+
+msgid "Could not connect the cabinet."
+msgstr ""
+
+msgid "Could not synchronize."
+msgstr ""
+
+msgid "Not found"
+msgstr ""
+
+msgid "Do not show again for, days (minimum %d)"
+msgstr ""
+
+msgid "Sunday"
+msgstr ""
+
+msgid "There are no tracked keywords — add them in rank tracking; the decay report is built from their history."
+msgstr ""
+
+msgid "No data for the period."
+msgstr ""
+
+msgid "No key? No problem — the free features work without it."
+msgstr ""
+
+msgid "No new ones found."
+msgstr ""
+
+msgid "New backlinks"
+msgstr ""
+
+msgid "DataForSEO credentials saved."
+msgstr ""
+
+msgid "Credentials deleted."
+msgstr ""
+
+msgid "Credentials saved. Now click \"Connect\"."
+msgstr ""
+
+msgid "A limited popup builder with safeguards against intrusiveness — to collect leads or show promotions without harming SEO or the visitor experience."
+msgstr ""
+
+msgid "Choose a property"
+msgstr ""
+
+msgid "One account covers both backlinks and keyword data. The password is stored encrypted, requests go directly from your site, and you pay at DataForSEO rates."
+msgstr ""
+
+msgid "A key separate from the AI provider: a search-results data provider for competitor analysis and content gaps. You pay the provider directly."
+msgstr ""
+
+msgid "Refresh (new request)"
+msgstr ""
+
+msgid "Refresh (new requests)"
+msgstr ""
+
+msgid "Refresh connection"
+msgstr ""
+
+msgid "Upgrade plan"
+msgstr ""
+
+msgid "Optional, on your own provider keys. You can add it later in Settings."
+msgstr ""
+
+msgid "Optional. The key is yours, you pay the provider directly; ABDS takes no commission. You can connect it in Settings."
+msgstr ""
+
+msgid "Organic keywords"
+msgstr ""
+
+msgid "An approximate counter, not a bill: see the exact cost in the provider dashboard."
+msgstr ""
+
+msgid "Core checks passed."
+msgstr ""
+
+msgid "Last check"
+msgstr ""
+
+msgid "Last analysis: %1$s, pages: %2$d"
+msgstr ""
+
+msgid "Last scan: %s"
+msgstr ""
+
+msgid "Organic traffic estimate"
+msgstr ""
+
+msgid "Password"
+msgstr ""
+
+msgid "Password (saved — enter a new one to replace it)"
+msgstr ""
+
+msgid "Check now"
+msgstr ""
+
+msgid "Verify connection"
+msgstr ""
+
+msgid "Check volume and difficulty"
+msgstr ""
+
+msgid "The check has been queued — refresh the page in a minute."
+msgstr ""
+
+msgid "Go to settings"
+msgstr ""
+
+msgid "The keyword overlap could not be fetched — only the metrics comparison is shown."
+msgstr ""
+
+msgid "The plugin deliberately limits popups per Google interstitial requirements: no fullscreen popups on entry, a mandatory close button, and a frequency cap. This protects your mobile search ranking."
+msgstr ""
+
+msgid "The plugin compares this reference NAP with what it finds on the site pages and warns about mismatches — because inconsistent contact data hurts local ranking. It also builds LocalBusiness (schema.org) markup for search engines."
+msgstr ""
+
+msgid "Tablet"
+msgstr ""
+
+msgid "Position"
+msgstr ""
+
+msgid "Show the site backlinks"
+msgstr ""
+
+msgid "Show data (28 days)"
+msgstr ""
+
+msgid "Impressions"
+msgstr ""
+
+msgid "Show on content types (empty = everywhere)"
+msgstr ""
+
+msgid "Nothing to sync yet — scan the site first."
+msgstr ""
+
+msgid "Request error."
+msgstr ""
+
+msgid "Save error."
+msgstr ""
+
+msgid "Monday"
+msgstr ""
+
+msgid "An empty field means the email goes to the site administrator address (%s)."
+msgstr ""
+
+msgid "Compare"
+msgstr ""
+
+msgid "Button link"
+msgstr ""
+
+msgid "Sequential CTR test"
+msgstr ""
+
+msgid "Post"
+msgstr ""
+
+msgid "On scroll"
+msgstr ""
+
+msgid "On exit intent (desktop)"
+msgstr ""
+
+msgid "Remove test"
+msgstr ""
+
+msgid "Device"
+msgstr ""
+
+msgid "The first %d pages were analyzed — on a larger site the report does not cover all content."
+msgstr ""
+
+msgid "Analyze internal linking"
+msgstr ""
+
+msgid "No block-level issues found."
+msgstr ""
+
+msgid "Provider"
+msgstr ""
+
+msgid "There are no suggestions. They are built from focus keywords — set them on posts to get hints."
+msgstr ""
+
+msgid "The suggestion exceeded the length limit and was truncated. Try \"Another variant\" if you need a full sentence."
+msgstr ""
+
+msgid "Skip the wizard"
+msgstr ""
+
+msgid "Expired"
+msgstr ""
+
+msgid "Connected."
+msgstr ""
+
+msgid "Connect Search Console"
+msgstr ""
+
+msgid "Connect the cabinet"
+msgstr ""
+
+msgid "Summary"
+msgstr ""
+
+msgid "Once the limit is reached, AI requests are blocked until next month."
+msgstr ""
+
+msgid "Rank"
+msgstr ""
+
+msgid "Real Google data — clicks, impressions, CTR — to find pages losing traffic."
+msgstr ""
+
+msgid "Edit"
+msgstr ""
+
+msgid "Block-level recommendations"
+msgstr ""
+
+msgid "Search Console property"
+msgstr ""
+
+msgid "No property is selected."
+msgstr ""
+
+msgid "Property: %s"
+msgstr ""
+
+msgid "Sites"
+msgstr ""
+
+msgid "Fresh data from DataForSEO."
+msgstr ""
+
+msgid "Wednesday"
+msgstr ""
+
+msgid "Sessions"
+msgstr ""
+
+msgid "Sync now"
+msgstr ""
+
+msgid "The scan has been queued — refresh the page in a minute."
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Ranking difficulty: %1$d — %2$s"
+msgstr ""
+
+msgid "Difficulty: no data"
+msgstr ""
+
+msgid "Google search snippet"
+msgstr ""
+
+msgid "The list was narrowed by AI for semantic relevance — only those where the link reads naturally remain."
+msgstr ""
+
+msgid "The list is built by focus-keyword matches. Connect an AI provider to filter out coincidental matches by meaning."
+msgstr ""
+
+msgid "Slides in from the side"
+msgstr ""
+
+msgid "There are no popups yet."
+msgstr ""
+
+msgid "Popups"
+msgstr ""
+
+msgid "Try again"
+msgstr ""
+
+msgid "No shared queries where the competitor leads were found."
+msgstr ""
+
+msgid "Will be:"
+msgstr ""
+
+msgid "Orphan pages"
+msgstr ""
+
+msgid "No orphan pages found — every page has at least one internal link."
+msgstr ""
+
+msgid "Saturday"
+msgstr ""
+
+msgid "Similar queries"
+msgstr ""
+
+msgid "Today"
+msgstr ""
+
+msgid "Click intensity grid"
+msgstr ""
+
+msgid "Plan"
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "Button text (optional)"
+msgstr ""
+
+msgid "Phone"
+msgstr ""
+
+msgid "Click and scroll heatmaps, \"rage click\" detection, and sequential tests — to see how visitors interact with pages. Privacy by default: no cookies, no personal data."
+msgstr ""
+
+msgid "The test measures impressions and clicks via Search Console. Connect GSC in the plugin settings to run the test."
+msgstr ""
+
+msgid "Test complete"
+msgstr ""
+
+msgid "Test in progress"
+msgstr ""
+
+msgid "Weekly digest"
+msgstr ""
+
+msgid "Tokens"
+msgstr ""
+
+msgid "Top results for \"%1$s\" (data as of %2$s):"
+msgstr ""
+
+msgid "The top 5 priority actions by email once a week. The list is the same as on the dashboard."
+msgstr ""
+
+msgid "Tracker (position)"
+msgstr ""
+
+msgid "Tracking disabled."
+msgstr ""
+
+msgid "Tracking enabled."
+msgstr ""
+
+msgid "Trend"
+msgstr ""
+
+msgid "Trigger"
+msgstr ""
+
+msgid "Enable behavioral data collection (master switch)"
+msgstr ""
+
+msgid "Enable tracking"
+msgstr ""
+
+msgid "Enable this if your policy requires it. Then the script waits for a consent signal (the abds_seo_cro_consent_granted filter, which you hook to your CMP)."
+msgstr ""
+
+msgid "All features are active on your plan. Thank you for your support!"
+msgstr ""
+
+msgid "Focus keyword"
+msgstr ""
+
+msgid "This is the license key for the ABDS SEO product itself. It is checked against the ABDS server — unlike the provider keys below (your own keys that work directly from your site)."
+msgstr ""
+
+msgid "You can open this wizard again with the button on the dashboard."
+msgstr ""
+
+msgid "This month"
+msgstr ""
+
+msgid "These features are available on higher plans — here is what they give you:"
+msgstr ""
+
+msgid "Target"
+msgstr ""
+
+msgid "Some of the data could not be fetched — what is available is shown."
+msgstr ""
+
+msgid "Sample rate"
+msgstr ""
+
+msgid "Session sample rate, %"
+msgstr ""
+
+msgid "Check frequency"
+msgstr ""
+
+msgid "The frequency has been saved."
+msgstr ""
+
+msgid "After a delay"
+msgstr ""
+
+msgid "Thursday"
+msgstr ""
+
+msgid "Third-party phones"
+msgstr ""
+
+msgid "Quick setup for ABDS SEO"
+msgstr ""
+
+msgid "Another variant"
+msgstr ""
+
+msgid "There are no tracked keywords yet."
+msgstr ""
+
+msgid "There are no measurements with a position yet."
+msgstr ""
+
+msgid "What to test"
+msgstr ""
+
+msgid "Daily"
+msgstr ""
+
+msgid "Monthly"
+msgstr ""
+
+msgid "Weekly"
+msgstr ""
+
+msgid "Keyword density:"
+msgstr ""
+
+msgid "If you have an ABDS SEO key, enter it to unlock premium features on your plan."
+msgstr ""
+
+msgid "hard"
+msgstr ""
+
+msgid "valid"
+msgstr ""
+
+msgid "you are behind"
+msgstr ""
+
+msgid "you are ahead"
+msgstr ""
+
+msgid "missing"
+msgstr ""
+
+msgid "very hard"
+msgstr ""
+
+msgid "from cache as of %s"
+msgstr ""
+
+msgid "rising"
+msgstr ""
+
+msgid "easy"
+msgstr ""
+
+msgid "little data"
+msgstr ""
+
+msgid "on par"
+msgstr ""
+
+msgid "no data"
+msgstr ""
+
+msgid "no"
+msgstr ""
+
+msgid "falling"
+msgstr ""
+
+msgid "out of top"
+msgstr ""
+
+msgid "medium"
+msgstr ""
+
+msgid "stable"
+msgstr ""
+
+msgid "yes"
+msgstr ""

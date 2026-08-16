@@ -1,0 +1,258 @@
+<?php
+/**
+ * Central orchestrator: loads every module and wires it into the
+ * ABDS_SEO_Loader hook queue. This is the only class instantiated
+ * directly from the plugin bootstrap file.
+ *
+ * @package ABDS_SEO
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Bootstraps and wires together every plugin module.
+ */
+class ABDS_SEO_Core {
+
+	/**
+	 * Hook loader shared by every module.
+	 *
+	 * @var ABDS_SEO_Loader
+	 */
+	protected ABDS_SEO_Loader $loader;
+
+	/**
+	 * Constructor: loads dependencies and queues every module's hooks.
+	 */
+	public function __construct() {
+		$this->load_dependencies();
+		$this->loader = new ABDS_SEO_Loader();
+
+		$this->define_core_hooks();
+		$this->define_migration_hooks();
+		$this->define_scanner_hooks();
+		$this->define_content_score_cache_hooks();
+		$this->define_history_hooks();
+		$this->define_api_hooks();
+		$this->define_frontend_hooks();
+		$this->define_admin_hooks();
+	}
+
+	/**
+	 * Requires every class/interface/trait file the plugin needs.
+	 */
+	protected function load_dependencies(): void {
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/migration/interface-abds-seo-migration-adapter.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/migration/trait-abds-seo-plugin-file-locator.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/migration/class-abds-seo-adapter-yoast.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/migration/class-abds-seo-adapter-rankmath.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/migration/class-abds-seo-adapter-aioseo.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/migration/class-abds-seo-migration-manager.php';
+
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/scanner/class-abds-seo-site-scanner.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/scanner/class-abds-seo-schema-validator.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/scanner/class-abds-seo-scan-scheduler.php';
+
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-keyword-extractor.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-readability-checker.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-block-recommendations.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-content-analyzer.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-content-score-cache.php';
+
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/history/class-abds-seo-changes-log.php';
+
+		// Shared secret-at-rest primitive (AES-256-GCM over wp_salt). Used by the
+		// free licence store and by several Pro modules' key vaults, so it lives
+		// in the free plugin and stays here when the Pro modules move out.
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/crypto/class-abds-seo-ai-crypto.php';
+
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/priority/class-abds-seo-priority-scorer.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/priority/class-abds-seo-priority-service.php';
+
+		// LocalBusiness JSON-LD validator stays in the free plugin: the free
+		// scanner + frontend meta output both reuse it for schema validation and
+		// LocalBusiness output. The NAP scanner itself is the Pro Local SEO
+		// feature and moves to the add-on.
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/local/class-abds-seo-localbusiness-validator.php';
+
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-meta-builder.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-compat-detector.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-frontend-output.php';
+
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-status-names.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-response.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-store.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-client.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-scheduler.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-controller.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-grace.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-notices.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-feature-map.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-feature-presentation.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-gate.php';
+
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/reports/class-abds-seo-reports.php';
+
+		// Agency cabinet moved to the ABDS SEO Pro add-on (SEO-C/C1). The free
+		// core no longer ships or wires it; the add-on registers it on its own
+		// loader when the site holds an Agency licence.
+
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/onboarding/class-abds-seo-onboarding.php';
+
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-rest-base.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-rest-controller.php';
+
+		if ( is_admin() ) {
+			require_once ABDS_SEO_PLUGIN_DIR . 'admin/class-abds-seo-admin.php';
+		}
+
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-cli-commands.php';
+		}
+	}
+
+	/**
+	 * Queues i18n, DB-upgrade, and post-meta-registration hooks.
+	 */
+	protected function define_core_hooks(): void {
+		// No load_plugin_textdomain(): WordPress.org auto-loads the plugin's PHP
+		// translations by slug since WP 4.6. We only redirect the JS catalogue
+		// lookup below (our combined install-path-independent bundle).
+		$i18n = new ABDS_SEO_I18n();
+		$this->loader->add_filter( 'load_script_translation_file', $i18n, 'filter_script_translation_file', 10, 3 );
+		$this->loader->add_action( 'plugins_loaded', 'ABDS_SEO_DB_Installer', 'maybe_upgrade' );
+		$this->loader->add_action( 'plugins_loaded', 'ABDS_SEO_Activator', 'maybe_upgrade_caps' );
+		$this->loader->add_action( 'init', $this, 'register_meta_fields' );
+	}
+
+	/**
+	 * Registers the post meta fields the Gutenberg sidebar reads/writes via
+	 * the core editor's meta REST fields (show_in_rest), so no bespoke
+	 * REST route is needed just to persist snippet/focus-keyword edits.
+	 */
+	public function register_meta_fields(): void {
+		$fields = array(
+			'_abds_seo_title'         => 'string',
+			'_abds_seo_description'   => 'string',
+			'_abds_seo_focus_keyword' => 'string',
+			'_abds_seo_canonical'     => 'string',
+		);
+
+		foreach ( get_post_types( array( 'public' => true ) ) as $post_type ) {
+			foreach ( $fields as $meta_key => $type ) {
+				register_post_meta(
+					$post_type,
+					$meta_key,
+					array(
+						'type'              => $type,
+						'single'            => true,
+						'show_in_rest'      => true,
+						'auth_callback'     => fn( $allowed, $key, $post_id ) => current_user_can( 'edit_post', $post_id ),
+						'sanitize_callback' => 'sanitize_text_field',
+					)
+				);
+			}
+		}
+	}
+
+	/**
+	 * Migration has no hooks of its own — it's triggered from the admin UI
+	 * / REST API, not on every request (see ABDS_SEO_Admin and
+	 * ABDS_SEO_Rest_Controller). Kept as an explicit no-op for symmetry
+	 * with the other define_*_hooks() methods.
+	 */
+	protected function define_migration_hooks(): void {
+	}
+
+	/**
+	 * Queues the scan scheduler's Action Scheduler hooks.
+	 */
+	protected function define_scanner_hooks(): void {
+		$scheduler = new ABDS_SEO_Scan_Scheduler();
+		$scheduler->register_hooks( $this->loader );
+	}
+
+	/**
+	 * Queues the save_post -> Action Scheduler content_score caching hooks.
+	 */
+	protected function define_content_score_cache_hooks(): void {
+		$score_cache = new ABDS_SEO_Content_Score_Cache();
+		$score_cache->register_hooks( $this->loader );
+
+		$priority = new ABDS_SEO_Priority_Service();
+		$priority->register_hooks( $this->loader );
+
+		$license_scheduler = new ABDS_SEO_License_Scheduler();
+		$license_scheduler->register_hooks( $this->loader );
+
+		$license_controller = new ABDS_SEO_License_Controller();
+		$license_controller->register_hooks( $this->loader );
+
+		$license_notices = new ABDS_SEO_License_Notices();
+		$license_notices->register_hooks( $this->loader );
+
+		// Self-hosted plugin updates live in the ABDS SEO Pro add-on (delivered
+		// off WordPress.org). The free plugin updates through WordPress.org like
+		// any hosted plugin, so it ships no updater — WP.org forbids them.
+
+		// Agency cabinet (background push + its settings REST) now lives in the
+		// ABDS SEO Pro add-on, which registers it on its own loader (SEO-C/C1).
+	}
+
+	/**
+	 * Queues the changes-log's meta-update hooks (SEO title/description/
+	 * focus keyword only — see ABDS_SEO_Changes_Log's docblock for why
+	 * Gutenberg block content isn't tracked here).
+	 */
+	protected function define_history_hooks(): void {
+		$changes_log = new ABDS_SEO_Changes_Log();
+		$changes_log->register_hooks( $this->loader );
+	}
+
+	/**
+	 * Queues the REST API controller's routes.
+	 */
+	protected function define_api_hooks(): void {
+		$rest_controller = new ABDS_SEO_Rest_Controller();
+		$rest_controller->register_hooks( $this->loader );
+
+		$onboarding = new ABDS_SEO_Onboarding();
+		$onboarding->register_hooks( $this->loader );
+	}
+
+	/**
+	 * Queues the frontend SEO-tag output hooks (title, description,
+	 * canonical, OG, Twitter, JSON-LD), skipped in wp-admin since they
+	 * only fire on front-end requests anyway. Compatibility mode is
+	 * re-checked inside the hooks on every request, not here.
+	 */
+	protected function define_frontend_hooks(): void {
+		if ( is_admin() ) {
+			return;
+		}
+
+		$frontend = new ABDS_SEO_Frontend_Output();
+		$frontend->register_hooks( $this->loader );
+	}
+
+	/**
+	 * Queues the admin UI's hooks, only in wp-admin.
+	 */
+	protected function define_admin_hooks(): void {
+		if ( ! is_admin() ) {
+			return;
+		}
+
+		$admin = new ABDS_SEO_Admin();
+		$admin->register_hooks( $this->loader );
+	}
+
+	/**
+	 * Registers every queued hook with WordPress.
+	 */
+	public function run(): void {
+		$this->loader->run();
+	}
+}

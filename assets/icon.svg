@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ABDS SEO">
+	<!--
+		Placeholder plugin logo in the blue-yellow (Ukraine flag) palette — a
+		magnifying glass (search/SEO) over a rising trend line. A real icon will
+		replace this in a dedicated design pass (Stage 8C); this is the source
+		asset the WP.org icon/banner PNGs will be derived from.
+	-->
+	<rect width="64" height="64" rx="12" fill="#005bbb" />
+	<circle cx="27" cy="27" r="16" fill="none" stroke="#ffffff" stroke-width="4" />
+	<line x1="39" y1="39" x2="52" y2="52" stroke="#ffffff" stroke-width="5" stroke-linecap="round" />
+	<path d="M20 31 L26 24 L31 29 L39 19" fill="none" stroke="#ffd500" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
