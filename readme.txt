@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 0.8.0
+Stable tag: 0.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ The whole free feature set works with no account, no external service, and no AP
 * Technical SEO audit via an internal scanner (WP_Query) — no mandatory external crawler.
 * One-click migration of existing SEO data from Yoast SEO, Rank Math, and All in One SEO — nothing is deleted without your confirmation.
 * Rule-based content analysis right in the editor: focus-keyword density and placement, readability, and a pixel-accurate Google snippet preview.
-* Block-level recommendations in the Gutenberg sidebar.
+* Block-level recommendations in the Gutenberg sidebar — with a Classic Editor fallback (meta box + post-list SEO score column) for sites that don't use the block editor.
 * Meta title / description / focus-keyword editor with a changes log for the fields the plugin owns.
 * Schema (JSON-LD) validation during scanning.
 * All heavy work runs asynchronously in the background via Action Scheduler, so the plugin never slows down the front end.
@@ -94,6 +94,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 
 == Changelog ==
 
+= 0.8.1 =
+* Fix: sites using the Classic Editor (with or without a third-party page builder) had no ABDS SEO integration at all beyond the admin menu — the score and recommendations only ever rendered in the Gutenberg sidebar. Added a Classic Editor meta box showing the same score and recommendations, and an SEO-score column in the post list that works regardless of editor. No new analysis logic — both reuse the existing scan data.
+
 = 0.8.0 =
 * Commercial preparation: license tiers, optional paid integrations, and WordPress.org readiness.
 * Confirmed: a free install with no license key makes zero calls to any ABDS service (regression-tested).
@@ -103,6 +106,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
+
+= 0.8.1 =
+Fixes a real bug on Classic Editor sites: the plugin now shows SEO score and recommendations there too, not just in the Gutenberg sidebar.
 
 = 0.8.0 =
 First public release. Free features work with no key; paid tiers are optional and license-activated.

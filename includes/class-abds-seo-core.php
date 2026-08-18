@@ -106,6 +106,7 @@ class ABDS_SEO_Core {
 
 		if ( is_admin() ) {
 			require_once ABDS_SEO_PLUGIN_DIR . 'admin/class-abds-seo-admin.php';
+			require_once ABDS_SEO_PLUGIN_DIR . 'admin/class-abds-seo-score-visibility.php';
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
@@ -247,6 +248,9 @@ class ABDS_SEO_Core {
 
 		$admin = new ABDS_SEO_Admin();
 		$admin->register_hooks( $this->loader );
+
+		$score_visibility = new ABDS_SEO_Score_Visibility();
+		$score_visibility->register_hooks( $this->loader );
 	}
 
 	/**

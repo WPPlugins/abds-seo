@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       ABDS SEO
  * Plugin URI:        https://abds-seo.com
- * Description:       Technical and content SEO with block-level recommendations in Gutenberg. BYOK AI, no vendor proxy server.
- * Version:           0.8.0
+ * Description:       Technical and content SEO with block-level recommendations in Gutenberg (and a Classic Editor fallback). BYOK AI, no vendor proxy server.
+ * Version:           0.8.1
  * Requires at least: 6.8
  * Requires PHP:      8.0
  * Author:            ABDS SEO
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ABDS_SEO_VERSION', '0.8.0' );
+define( 'ABDS_SEO_VERSION', '0.8.1' );
 define( 'ABDS_SEO_DB_VERSION', '1.3.0' );
 define( 'ABDS_SEO_PLUGIN_FILE', __FILE__ );
 define( 'ABDS_SEO_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
