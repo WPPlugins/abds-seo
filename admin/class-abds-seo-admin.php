@@ -33,6 +33,15 @@ class ABDS_SEO_Admin {
 	protected $own_page_hooks = array();
 
 	/**
+	 * Hook suffix of the Settings page specifically — the ONE place live
+	 * pricing is ever fetched, so enqueue_assets() needs to tell it apart
+	 * from the plugin's other own pages, not just "is this any of ours".
+	 *
+	 * @var string
+	 */
+	protected $settings_page_hook = '';
+
+	/**
 	 * Registers this class's action hooks with the plugin's hook loader.
 	 *
 	 * @param ABDS_SEO_Loader $loader Hook loader.
@@ -49,6 +58,129 @@ class ABDS_SEO_Admin {
 		$loader->add_action( 'admin_post_abds_seo_run_content_gaps', $this, 'handle_run_content_gaps' );
 		$loader->add_action( 'admin_post_abds_seo_gsc_connect', $this, 'handle_gsc_connect' );
 		$loader->add_action( 'admin_post_abds_seo_gsc_callback', $this, 'handle_gsc_callback' );
+		$loader->add_action( 'admin_post_abds_seo_run_first_scan', $this, 'handle_run_first_scan' );
+		$loader->add_action( 'admin_init', $this, 'maybe_activation_redirect' );
+		$loader->add_action( 'admin_notices', $this, 'render_activation_notice' );
+		$loader->add_action( 'wp_ajax_abds_seo_dismiss_activation_notice', $this, 'handle_dismiss_activation_notice' );
+	}
+
+	/**
+	 * One-time redirect to the Dashboard right after activation, so a fresh
+	 * install actually lands somewhere instead of the plugin going silent —
+	 * the Dashboard is also where the existing onboarding wizard auto-opens
+	 * (see ABDS_SEO_Onboarding / OnboardingLauncher in src/admin.js), so this
+	 * redirect is what makes that wizard reachable at all for a first-time
+	 * activation, not a new UI of its own.
+	 *
+	 * Standard WP pattern: a short-lived transient set on activation, cleared
+	 * on first use so it never fires again, and skipped on bulk/network
+	 * activation (redirecting N freshly bulk-activated plugins to N different
+	 * screens is the classic anti-pattern this guards against).
+	 */
+	public function maybe_activation_redirect(): void {
+		if ( ! get_transient( ABDS_SEO_Activator::ACTIVATION_REDIRECT_TRANSIENT ) ) {
+			return;
+		}
+		delete_transient( ABDS_SEO_Activator::ACTIVATION_REDIRECT_TRANSIENT );
+
+		if ( wp_doing_ajax() || isset( $_GET['activate-multi'] ) || is_network_admin() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only presence check (bulk-activation guard), never used as a value and changes no state.
+			return;
+		}
+		if ( ! current_user_can( ABDS_SEO_Activator::CAPABILITY ) ) {
+			return;
+		}
+
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG ) );
+		exit;
+	}
+
+	/**
+	 * A single dismissible "just activated" notice pointing at the Dashboard.
+	 * Gated on two independent conditions, either of which is enough reason
+	 * to stop showing it — no scan having run yet is itself the "still
+	 * relevant" check, so a manual dismiss is a second, separate opt-out for
+	 * someone who saw it and isn't ready to run a scan yet.
+	 */
+	public function render_activation_notice(): void {
+		if ( ! current_user_can( ABDS_SEO_Activator::CAPABILITY ) ) {
+			return;
+		}
+		if ( get_option( 'abds_seo_activation_notice_dismissed' ) ) {
+			return;
+		}
+		if ( $this->has_ever_scanned() ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-info is-dismissible abds-seo-activation-notice" id="abds-seo-activation-notice"><p>%1$s <a href="%2$s">%3$s</a></p></div>',
+			esc_html__( 'ABDS SEO is active.', 'abds-seo' ),
+			esc_url( admin_url( 'admin.php?page=' . self::MENU_SLUG ) ),
+			esc_html__( 'Run your first site audit', 'abds-seo' )
+		);
+
+		// Self-contained inline script: this notice can render on ANY
+		// wp-admin screen (admin_notices is global), not just the plugin's
+		// own pages where the abds-seo-admin bundle is enqueued, so it can't
+		// rely on that bundle being present. Persists the dismissal server-
+		// side — core's own "is-dismissible" fade only hides it for the
+		// current pageview, it would otherwise come back on the next load.
+		printf(
+			'<script>(function(){var n=document.getElementById("abds-seo-activation-notice");if(!n)return;n.addEventListener("click",function(e){if(!e.target.classList.contains("notice-dismiss"))return;var d=new FormData();d.append("action","abds_seo_dismiss_activation_notice");d.append("nonce","%1$s");fetch("%2$s",{method:"POST",credentials:"same-origin",body:d});});})();</script>',
+			esc_js( wp_create_nonce( 'abds_seo_dismiss_activation_notice' ) ),
+			esc_url( admin_url( 'admin-ajax.php' ) )
+		);
+	}
+
+	/**
+	 * Persists the activation notice's dismissal so core's own client-side
+	 * "is-dismissible" fade (which only hides it for the current pageview)
+	 * doesn't bring it back on the next page load.
+	 */
+	public function handle_dismiss_activation_notice(): void {
+		check_ajax_referer( 'abds_seo_dismiss_activation_notice', 'nonce' );
+		if ( ! current_user_can( ABDS_SEO_Activator::CAPABILITY ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		update_option( 'abds_seo_activation_notice_dismissed', 1 );
+		wp_send_json_success();
+	}
+
+	/**
+	 * Whether any site scan has ever run — the same detection
+	 * dashboard-page.php already uses ($last_scan = latest row or null),
+	 * reused here so the activation notice and the Dashboard's own empty
+	 * state agree on what "no scan yet" means.
+	 *
+	 * @return bool
+	 */
+	protected function has_ever_scanned(): bool {
+		global $wpdb;
+		$scans_table = $wpdb->prefix . 'abds_seo_scans';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $scans_table is $wpdb->prefix plus a hardcoded literal, never user input. Runs at most once per admin_notices pass, only until dismissed or a scan exists.
+		return null !== $wpdb->get_var( "SELECT id FROM {$scans_table} LIMIT 1" );
+	}
+
+	/**
+	 * Handles the Dashboard's "Run your first site audit" button: queues the
+	 * exact same scan the recurring schedule and WP-CLI already trigger
+	 * (abds_seo_run_site_scan) — no new scanning logic, just a manual trigger
+	 * for the existing one. Returns immediately: the action only enqueues
+	 * throttled Action Scheduler batches (see ABDS_SEO_Scan_Scheduler::
+	 * run_site_scan()), it doesn't scan inline, so this never risks a
+	 * request timeout regardless of site size.
+	 */
+	public function handle_run_first_scan(): void {
+		if ( ! current_user_can( ABDS_SEO_Activator::CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'abds-seo' ) );
+		}
+		check_admin_referer( 'abds_seo_run_first_scan' );
+
+		do_action( 'abds_seo_run_site_scan' );
+
+		wp_safe_redirect( add_query_arg( 'abds-seo-scan-started', '1', admin_url( 'admin.php?page=' . self::MENU_SLUG ) ) );
+		exit;
 	}
 
 	/**
@@ -309,7 +441,7 @@ class ABDS_SEO_Admin {
 			array( $this, 'render_monthly_report_page' )
 		);
 
-		$this->own_page_hooks[] = add_submenu_page(
+		$this->settings_page_hook = add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Settings', 'abds-seo' ),
 			__( 'Settings', 'abds-seo' ),
@@ -317,6 +449,7 @@ class ABDS_SEO_Admin {
 			self::MENU_SLUG . '-settings',
 			array( $this, 'render_settings_page' )
 		);
+		$this->own_page_hooks[]   = $this->settings_page_hook;
 	}
 
 	/**
@@ -425,6 +558,33 @@ class ABDS_SEO_Admin {
 			'abdsSeoOnboarding',
 			( new ABDS_SEO_Onboarding() )->get_state( get_current_user_id() )
 		);
+
+		// Upgrade pricing — ONLY on the Settings screen, never on every admin
+		// page load, and never gated on a license key being present (this is
+		// the one deliberate exception documented in readme.txt's FAQ: an
+		// anonymous, keyless GET to show accurate prices, cached, falling
+		// back to static numbers on any failure — see ABDS_SEO_Pricing).
+		if ( $hook_suffix === $this->settings_page_hook ) {
+			wp_localize_script(
+				'abds-seo-admin',
+				'abdsSeoPricing',
+				array_merge(
+					( new ABDS_SEO_Pricing() )->get_prices(),
+					array(
+						// The marketing site's own pricing section (Yoast
+						// pattern A5: Upgrade goes to the SITE's sales page,
+						// not an internal admin screen or straight to
+						// checkout) — appended with a per-tier utm_content
+						// in JS. Deliberately no php_version/wp_version/site
+						// identifiers in these params: UTM tags describe
+						// which button was clicked, not the site, so they
+						// don't conflict with the "no telemetry" promise.
+						'buyUrlBase'   => 'https://abds-seo.com/?utm_source=plugin&utm_medium=software&utm_content=',
+						'buyUrlAnchor' => '#pricing',
+					)
+				)
+			);
+		}
 	}
 
 	/**

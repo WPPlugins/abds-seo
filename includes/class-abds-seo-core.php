@@ -92,6 +92,7 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-feature-map.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-feature-presentation.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-gate.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-pricing.php';
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/reports/class-abds-seo-reports.php';
 

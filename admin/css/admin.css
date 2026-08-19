@@ -501,8 +501,91 @@
 	line-height: var( --abds-line-height );
 }
 
+.abds-seo-locked__price {
+	margin: 0 0 var( --abds-space-3 );
+	font-weight: var( --abds-font-weight-semibold );
+	color: var( --abds-color-premium-text );
+}
+
 .abds-seo-locked__cta {
 	text-decoration: none;
+}
+
+/* ---- Upgrade panel (Settings) ---- */
+.abds-seo-upgrade {
+	margin: var( --abds-space-4 ) 0 var( --abds-space-6 );
+}
+
+.abds-seo-upgrade__grid {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 220px, 1fr ) );
+	gap: var( --abds-space-4 );
+	margin-top: var( --abds-space-3 );
+}
+
+.abds-seo-upgrade-tier {
+	background: var( --abds-color-surface );
+	border: 1px solid var( --abds-color-border );
+	border-radius: var( --abds-radius-lg );
+	padding: var( --abds-space-4 );
+	display: flex;
+	flex-direction: column;
+}
+
+.abds-seo-upgrade-tier__label {
+	margin: 0 0 var( --abds-space-2 );
+	font-size: var( --abds-font-size-lg );
+	display: flex;
+	align-items: center;
+	gap: var( --abds-space-2 );
+}
+
+.abds-seo-upgrade-tier__current {
+	font-size: var( --abds-font-size-sm );
+	font-weight: var( --abds-font-weight-medium );
+	color: var( --abds-color-primary );
+	background: var( --abds-color-bg );
+	border-radius: var( --abds-radius-pill );
+	padding: 2px var( --abds-space-2 );
+}
+
+.abds-seo-upgrade-tier__price {
+	margin: 0 0 var( --abds-space-3 );
+	font-size: var( --abds-font-size-xl );
+	font-weight: var( --abds-font-weight-bold );
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.abds-seo-upgrade-tier__price--unavailable {
+	font-size: var( --abds-font-size-base );
+	font-weight: var( --abds-font-weight-medium );
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-upgrade-tier__benefits {
+	list-style: disc;
+	margin: 0 0 var( --abds-space-4 ) var( --abds-space-4 );
+	padding: 0;
+	flex-grow: 1;
+	color: var( --abds-color-text-muted );
+	font-size: var( --abds-font-size-base );
+}
+
+.abds-seo-upgrade-tier__benefits li {
+	margin-bottom: var( --abds-space-1 );
+}
+
+.abds-seo-upgrade-tier__cta {
+	text-decoration: none;
+	align-self: flex-start;
+}
+
+.abds-seo-upgrade__key-hint {
+	margin-top: var( --abds-space-4 );
+	color: var( --abds-color-text-muted );
+	font-size: var( --abds-font-size-sm );
 }
 
 /* ---- Onboarding wizard ---- */

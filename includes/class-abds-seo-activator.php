@@ -47,6 +47,12 @@ class ABDS_SEO_Activator {
 	const CAPS_VERSION = '2';
 
 	/**
+	 * Transient key ABDS_SEO_Admin::maybe_activation_redirect() checks for
+	 * the one-time post-activation redirect to the Dashboard.
+	 */
+	const ACTIVATION_REDIRECT_TRANSIENT = 'abds_seo_activation_redirect';
+
+	/**
 	 * Runs on plugin activation.
 	 */
 	public static function activate() {
@@ -60,6 +66,8 @@ class ABDS_SEO_Activator {
 				as_schedule_recurring_action( time() + HOUR_IN_SECONDS, DAY_IN_SECONDS, 'abds_seo_run_site_scan', array(), 'abds-seo' );
 			}
 		}
+
+		set_transient( self::ACTIVATION_REDIRECT_TRANSIENT, 1, MINUTE_IN_SECONDS );
 
 		flush_rewrite_rules();
 	}

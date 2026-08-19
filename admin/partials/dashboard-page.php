@@ -38,7 +38,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	// nobody visits matters less than a slightly-off page carrying real
 	// traffic. Passing false forbids an inline GSC call — a cache miss
 	// queues a background refresh instead of stalling this page load.
-	$attention = ( new ABDS_SEO_Priority_Service() )->get_attention_list( 10, false );
+	// limit=0 (all) costs the same as any other limit — ranking trims the
+	// already-fully-fetched candidate list, it doesn't re-query per limit —
+	// so this reuses one call for both the "N issues across M pages"
+	// summary and the top-10 table below.
+	$attention            = ( new ABDS_SEO_Priority_Service() )->get_attention_list( 0, false );
+	$abds_seo_issue_count = count( $attention['items'] );
+	$abds_seo_table_items = array_slice( $attention['items'], 0, 10 );
 
 	$abds_seo_license_status = ( new ABDS_SEO_License_Store() )->get_status();
 	$abds_seo_license_state  = (string) ( $abds_seo_license_status['status'] ?? 'none' );
@@ -105,20 +111,45 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php // Last scan. ?>
 			<section class="abds-seo-bento-card abds-seo-bento-card--wide">
 				<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'Last scan', 'abds-seo' ); ?></h2>
-				<p>
-					<?php
-					if ( $last_scan ) {
+				<?php if ( isset( $_GET['abds-seo-scan-started'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only post-redirect flash flag, not used for any state change. ?>
+					<div class="notice notice-success inline">
+						<p><?php esc_html_e( 'Audit started — scanning runs in the background and this card updates as pages finish.', 'abds-seo' ); ?></p>
+					</div>
+				<?php endif; ?>
+				<?php if ( ! $last_scan ) : ?>
+					<p class="abds-seo-bento-card__desc"><?php esc_html_e( "This site hasn't been audited yet — run the first scan to get a score and a prioritized list of what to fix.", 'abds-seo' ); ?></p>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<?php wp_nonce_field( 'abds_seo_run_first_scan' ); ?>
+						<input type="hidden" name="action" value="abds_seo_run_first_scan" />
+						<?php submit_button( __( 'Run first site audit', 'abds-seo' ), 'primary', 'submit', false ); ?>
+					</form>
+				<?php elseif ( 'running' === $last_scan->status ) : ?>
+					<p>
+						<?php
+						printf(
+							/* translators: %d: number of pages scanned so far. */
+							esc_html__( 'Scan in progress — %d pages scanned so far. This card will show the final count once it finishes.', 'abds-seo' ),
+							(int) $last_scan->pages_scanned
+						);
+						?>
+					</p>
+				<?php else : ?>
+					<p>
+						<?php
 						printf(
 							/* translators: 1: scan status, 2: number of pages scanned. */
 							esc_html__( 'Status: %1$s, pages: %2$d', 'abds-seo' ),
 							esc_html( $last_scan->status ),
 							(int) $last_scan->pages_scanned
 						);
-					} else {
-						esc_html_e( 'No scan has run yet.', 'abds-seo' );
-					}
-					?>
-				</p>
+						?>
+					</p>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<?php wp_nonce_field( 'abds_seo_run_first_scan' ); ?>
+						<input type="hidden" name="action" value="abds_seo_run_first_scan" />
+						<?php submit_button( __( 'Run again', 'abds-seo' ), 'secondary', 'submit', false ); ?>
+					</form>
+				<?php endif; ?>
 			</section>
 
 			<?php // License status + the optional onboarding launcher (React). ?>
@@ -138,6 +169,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php // Prioritized attention list (full width). ?>
 			<section class="abds-seo-bento-card abds-seo-bento-card--full">
 				<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'Pages that need attention', 'abds-seo' ); ?></h2>
+				<?php if ( $last_scan && $abds_seo_issue_count > 0 ) : ?>
+					<p class="abds-seo-bento-card__desc">
+						<strong>
+							<?php
+							printf(
+								/* translators: 1: number of pages with issues, 2: total pages scanned. */
+								esc_html__( '%1$d pages need attention out of %2$d scanned.', 'abds-seo' ),
+								(int) $abds_seo_issue_count,
+								(int) $last_scan->pages_scanned
+							);
+							?>
+						</strong>
+					</p>
+				<?php endif; ?>
 				<p class="abds-seo-bento-card__desc">
 					<?php
 					if ( $attention['traffic_available'] ) {
@@ -162,13 +207,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</tr>
 					</thead>
 					<tbody>
-						<?php if ( empty( $attention['items'] ) ) : ?>
+						<?php if ( empty( $abds_seo_table_items ) ) : ?>
 							<tr>
 								<td colspan="5"><?php esc_html_e( 'No problem pages found — or no scan has run yet.', 'abds-seo' ); ?></td>
 							</tr>
 						<?php else : ?>
 							<?php
-							foreach ( $attention['items'] as $row ) :
+							foreach ( $abds_seo_table_items as $row ) :
 								$page_title = '' !== $row['title'] ? $row['title'] : '#' . (int) $row['post_id'];
 								?>
 								<tr>

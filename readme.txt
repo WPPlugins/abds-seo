@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.0
 Requires PHP: 8.0
-Stable tag: 0.8.1
+Stable tag: 0.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,7 +63,7 @@ Nothing is deleted automatically. The plugin offers to import your data via the 
 
 = Does the free version phone home or send my data anywhere? =
 
-No. The only third-party call this free plugin can make is the license check, and only after you enter a license key — a free install with no key never contacts the ABDS license server or any other ABDS or third-party service. The paid integrations that would send data elsewhere live in the separate ABDS SEO Pro add-on, not here (see "External services").
+Only in one narrow, anonymous way, as of 0.9.0: opening the plugin's own Settings screen fetches the current subscription prices from the ABDS license server, so the upgrade options it shows are accurate. That request carries no license key, no site URL, and nothing else about your site — it's the same public price list anyone could load in a browser — and it's cached, so it doesn't repeat on every visit; if it ever fails, Settings just falls back to the plugin's built-in prices instead of breaking. Every OTHER third-party call — the actual license check — still only happens after you enter a license key. A free install that never opens Settings and never enters a key makes no license-related contact at all. The paid integrations that would send data elsewhere live in the separate ABDS SEO Pro add-on, not here (see "External services").
 
 = How are paid features unlocked and updated? =
 
@@ -73,7 +73,7 @@ Buy a plan, then install the separate ABDS SEO Pro add-on (downloaded from your 
 
 This free plugin contacts exactly one third-party service, and only when you choose to activate a license:
 
-* **ABDS License Server** (https://license.abds-seo.com) — contacted only when you activate a license key (to validate it) or by the ABDS SEO Pro add-on (to check your license and deliver the add-on's own updates). When contacted, the request sends your license key, your site URL, and a random per-install identifier (not derived from any WordPress secret). A free install with no license key never contacts it. Governed by the ABDS Terms of Service (https://abds-seo.com/en/terms) and Privacy Policy (https://abds-seo.com/en/privacy).
+* **ABDS License Server** (https://license.abds-seo.com) — contacted in two cases. (1) Opening the plugin's Settings screen fetches the current subscription prices, an anonymous public request that sends no license key, site URL, or any other site-identifying data; the result is cached, so this isn't repeated on every visit, and a failed request just falls back to the plugin's built-in prices. (2) Activating a license key (to validate it), or the ABDS SEO Pro add-on checking your license and fetching its own updates — these send your license key, your site URL, and a random per-install identifier (not derived from any WordPress secret). A free install that never opens Settings and never enters a license key makes no contact at all. Governed by the ABDS Terms of Service (https://abds-seo.com/en/terms) and Privacy Policy (https://abds-seo.com/en/privacy).
 
 Nothing else in this free plugin makes third-party network calls. The technical audit, rule-based content analysis, migration, and snippet preview all run locally, and the scanner only fetches your own site's pages (a same-site loopback request) to inspect their markup.
 
@@ -94,6 +94,14 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 
 == Changelog ==
 
+= 0.9.0 =
+* Every "Upgrade plan" link now lands on a real Upgrade screen: what each paid tier gives, its price in both USD and UAH, and a direct link to the abds-seo.com pricing page to buy — instead of the Settings screen with no prices and no way to purchase. Locked-feature teasers also show a starting price now.
+* Classic Editor: the meta box added in 0.8.1 could only show a score for a keyword already set elsewhere — it had no way to enter one. Added a focus-keyword field directly in the meta box, so entering a keyword and saving the post is now enough to get a score there, the same as in Gutenberg.
+* A fresh activation now redirects to the Dashboard (once) instead of leaving the plugin silent, and the Dashboard's "no scan yet" state is now a real "Run first site audit" button instead of a passive sentence — plus a "N pages need attention out of M scanned" summary once a scan has run. Reuses the existing scanner and attention-list data; no new analysis logic.
+* A single dismissible admin notice after activation, pointing at the Dashboard's first-audit button.
+* Refreshed the Ukrainian translation to cover every screen added or changed above (Dashboard, Settings, the Classic Editor meta box, the activation notice).
+* The free plugin's promise of making no calls to any ABDS service without a license key is now narrower but still true: opening the Settings screen fetches current prices (anonymous, no site data sent, cached, degrades to built-in prices on failure) so the Upgrade screen is accurate. See the FAQ and "External services" below for the exact scope.
+
 = 0.8.1 =
 * Fix: sites using the Classic Editor (with or without a third-party page builder) had no ABDS SEO integration at all beyond the admin menu — the score and recommendations only ever rendered in the Gutenberg sidebar. Added a Classic Editor meta box showing the same score and recommendations, and an SEO-score column in the post list that works regardless of editor. No new analysis logic — both reuse the existing scan data.
 
@@ -106,6 +114,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
+
+= 0.9.0 =
+Upgrade links now show real prices and a Buy link. Classic Editor can set a focus keyword directly. Activation now guides you to your first audit. Note: opening Settings now fetches current prices anonymously (no site data sent) — see the FAQ.
 
 = 0.8.1 =
 Fixes a real bug on Classic Editor sites: the plugin now shows SEO score and recommendations there too, not just in the Gutenberg sidebar.

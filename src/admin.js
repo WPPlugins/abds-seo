@@ -82,6 +82,47 @@ function findFeature( key ) {
 	return ( LICENSE.features || [] ).find( ( f ) => f.key === key ) || null;
 }
 
+// Live (or cached-live, or static-fallback) tier prices, localized only on
+// the Settings screen (see ABDS_SEO_Admin::enqueue_assets()) — undefined
+// everywhere else, so every reader below tolerates a missing PRICING and
+// simply renders nothing rather than throwing.
+const PRICING =
+	( typeof window !== 'undefined' && window.abdsSeoPricing ) || null;
+
+/**
+ * "from $7/mo · ₴299/міс"-style compact price line for a tier, in whichever
+ * currencies PRICING actually has monthly prices for. Returns null (render
+ * nothing) rather than a partial/misleading string when pricing never
+ * loaded or doesn't cover this tier — the locked-feature teaser and the
+ * Upgrade panel both already read fine without a price line.
+ *
+ * @param {string} tier Tier key ('pro' | 'business' | 'agency').
+ * @return {string|null} The formatted line, or null.
+ */
+function priceFromLine( tier ) {
+	const entry = PRICING && PRICING.tiers && PRICING.tiers[ tier ];
+	if ( ! entry ) {
+		return null;
+	}
+
+	const parts = [];
+	if ( entry.usd && entry.usd.monthly ) {
+		parts.push( `$${ entry.usd.monthly }/mo` );
+	}
+	if ( entry.uah && entry.uah.monthly ) {
+		parts.push( `₴${ entry.uah.monthly }/міс` );
+	}
+	if ( parts.length === 0 ) {
+		return null;
+	}
+
+	return sprintf(
+		/* translators: %s: price(s), e.g. "$7/mo · ₴299/міс". */
+		__( 'from %s', 'abds-seo' ),
+		parts.join( ' · ' )
+	);
+}
+
 /**
  * Always-visible current-tier badge with a link to license management.
  *
@@ -121,6 +162,8 @@ function LockedFeatureNotice( { feature } ) {
 		return null;
 	}
 
+	const price = priceFromLine( data.required_tier );
+
 	return (
 		<div className="abds-seo-locked" role="note">
 			<div className="abds-seo-locked__head">
@@ -137,9 +180,10 @@ function LockedFeatureNotice( { feature } ) {
 				</span>
 			</div>
 			<p className="abds-seo-locked__benefit">{ data.benefit }</p>
+			{ price && <p className="abds-seo-locked__price">{ price }</p> }
 			<a
 				className="abds-seo-locked__cta components-button is-primary is-small"
-				href={ LICENSE.settingsUrl }
+				href={ `${ LICENSE.settingsUrl }#abds-seo-upgrade-root` }
 			>
 				{ __( 'Upgrade plan', 'abds-seo' ) }
 			</a>
@@ -187,6 +231,121 @@ function PremiumFeaturesPanel() {
 					</div>
 				</>
 			) }
+		</div>
+	);
+}
+
+// Tier keys in display order, paired with the same brand labels
+// ABDS_SEO_Feature_Presentation::TIER_LABELS uses server-side (kept as a
+// small local map rather than round-tripping through LICENSE.features,
+// since a tier can be the CURRENT tier — with nothing locked under it — and
+// still needs a label here).
+const UPGRADE_TIERS = [
+	{ key: 'pro', label: 'Pro' },
+	{ key: 'business', label: 'Business' },
+	{ key: 'agency', label: 'Agency' },
+];
+
+/**
+ * One tier's card in the Upgrade panel: label, price in every currency
+ * PRICING has, and the features that tier unlocks (reusing LICENSE.features
+ * — already-described data, grouped by required_tier — no new PHP needed).
+ *
+ * @param {Object} props       Props.
+ * @param {string} props.tier  Tier key.
+ * @param {string} props.label Tier display label.
+ * @return {JSX.Element} The card.
+ */
+function UpgradeTierCard( { tier, label } ) {
+	const entry = PRICING && PRICING.tiers && PRICING.tiers[ tier ];
+	const benefits = ( LICENSE.features || [] ).filter(
+		( f ) => f.required_tier === tier
+	);
+	const isCurrent = LICENSE.tier === tier;
+
+	return (
+		<div className="abds-seo-upgrade-tier">
+			<h3 className="abds-seo-upgrade-tier__label">
+				{ label }
+				{ isCurrent && (
+					<span className="abds-seo-upgrade-tier__current">
+						{ __( 'Your plan', 'abds-seo' ) }
+					</span>
+				) }
+			</h3>
+			{ entry ? (
+				<p className="abds-seo-upgrade-tier__price">
+					{ entry.usd && entry.usd.monthly && (
+						<span>{ `$${ entry.usd.monthly }/mo` }</span>
+					) }
+					{ entry.uah && entry.uah.monthly && (
+						<span>{ `₴${ entry.uah.monthly }/міс` }</span>
+					) }
+				</p>
+			) : (
+				<p className="abds-seo-upgrade-tier__price abds-seo-upgrade-tier__price--unavailable">
+					{ __( 'Price unavailable right now', 'abds-seo' ) }
+				</p>
+			) }
+			<ul className="abds-seo-upgrade-tier__benefits">
+				{ benefits.map( ( f ) => (
+					<li key={ f.key }>{ f.label }</li>
+				) ) }
+			</ul>
+			{ ! isCurrent && (
+				<a
+					className="components-button is-primary abds-seo-upgrade-tier__cta"
+					href={
+						PRICING && PRICING.buyUrlBase
+							? `${ PRICING.buyUrlBase }${ tier }${
+									PRICING.buyUrlAnchor || ''
+							  }`
+							: LICENSE.settingsUrl
+					}
+				>
+					{ __( 'Buy', 'abds-seo' ) }
+				</a>
+			) }
+		</div>
+	);
+}
+
+/**
+ * The Upgrade section every "Upgrade plan" link in the plugin lands on:
+ * what each tier gives, its price in every available currency, a Buy link
+ * to the license server's checkout, and a pointer down to the license-key
+ * field (LicensePanel, mounted separately just below this in the settings
+ * bento) for anyone who already bought. Renders even with no pricing data
+ * at all (PRICING null) — every price cell just says so instead of the
+ * whole panel disappearing, per the "never break the screen" rule.
+ *
+ * @return {JSX.Element} The panel.
+ */
+function UpgradePanel() {
+	return (
+		<div className="abds-seo-upgrade">
+			<h2>{ __( 'Upgrade', 'abds-seo' ) }</h2>
+			<p className="description">
+				{ __(
+					'Pick a plan to unlock premium features on this site.',
+					'abds-seo'
+				) }
+			</p>
+			<div className="abds-seo-upgrade__grid">
+				{ UPGRADE_TIERS.map( ( t ) => (
+					<UpgradeTierCard
+						key={ t.key }
+						tier={ t.key }
+						label={ t.label }
+					/>
+				) ) }
+			</div>
+			<p className="abds-seo-upgrade__key-hint">
+				{ __(
+					'Already purchased? Enter your license key in the card below to activate it on this site.',
+					'abds-seo'
+				) }
+			</p>
 		</div>
 	);
 }
@@ -656,6 +815,11 @@ if ( onboardingRoot ) {
 const tierRoot = document.getElementById( 'abds-seo-tier-indicator-root' );
 if ( tierRoot ) {
 	createRoot( tierRoot ).render( <TierIndicator /> );
+}
+
+const upgradeRoot = document.getElementById( 'abds-seo-upgrade-root' );
+if ( upgradeRoot ) {
+	createRoot( upgradeRoot ).render( <UpgradePanel /> );
 }
 
 const premiumRoot = document.getElementById( 'abds-seo-premium-root' );

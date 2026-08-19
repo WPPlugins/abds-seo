@@ -27,6 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php // Current-tier badge with a link to license management (React). ?>
 		<div id="abds-seo-tier-indicator-root"></div>
 
+		<?php // Tier comparison + prices + Buy link — every "Upgrade plan" CTA in the plugin lands here (React). ?>
+		<div id="abds-seo-upgrade-root"></div>
+
 		<?php if ( isset( $_GET['abds-seo-saved'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only flash flag, not used for any state change. ?>
 			<div class="notice notice-success is-dismissible">
 				<p><?php esc_html_e( 'Settings saved.', 'abds-seo' ); ?></p>

@@ -54,6 +54,11 @@ class ABDS_SEO_Score_Visibility {
 	 */
 	public function register_hooks( ABDS_SEO_Loader $loader ): void {
 		$loader->add_action( 'add_meta_boxes', $this, 'maybe_add_classic_meta_box', 10, 2 );
+		// Priority 5, ahead of ABDS_SEO_Content_Score_Cache's save_post hook
+		// (default priority 10): the keyword has to be written to post meta
+		// BEFORE that hook re-runs analyze(), or the score it caches would
+		// be one save behind whatever was just typed.
+		$loader->add_action( 'save_post', $this, 'save_classic_meta_box', 5, 1 );
 		$loader->add_filter( 'the_posts', $this, 'prime_score_cache', 10, 1 );
 		// Column hooks are per-post-type dynamic hook names, so they're
 		// registered from an init callback (after custom post types exist),
@@ -113,10 +118,18 @@ class ABDS_SEO_Score_Visibility {
 	public function render_classic_meta_box( WP_Post $post ): void {
 		$keyword = (string) get_post_meta( $post->ID, '_abds_seo_focus_keyword', true );
 
+		wp_nonce_field( 'abds_seo_classic_focus_keyword_' . $post->ID, 'abds_seo_classic_focus_keyword_nonce' );
+
+		printf(
+			'<p><label for="abds-seo-classic-focus-keyword"><strong>%1$s</strong></label><br><input type="text" id="abds-seo-classic-focus-keyword" name="abds_seo_classic_focus_keyword" class="widefat" value="%2$s"></p>',
+			esc_html__( 'Focus keyword', 'abds-seo' ),
+			esc_attr( $keyword )
+		);
+
 		if ( '' === $keyword ) {
 			printf(
 				'<p>%s</p>',
-				esc_html__( 'Set a focus keyword to get an SEO score and recommendations for this page.', 'abds-seo' )
+				esc_html__( 'Set a focus keyword and save/update this post to get an SEO score and recommendations.', 'abds-seo' )
 			);
 			$this->print_dashboard_link();
 			return;
@@ -148,6 +161,43 @@ class ABDS_SEO_Score_Visibility {
 			esc_html__( 'Re-run analysis (reloads this page)', 'abds-seo' )
 		);
 		$this->print_dashboard_link();
+	}
+
+	/**
+	 * Persists the classic meta box's focus-keyword field. Writes through
+	 * update_post_meta() to the exact same meta key
+	 * (_abds_seo_focus_keyword) and sanitizer (sanitize_text_field) the
+	 * Gutenberg REST path already uses (ABDS_SEO_Core::register_meta_fields()),
+	 * so a value saved here is indistinguishable from one saved via the
+	 * block editor — the existing changes-log and score-cache save_post
+	 * hooks that already watch this meta key keep working unchanged.
+	 *
+	 * @param int $post_id Post being saved.
+	 */
+	public function save_classic_meta_box( int $post_id ): void {
+		if ( ! isset( $_POST['abds_seo_classic_focus_keyword_nonce'] ) ||
+			! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['abds_seo_classic_focus_keyword_nonce'] ) ), 'abds_seo_classic_focus_keyword_' . $post_id )
+		) {
+			return;
+		}
+
+		if ( wp_is_post_autosave( $post_id ) || wp_is_post_revision( $post_id ) ) {
+			return;
+		}
+
+		if ( ! current_user_can( ABDS_SEO_Activator::CONTENT_CAPABILITY ) || ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
+		if ( ! isset( $_POST['abds_seo_classic_focus_keyword'] ) ) {
+			return;
+		}
+
+		update_post_meta(
+			$post_id,
+			'_abds_seo_focus_keyword',
+			sanitize_text_field( wp_unslash( $_POST['abds_seo_classic_focus_keyword'] ) )
+		);
 	}
 
 	/**

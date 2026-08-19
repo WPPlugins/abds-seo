@@ -63,7 +63,9 @@ function ProTeaser( { title, children } ) {
 				{ EDITOR.settingsUrl && (
 					<>
 						{ ' ' }
-						<a href={ EDITOR.settingsUrl }>
+						<a
+							href={ `${ EDITOR.settingsUrl }#abds-seo-upgrade-root` }
+						>
 							{ __( 'Upgrade plan', 'abds-seo' ) }
 						</a>
 					</>
