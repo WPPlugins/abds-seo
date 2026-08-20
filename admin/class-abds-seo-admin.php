@@ -544,10 +544,19 @@ class ABDS_SEO_Admin {
 			'abds-seo-admin',
 			'abdsSeoLicense',
 			array(
-				'tier'        => $tier,
-				'tierLabel'   => ABDS_SEO_Feature_Presentation::tier_label( $tier ),
-				'features'    => ABDS_SEO_Feature_Presentation::describe( $tier ),
-				'settingsUrl' => esc_url_raw( admin_url( 'admin.php?page=' . self::MENU_SLUG . '-settings' ) ),
+				'tier'         => $tier,
+				'tierLabel'    => ABDS_SEO_Feature_Presentation::tier_label( $tier ),
+				'features'     => ABDS_SEO_Feature_Presentation::describe( $tier ),
+				'freeFeatures' => ABDS_SEO_Feature_Presentation::describe_free(),
+				'settingsUrl'  => esc_url_raw( admin_url( 'admin.php?page=' . self::MENU_SLUG . '-settings' ) ),
+				// The license server's own buy page — every upgrade CTA in the
+				// plugin (Upgrade panel, locked-feature teasers) builds a direct
+				// link here with ?tier=/&period=/&currency= already set, so a
+				// click lands with the tier pre-selected instead of a second
+				// choice screen. Always localized (not settings-screen-only like
+				// abdsSeoPricing below) because locked-feature teasers render on
+				// the Dashboard and Reports screens too.
+				'buyUrlBase'   => 'https://license.abds-seo.com/buy/',
 			)
 		);
 
@@ -571,16 +580,13 @@ class ABDS_SEO_Admin {
 				array_merge(
 					( new ABDS_SEO_Pricing() )->get_prices(),
 					array(
-						// The marketing site's own pricing section (Yoast
-						// pattern A5: Upgrade goes to the SITE's sales page,
-						// not an internal admin screen or straight to
-						// checkout) — appended with a per-tier utm_content
-						// in JS. Deliberately no php_version/wp_version/site
-						// identifiers in these params: UTM tags describe
-						// which button was clicked, not the site, so they
-						// don't conflict with the "no telemetry" promise.
-						'buyUrlBase'   => 'https://abds-seo.com/?utm_source=plugin&utm_medium=software&utm_content=',
-						'buyUrlAnchor' => '#pricing',
+						// The marketing site's general pricing section — kept
+						// only as a secondary "compare plans in detail" link
+						// now; the primary Buy CTA on each tier card goes
+						// straight to the license server's buy page instead
+						// (abdsSeoLicense.buyUrlBase) so a click doesn't land
+						// on a second choice screen.
+						'compareUrl' => 'https://abds-seo.com/#pricing',
 					)
 				)
 			);
@@ -622,6 +628,10 @@ class ABDS_SEO_Admin {
 				'restUrl'     => esc_url_raw( rest_url( ABDS_SEO_Rest_Controller::NAMESPACE_V1 ) ),
 				'nonce'       => wp_create_nonce( 'wp_rest' ),
 				'settingsUrl' => esc_url_raw( admin_url( 'admin.php?page=' . self::MENU_SLUG . '-settings' ) ),
+				// See abdsSeoLicense.buyUrlBase's comment in enqueue_assets():
+				// same direct-to-buy-page link, localized separately here
+				// because the editor bundle is a distinct script handle.
+				'buyUrlBase'  => 'https://license.abds-seo.com/buy/',
 			)
 		);
 

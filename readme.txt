@@ -2,9 +2,9 @@
 Contributors: abdsseo
 Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.9.1
+Stable tag: 0.9.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,13 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 
 == Changelog ==
 
+= 0.9.2 =
+* Every "Upgrade plan" / "Buy" link now lands straight on the checkout page with your tier and billing period already selected, instead of a general pricing page you had to choose from again — one fewer click from "I want this" to the payment screen. The Upgrade panel also gained a currency switch (USD/UAH), and a link to compare every tier's full feature list in detail.
+* Classic Editor: the meta box now has SEO title and meta description fields with the same 60/160-character guides and pixel-accurate Google search-result preview the Gutenberg sidebar already has — previously Classic Editor could only set a focus keyword, with no way to edit the title/description search engines actually show.
+* Dashboard: a "Getting started" checklist for a new install — run your first audit, set a focus keyword, write your first SEO title or description, activate your license — with a progress bar. Disappears once everything is done.
+* Settings: a new "Every feature" section lists what the free plugin already includes alongside every paid-tier feature, so the screen reads as a full catalog of what this plugin does rather than only upgrade prompts.
+* Reports: the Content-gap analysis card (a Pro feature) now shows an example preview of what the real results look like instead of a plain sentence.
+
 = 0.9.1 =
 * Critical fix: 0.9.0 was committed to the WordPress.org SVN repository without `includes/license/class-abds-seo-pricing.php` (a new file added by that release, missed at commit time) — every site running 0.9.0 hit a fatal error on update. 0.9.1 is 0.9.0 with the missing file included. No other changes.
 
@@ -117,6 +124,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
+
+= 0.9.2 =
+Buy links now go straight to checkout with your tier pre-selected — one fewer click. Classic Editor gained SEO title/description fields with the same preview Gutenberg has. New Dashboard getting-started checklist and Settings feature catalog.
 
 = 0.9.1 =
 Critical fix: 0.9.0 was missing a file and caused a fatal error on update. Update to 0.9.1 immediately if you are on 0.9.0.

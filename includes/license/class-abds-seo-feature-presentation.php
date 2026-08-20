@@ -104,6 +104,72 @@ class ABDS_SEO_Feature_Presentation {
 	}
 
 	/**
+	 * Label + benefit for what the FREE tier already includes — no gating
+	 * involved (every entry is always available), so this exists purely to
+	 * give the Settings screen's feature catalog (Stage 9.6, Block 3.3)
+	 * something to show alongside the locked Pro features: "here's
+	 * everything this plugin does," not just a wall of upsells with no
+	 * context for what's already unlocked. Order matches readme.txt's own
+	 * "Free features" list.
+	 *
+	 * @return array<int, array{label:string, benefit:string}>
+	 */
+	public static function free_metadata(): array {
+		return array(
+			array(
+				'label'   => __( 'Technical SEO audit', 'abds-seo' ),
+				'benefit' => __( 'A background scanner checks every page — no external crawler required.', 'abds-seo' ),
+			),
+			array(
+				'label'   => __( 'Content analysis', 'abds-seo' ),
+				'benefit' => __( 'Focus-keyword density and placement, readability, and block-level recommendations right in the editor.', 'abds-seo' ),
+			),
+			array(
+				'label'   => __( 'Google snippet preview', 'abds-seo' ),
+				'benefit' => __( 'A pixel-accurate preview of how your title and description look in search results.', 'abds-seo' ),
+			),
+			array(
+				'label'   => __( 'Meta title, description and focus keyword', 'abds-seo' ),
+				'benefit' => __( 'One editor for the fields this plugin owns, with a change history and one-click undo.', 'abds-seo' ),
+			),
+			array(
+				'label'   => __( 'Schema (JSON-LD) validation', 'abds-seo' ),
+				'benefit' => __( 'Checked automatically during every scan.', 'abds-seo' ),
+			),
+			array(
+				'label'   => __( 'Migration from other SEO plugins', 'abds-seo' ),
+				'benefit' => __( 'Import your existing data from Yoast SEO, Rank Math, or All in One SEO — nothing is deleted without confirmation.', 'abds-seo' ),
+			),
+		);
+	}
+
+	/**
+	 * Same shape as describe() (key/label/benefit/required_tier/
+	 * required_tier_label/allowed) so the Settings-page catalog can render
+	 * free and Pro features with one component — but every entry is
+	 * trivially "allowed" and "required_tier" is always 'free', since
+	 * there's no gate to describe.
+	 *
+	 * @return array<int, array{key:string, label:string, benefit:string, required_tier:string, required_tier_label:string, allowed:bool}>
+	 */
+	public static function describe_free(): array {
+		$out = array();
+
+		foreach ( self::free_metadata() as $index => $meta ) {
+			$out[] = array(
+				'key'                 => 'free_' . $index,
+				'label'               => $meta['label'],
+				'benefit'             => $meta['benefit'],
+				'required_tier'       => 'free',
+				'required_tier_label' => self::tier_label( 'free' ),
+				'allowed'             => true,
+			);
+		}
+
+		return $out;
+	}
+
+	/**
 	 * Display label for a tier (brand name; unknown falls back to the raw key).
 	 *
 	 * @param string $tier Tier key.

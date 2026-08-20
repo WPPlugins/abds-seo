@@ -59,6 +59,7 @@ class ABDS_SEO_Score_Visibility {
 		// BEFORE that hook re-runs analyze(), or the score it caches would
 		// be one save behind whatever was just typed.
 		$loader->add_action( 'save_post', $this, 'save_classic_meta_box', 5, 1 );
+		$loader->add_action( 'admin_enqueue_scripts', $this, 'enqueue_classic_meta_box_assets' );
 		$loader->add_filter( 'the_posts', $this, 'prime_score_cache', 10, 1 );
 		// Column hooks are per-post-type dynamic hook names, so they're
 		// registered from an init callback (after custom post types exist),
@@ -109,16 +110,47 @@ class ABDS_SEO_Score_Visibility {
 	}
 
 	/**
-	 * Renders the classic-editor fallback meta box: same score and
-	 * recommendations the Gutenberg sidebar would show, via the same
-	 * analyzer call the sidebar's REST endpoint uses.
+	 * Renders the classic-editor fallback meta box: the SEO title / meta
+	 * description fields with the same 60/160-char gauges and pixel-accurate
+	 * Google snippet preview the Gutenberg sidebar has (src/sidebar.js,
+	 * src/snippet-width.js — see enqueue_classic_meta_box_assets(), which
+	 * loads a vanilla-JS port of the exact same truncation algorithm and
+	 * constants so both surfaces agree pixel-for-pixel), then the same score
+	 * and recommendations the sidebar shows, via the same analyzer call the
+	 * sidebar's REST endpoint uses.
 	 *
 	 * @param WP_Post $post Post being edited.
 	 */
 	public function render_classic_meta_box( WP_Post $post ): void {
-		$keyword = (string) get_post_meta( $post->ID, '_abds_seo_focus_keyword', true );
+		$keyword   = (string) get_post_meta( $post->ID, '_abds_seo_focus_keyword', true );
+		$seo_title = (string) get_post_meta( $post->ID, '_abds_seo_title', true );
+		$seo_desc  = (string) get_post_meta( $post->ID, '_abds_seo_description', true );
+		$permalink = (string) get_permalink( $post->ID );
 
-		wp_nonce_field( 'abds_seo_classic_focus_keyword_' . $post->ID, 'abds_seo_classic_focus_keyword_nonce' );
+		wp_nonce_field( 'abds_seo_classic_meta_' . $post->ID, 'abds_seo_classic_meta_nonce' );
+
+		echo '<div class="abds-seo-classic-snippet" data-abds-seo-snippet>';
+
+		printf(
+			'<p class="abds-seo-classic-field"><label for="abds-seo-classic-title"><strong>%1$s</strong></label> <span class="abds-seo-char-count" data-abds-seo-count data-max="60"></span><br><input type="text" id="abds-seo-classic-title" name="abds_seo_classic_title" class="widefat" data-abds-seo-field="title" value="%2$s" placeholder="%3$s"></p>',
+			esc_html__( 'SEO title', 'abds-seo' ),
+			esc_attr( $seo_title ),
+			esc_attr( $post->post_title )
+		);
+
+		printf(
+			'<p class="abds-seo-classic-field"><label for="abds-seo-classic-description"><strong>%1$s</strong></label> <span class="abds-seo-char-count" data-abds-seo-count data-max="160"></span><br><textarea id="abds-seo-classic-description" name="abds_seo_classic_description" class="widefat" rows="3" data-abds-seo-field="description">%2$s</textarea></p>',
+			esc_html__( 'Meta description', 'abds-seo' ),
+			esc_textarea( $seo_desc )
+		);
+
+		printf(
+			'<div class="abds-seo-snippet-preview" data-abds-seo-preview><div class="abds-seo-snippet-title" data-abds-seo-preview-title></div><div class="abds-seo-snippet-url">%1$s</div><div class="abds-seo-snippet-description" data-abds-seo-preview-description></div></div><noscript><p>%2$s</p></noscript>',
+			esc_html( $permalink ),
+			esc_html__( 'Enable JavaScript to see the live search-result preview.', 'abds-seo' )
+		);
+
+		echo '</div>';
 
 		printf(
 			'<p><label for="abds-seo-classic-focus-keyword"><strong>%1$s</strong></label><br><input type="text" id="abds-seo-classic-focus-keyword" name="abds_seo_classic_focus_keyword" class="widefat" value="%2$s"></p>',
@@ -164,19 +196,21 @@ class ABDS_SEO_Score_Visibility {
 	}
 
 	/**
-	 * Persists the classic meta box's focus-keyword field. Writes through
-	 * update_post_meta() to the exact same meta key
-	 * (_abds_seo_focus_keyword) and sanitizer (sanitize_text_field) the
+	 * Persists the classic meta box's fields. Writes through
+	 * update_post_meta() to the exact same meta keys and sanitizers the
 	 * Gutenberg REST path already uses (ABDS_SEO_Core::register_meta_fields()),
 	 * so a value saved here is indistinguishable from one saved via the
 	 * block editor — the existing changes-log and score-cache save_post
-	 * hooks that already watch this meta key keep working unchanged.
+	 * hooks that already watch these meta keys keep working unchanged. Each
+	 * field is saved independently (isset() per field, not one all-or-
+	 * nothing check) so a request missing one field for any reason doesn't
+	 * wipe the others.
 	 *
 	 * @param int $post_id Post being saved.
 	 */
 	public function save_classic_meta_box( int $post_id ): void {
-		if ( ! isset( $_POST['abds_seo_classic_focus_keyword_nonce'] ) ||
-			! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['abds_seo_classic_focus_keyword_nonce'] ) ), 'abds_seo_classic_focus_keyword_' . $post_id )
+		if ( ! isset( $_POST['abds_seo_classic_meta_nonce'] ) ||
+			! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['abds_seo_classic_meta_nonce'] ) ), 'abds_seo_classic_meta_' . $post_id )
 		) {
 			return;
 		}
@@ -189,14 +223,62 @@ class ABDS_SEO_Score_Visibility {
 			return;
 		}
 
-		if ( ! isset( $_POST['abds_seo_classic_focus_keyword'] ) ) {
+		if ( isset( $_POST['abds_seo_classic_focus_keyword'] ) ) {
+			update_post_meta( $post_id, '_abds_seo_focus_keyword', sanitize_text_field( wp_unslash( $_POST['abds_seo_classic_focus_keyword'] ) ) );
+		}
+
+		if ( isset( $_POST['abds_seo_classic_title'] ) ) {
+			update_post_meta( $post_id, '_abds_seo_title', sanitize_text_field( wp_unslash( $_POST['abds_seo_classic_title'] ) ) );
+		}
+
+		if ( isset( $_POST['abds_seo_classic_description'] ) ) {
+			update_post_meta( $post_id, '_abds_seo_description', sanitize_textarea_field( wp_unslash( $_POST['abds_seo_classic_description'] ) ) );
+		}
+	}
+
+	/**
+	 * Enqueues the classic meta box's own vanilla-JS char-count gauges +
+	 * snippet preview, and its CSS — scoped to the exact same "genuinely not
+	 * using the block editor" check maybe_add_classic_meta_box() uses, so
+	 * this never loads on a Gutenberg screen (where the meta box itself
+	 * isn't even registered). Nothing else on post.php/post-new.php loads
+	 * this plugin's assets today — ABDS_SEO_Admin::enqueue_assets() only
+	 * fires on the plugin's own admin pages.
+	 *
+	 * @param string $hook_suffix Current admin page hook.
+	 */
+	public function enqueue_classic_meta_box_assets( string $hook_suffix ): void {
+		if ( ! in_array( $hook_suffix, array( 'post.php', 'post-new.php' ), true ) ) {
 			return;
 		}
 
-		update_post_meta(
-			$post_id,
-			'_abds_seo_focus_keyword',
-			sanitize_text_field( wp_unslash( $_POST['abds_seo_classic_focus_keyword'] ) )
+		global $post;
+		if ( ! ( $post instanceof WP_Post ) || use_block_editor_for_post( $post ) ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			'abds-seo-classic-meta-box',
+			ABDS_SEO_PLUGIN_URL . 'admin/js/classic-meta-box.js',
+			array(),
+			ABDS_SEO_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			'abds-seo-classic-meta-box',
+			'abdsSeoClassicMeta',
+			array(
+				'noTitle'       => __( '(No title)', 'abds-seo' ),
+				'noDescription' => __( '(No description)', 'abds-seo' ),
+			)
+		);
+
+		wp_enqueue_style(
+			'abds-seo-classic-meta-box',
+			ABDS_SEO_PLUGIN_URL . 'admin/css/classic-meta-box.css',
+			array(),
+			ABDS_SEO_VERSION
 		);
 	}
 

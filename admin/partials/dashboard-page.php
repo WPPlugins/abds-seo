@@ -59,6 +59,49 @@ if ( ! defined( 'ABSPATH' ) ) {
 	$abds_seo_license_label  = $abds_seo_license_labels[ $abds_seo_license_state ] ?? $abds_seo_license_labels['none'];
 	$abds_seo_settings_url   = admin_url( 'admin.php?page=abds-seo-settings' );
 
+	// Getting-started checklist (Yoast-pattern): four real, objectively
+	// measurable milestones — no separate "completed" flag to maintain,
+	// each step just reads data this plugin already has. Kept honest:
+	// license activation is real progress toward full value, same as
+	// Yoast's own checklist includes a Premium step, but it's one of
+	// four, not a gate on the other three.
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- same admin-only, once-per-pageview rationale as the avg_technical/avg_content queries above; $wpdb->postmeta is core, every value passed through prepare().
+	$abds_seo_has_keyword       = (int) $wpdb->get_var(
+		$wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value != ''", '_abds_seo_focus_keyword' )
+	) > 0;
+	$abds_seo_has_title_or_desc = (int) $wpdb->get_var(
+		$wpdb->prepare(
+			"SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key IN (%s, %s) AND meta_value != ''",
+			'_abds_seo_title',
+			'_abds_seo_description'
+		)
+	) > 0;
+	// phpcs:enable
+	$abds_seo_checklist       = array(
+		array(
+			'done'  => (bool) $last_scan,
+			'label' => __( 'Run your first site audit', 'abds-seo' ),
+			'url'   => '#abds-seo-first-scan',
+		),
+		array(
+			'done'  => $abds_seo_has_keyword,
+			'label' => __( 'Set a focus keyword on at least one page', 'abds-seo' ),
+			'url'   => admin_url( 'edit.php' ),
+		),
+		array(
+			'done'  => $abds_seo_has_title_or_desc,
+			'label' => __( 'Write an SEO title or meta description', 'abds-seo' ),
+			'url'   => admin_url( 'edit.php' ),
+		),
+		array(
+			'done'  => 'active' === $abds_seo_license_state,
+			'label' => __( 'Activate your license to unlock Pro features', 'abds-seo' ),
+			'url'   => $abds_seo_settings_url,
+		),
+	);
+	$abds_seo_checklist_done  = count( array_filter( wp_list_pluck( $abds_seo_checklist, 'done' ) ) );
+	$abds_seo_checklist_total = count( $abds_seo_checklist );
+
 	// The overall score is the focus of the dashboard — the average of the
 	// technical and content scores when both exist, otherwise whichever is
 	// present. Its band drives the hero colour.
@@ -165,6 +208,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php // Quick-setup wizard: a "run again" button + the modal, which auto-opens once. ?>
 				<div id="abds-seo-onboarding-root" class="abds-seo-onboarding-launcher"></div>
 			</section>
+
+			<?php // Getting-started checklist (full width) — hidden once everything is done, so a returning power user never sees a stale "getting started" card. ?>
+			<?php if ( $abds_seo_checklist_done < $abds_seo_checklist_total ) : ?>
+				<section class="abds-seo-bento-card abds-seo-bento-card--full abds-seo-checklist" id="abds-seo-first-scan">
+					<h2 class="abds-seo-bento-card__title">
+						<?php
+						printf(
+							/* translators: 1: steps completed, 2: total steps. */
+							esc_html__( 'Getting started (%1$d of %2$d)', 'abds-seo' ),
+							(int) $abds_seo_checklist_done,
+							(int) $abds_seo_checklist_total
+						);
+						?>
+					</h2>
+					<div class="abds-seo-checklist__bar" role="progressbar" aria-valuenow="<?php echo esc_attr( (string) $abds_seo_checklist_done ); ?>" aria-valuemin="0" aria-valuemax="<?php echo esc_attr( (string) $abds_seo_checklist_total ); ?>">
+						<div class="abds-seo-checklist__bar-fill" style="--abds-seo-checklist-fill:<?php echo esc_attr( (string) ( $abds_seo_checklist_done / $abds_seo_checklist_total ) ); ?>"></div>
+					</div>
+					<ul class="abds-seo-checklist__list">
+						<?php foreach ( $abds_seo_checklist as $abds_seo_step ) : ?>
+							<li class="abds-seo-checklist__item<?php echo $abds_seo_step['done'] ? ' is-done' : ''; ?>">
+								<span class="abds-seo-checklist__icon" aria-hidden="true"><?php echo $abds_seo_step['done'] ? '&#10003;' : ''; ?></span>
+								<?php if ( $abds_seo_step['done'] ) : ?>
+									<span><?php echo esc_html( $abds_seo_step['label'] ); ?></span>
+								<?php else : ?>
+									<a href="<?php echo esc_url( $abds_seo_step['url'] ); ?>"><?php echo esc_html( $abds_seo_step['label'] ); ?></a>
+								<?php endif; ?>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				</section>
+			<?php endif; ?>
 
 			<?php // Prioritized attention list (full width). ?>
 			<section class="abds-seo-bento-card abds-seo-bento-card--full">

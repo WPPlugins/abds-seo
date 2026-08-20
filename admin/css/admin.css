@@ -147,6 +147,67 @@
 	color: var( --abds-color-text );
 }
 
+/* ---- Dashboard: getting-started checklist ---- */
+.abds-seo-checklist__bar {
+	margin: var( --abds-space-3 ) 0 var( --abds-space-4 );
+	height: 8px;
+	border-radius: var( --abds-radius-pill );
+	background: var( --abds-color-bg );
+	overflow: hidden;
+}
+
+/* Width is set once, server-side, per page load (no client-side updates to
+   animate) — scaleX from the left edge instead of animating width itself,
+   so a future live-updating version of this bar never has to pay for
+   layout thrash to get a smooth fill transition. */
+.abds-seo-checklist__bar-fill {
+	height: 100%;
+	width: 100%;
+	border-radius: var( --abds-radius-pill );
+	background: var( --abds-color-good-text );
+	transform-origin: left;
+	transform: scaleX( var( --abds-seo-checklist-fill, 1 ) );
+}
+
+.abds-seo-checklist__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var( --abds-space-2 );
+}
+
+.abds-seo-checklist__item {
+	display: flex;
+	align-items: center;
+	gap: var( --abds-space-2 );
+	font-size: var( --abds-font-size-base );
+}
+
+.abds-seo-checklist__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	border: 1px solid var( --abds-color-border );
+	color: var( --abds-color-on-primary );
+	font-size: 12px;
+}
+
+.abds-seo-checklist__item.is-done {
+	color: var( --abds-color-text-muted );
+	text-decoration: line-through;
+}
+
+.abds-seo-checklist__item.is-done .abds-seo-checklist__icon {
+	background: var( --abds-color-good-text );
+	border-color: var( --abds-color-good-text );
+}
+
 /* ---- Settings: each provider is its own card in a two-column bento ---- */
 .abds-seo-bento--settings {
 	margin-top: var( --abds-space-6 );
@@ -466,6 +527,102 @@
 	padding: var( --abds-space-4 );
 }
 
+/* ---- Blurred-preview upsell (Stage 9.6, Block 3.4 — one example card,
+   Reports page's Content gaps) ---- */
+.abds-seo-blur-preview {
+	position: relative;
+	min-height: 180px;
+}
+
+.abds-seo-blur-preview__content {
+	filter: blur( 4px );
+	pointer-events: none;
+	user-select: none;
+}
+
+.abds-seo-blur-preview__overlay {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var( --abds-space-2 );
+	text-align: center;
+	padding: var( --abds-space-4 );
+	background: rgba( 255, 255, 255, 0.72 );
+	border-radius: var( --abds-radius-lg );
+}
+
+.abds-seo-blur-preview__label {
+	margin: 0;
+	font-size: var( --abds-font-size-sm );
+	font-weight: var( --abds-font-weight-semibold );
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-blur-preview__overlay .description {
+	max-width: 420px;
+	margin: 0;
+}
+
+/* ---- Settings feature catalog (Stage 9.6) ---- */
+.abds-seo-catalog {
+	margin: var( --abds-space-4 ) 0 var( --abds-space-6 );
+}
+
+.abds-seo-catalog__group {
+	margin-top: var( --abds-space-4 );
+}
+
+.abds-seo-catalog__group h3 {
+	margin: 0 0 var( --abds-space-2 );
+	font-size: var( --abds-font-size-base );
+	font-weight: var( --abds-font-weight-semibold );
+	color: var( --abds-color-text-muted );
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+.abds-seo-catalog__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat( auto-fill, minmax( 280px, 1fr ) );
+	gap: var( --abds-space-3 );
+}
+
+.abds-seo-catalog__item {
+	display: flex;
+	align-items: flex-start;
+	gap: var( --abds-space-2 );
+	padding: var( --abds-space-3 );
+	border: 1px solid var( --abds-color-border );
+	border-radius: var( --abds-radius-lg );
+	background: var( --abds-color-surface );
+}
+
+.abds-seo-catalog__item.is-included {
+	border-color: var( --abds-color-good-text );
+	background: var( --abds-color-good-bg );
+}
+
+.abds-seo-catalog__icon {
+	flex-shrink: 0;
+	font-size: var( --abds-font-size-base );
+	line-height: 1.4;
+}
+
+.abds-seo-catalog__benefit {
+	display: block;
+	margin-top: 2px;
+	color: var( --abds-color-text-muted );
+	font-size: var( --abds-font-size-sm );
+}
+
 .abds-seo-locked__head {
 	display: flex;
 	align-items: center;
@@ -514,6 +671,39 @@
 /* ---- Upgrade panel (Settings) ---- */
 .abds-seo-upgrade {
 	margin: var( --abds-space-4 ) 0 var( --abds-space-6 );
+}
+
+.abds-seo-upgrade__currency {
+	display: inline-flex;
+	gap: 2px;
+	background: var( --abds-color-bg );
+	border: 1px solid var( --abds-color-border );
+	border-radius: var( --abds-radius-pill );
+	padding: 2px;
+	margin-top: var( --abds-space-2 );
+}
+
+.abds-seo-upgrade__currency-btn {
+	border: 0;
+	background: transparent;
+	color: var( --abds-color-text-muted );
+	font-weight: var( --abds-font-weight-medium );
+	font-size: var( --abds-font-size-sm );
+	line-height: 1;
+	padding: 6px 14px;
+	border-radius: var( --abds-radius-pill );
+	cursor: pointer;
+}
+
+.abds-seo-upgrade__currency-btn[aria-pressed="true"] {
+	background: var( --abds-color-surface );
+	color: var( --abds-color-text );
+	box-shadow: 0 1px 2px rgba( 15, 23, 42, 0.14 );
+}
+
+.abds-seo-upgrade__compare {
+	margin-top: var( --abds-space-3 );
+	font-size: var( --abds-font-size-sm );
 }
 
 .abds-seo-upgrade__grid {

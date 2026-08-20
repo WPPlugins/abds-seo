@@ -82,6 +82,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	$serp_ready = class_exists( 'ABDS_SEO_AI_Key_Vault' )
 		? ( new ABDS_SEO_AI_Key_Vault( ABDS_SEO_AI_Key_Vault::TYPE_SERP ) )->has_key()
 		: false;
+
+		// Stage 9.6, Block 3.4: a "blurred preview" upsell — this ONE card, as
+		// the brief's own example, not a pattern rolled out everywhere. Same
+		// direct-to-buy-page contract every other CTA in the plugin uses (see
+		// admin.js's buildBuyUrl()), built by hand here since this template
+		// has no access to the React bundle's helper.
+		$abds_seo_gaps_buy_url = 'https://license.abds-seo.com/buy/?tier=pro&period=monthly&currency=usd&utm_source=plugin&utm_medium=software&utm_content=reports-content-gaps-blur';
 	?>
 	<div class="wrap abds-seo-wrap">
 		<h1><?php esc_html_e( 'ABDS SEO — Reports', 'abds-seo' ); ?></h1>
@@ -210,9 +217,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</p>
 
 				<?php if ( ! $gaps_available ) : ?>
-					<p class="description">
-						<?php esc_html_e( 'Content-gap analysis is a Pro feature. Upgrade to run it.', 'abds-seo' ); ?>
-					</p>
+					<div class="abds-seo-blur-preview">
+						<table class="widefat striped abds-seo-gaps-table abds-seo-blur-preview__content" aria-hidden="true">
+							<thead>
+								<tr>
+									<th><?php esc_html_e( 'Uncovered topic', 'abds-seo' ); ?></th>
+									<th><?php esc_html_e( 'Suggested keyword', 'abds-seo' ); ?></th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<td><?php esc_html_e( 'Example: "how to choose a CMS in 2026"', 'abds-seo' ); ?></td>
+									<td><?php esc_html_e( 'best cms 2026', 'abds-seo' ); ?></td>
+								</tr>
+								<tr>
+									<td><?php esc_html_e( 'Example: "WordPress vs. static site generators"', 'abds-seo' ); ?></td>
+									<td><?php esc_html_e( 'WordPress alternatives', 'abds-seo' ); ?></td>
+								</tr>
+								<tr>
+									<td><?php esc_html_e( 'Example: "SEO checklist for small business blogs"', 'abds-seo' ); ?></td>
+									<td><?php esc_html_e( 'small business seo tips', 'abds-seo' ); ?></td>
+								</tr>
+							</tbody>
+						</table>
+						<div class="abds-seo-blur-preview__overlay">
+							<p class="abds-seo-blur-preview__label"><?php esc_html_e( 'Example preview — not your real data', 'abds-seo' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Content-gap analysis is a Pro feature: it finds topics competitors cover in search results that your site does not.', 'abds-seo' ); ?></p>
+							<a class="components-button is-primary" href="<?php echo esc_url( $abds_seo_gaps_buy_url ); ?>">
+								<?php esc_html_e( 'Upgrade plan', 'abds-seo' ); ?>
+							</a>
+						</div>
+					</div>
 				<?php else : ?>
 					<?php
 				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only flash flag, not used for any state change.

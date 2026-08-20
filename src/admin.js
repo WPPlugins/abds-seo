@@ -82,6 +82,36 @@ function findFeature( key ) {
 	return ( LICENSE.features || [] ).find( ( f ) => f.key === key ) || null;
 }
 
+/**
+ * Builds a direct link to the license-server buy page for one tier, with
+ * that tier, period, and currency already selected on load — every upgrade
+ * CTA in the plugin skips the general pricing page and lands straight there,
+ * one click away from the pay button (see ABDS_LS_Buy_Controller's
+ * ?tier=/?period=/?currency= support).
+ *
+ * @param {Object} args            Args.
+ * @param {string} args.tier       Tier key ('pro' | 'business' | 'agency').
+ * @param {string} [args.period]   Billing period, defaults to 'monthly'.
+ * @param {string} [args.currency] Currency code, defaults to 'usd'.
+ * @param {string} args.content    utm_content value identifying the CTA.
+ * @return {string} The buy-page URL.
+ */
+function buildBuyUrl( { tier, period = 'monthly', currency = 'usd', content } ) {
+	const base = LICENSE.buyUrlBase || 'https://license.abds-seo.com/buy/';
+	const qs = [
+		[ 'tier', tier ],
+		[ 'period', period ],
+		[ 'currency', String( currency ).toLowerCase() ],
+		[ 'utm_source', 'plugin' ],
+		[ 'utm_medium', 'software' ],
+		[ 'utm_content', content ],
+	]
+		.map( ( [ k, v ] ) => `${ k }=${ encodeURIComponent( v ) }` )
+		.join( '&' );
+
+	return `${ base }?${ qs }`;
+}
+
 // Live (or cached-live, or static-fallback) tier prices, localized only on
 // the Settings screen (see ABDS_SEO_Admin::enqueue_assets()) — undefined
 // everywhere else, so every reader below tolerates a missing PRICING and
@@ -183,7 +213,10 @@ function LockedFeatureNotice( { feature } ) {
 			{ price && <p className="abds-seo-locked__price">{ price }</p> }
 			<a
 				className="abds-seo-locked__cta components-button is-primary is-small"
-				href={ `${ LICENSE.settingsUrl }#abds-seo-upgrade-root` }
+				href={ buildBuyUrl( {
+					tier: data.required_tier,
+					content: `locked-${ feature }`,
+				} ) }
 			>
 				{ __( 'Upgrade plan', 'abds-seo' ) }
 			</a>
@@ -235,6 +268,95 @@ function PremiumFeaturesPanel() {
 	);
 }
 
+/**
+ * The Settings screen's full feature catalog (Stage 9.6, Block 3.3): what
+ * the Free tier already includes, grouped separately from every Pro
+ * feature — so the page reads as "here's everything this plugin does, and
+ * here's what you already have," not just a wall of upgrade teasers with
+ * no context for what's already unlocked. Reuses LICENSE.features (Pro,
+ * already described server-side) and the new LICENSE.freeFeatures (always
+ * allowed) — same list shape, no new data plumbing beyond the second array.
+ *
+ * @return {JSX.Element} The catalog.
+ */
+function FeatureCatalogPanel() {
+	const free = LICENSE.freeFeatures || [];
+	const pro = LICENSE.features || [];
+
+	return (
+		<div className="abds-seo-catalog">
+			<h2>{ __( 'Every feature', 'abds-seo' ) }</h2>
+			<p className="description">
+				{ __(
+					'What this plugin does — included free, and what a paid plan adds.',
+					'abds-seo'
+				) }
+			</p>
+			<div className="abds-seo-catalog__group">
+				<h3>{ __( 'Included free', 'abds-seo' ) }</h3>
+				<ul className="abds-seo-catalog__list">
+					{ free.map( ( f ) => (
+						<li
+							key={ f.key }
+							className="abds-seo-catalog__item is-included"
+						>
+							<span
+								className="abds-seo-catalog__icon"
+								aria-hidden="true"
+							>
+								{ '✓' }
+							</span>
+							<span>
+								<strong>{ f.label }</strong>
+								<span className="abds-seo-catalog__benefit">
+									{ f.benefit }
+								</span>
+							</span>
+						</li>
+					) ) }
+				</ul>
+			</div>
+			<div className="abds-seo-catalog__group">
+				<h3>{ __( 'Paid plans add', 'abds-seo' ) }</h3>
+				<ul className="abds-seo-catalog__list">
+					{ pro.map( ( f ) => (
+						<li
+							key={ f.key }
+							className={
+								'abds-seo-catalog__item' +
+								( f.allowed ? ' is-included' : '' )
+							}
+						>
+							<span
+								className="abds-seo-catalog__icon"
+								aria-hidden="true"
+							>
+								{ f.allowed ? '✓' : '🔒' }
+							</span>
+							<span>
+								<strong>{ f.label }</strong>
+								<span className="abds-seo-catalog__benefit">
+									{ f.benefit }
+									{ ! f.allowed && (
+										<>
+											{ ' ' }
+											{ sprintf(
+												/* translators: %s: minimum tier name, e.g. "Business". */
+												__( '(%s)', 'abds-seo' ),
+												f.required_tier_label
+											) }
+										</>
+									) }
+								</span>
+							</span>
+						</li>
+					) ) }
+				</ul>
+			</div>
+		</div>
+	);
+}
+
 // Tier keys in display order, paired with the same brand labels
 // ABDS_SEO_Feature_Presentation::TIER_LABELS uses server-side (kept as a
 // small local map rather than round-tripping through LICENSE.features,
@@ -247,17 +369,22 @@ const UPGRADE_TIERS = [
 ];
 
 /**
- * One tier's card in the Upgrade panel: label, price in every currency
- * PRICING has, and the features that tier unlocks (reusing LICENSE.features
- * — already-described data, grouped by required_tier — no new PHP needed).
+ * One tier's card in the Upgrade panel: label, price in the panel's currently
+ * selected currency, and the features that tier unlocks (reusing
+ * LICENSE.features — already-described data, grouped by required_tier — no
+ * new PHP needed). The Buy link goes straight to the license server's buy
+ * page with this tier and currency already selected — no intermediate
+ * pricing page to choose again.
  *
- * @param {Object} props       Props.
- * @param {string} props.tier  Tier key.
- * @param {string} props.label Tier display label.
+ * @param {Object} props          Props.
+ * @param {string} props.tier     Tier key.
+ * @param {string} props.label    Tier display label.
+ * @param {string} props.currency Selected currency ('usd' | 'uah').
  * @return {JSX.Element} The card.
  */
-function UpgradeTierCard( { tier, label } ) {
+function UpgradeTierCard( { tier, label, currency } ) {
 	const entry = PRICING && PRICING.tiers && PRICING.tiers[ tier ];
+	const price = entry && entry[ currency ] && entry[ currency ].monthly;
 	const benefits = ( LICENSE.features || [] ).filter(
 		( f ) => f.required_tier === tier
 	);
@@ -273,14 +400,13 @@ function UpgradeTierCard( { tier, label } ) {
 					</span>
 				) }
 			</h3>
-			{ entry ? (
+			{ price ? (
 				<p className="abds-seo-upgrade-tier__price">
-					{ entry.usd && entry.usd.monthly && (
-						<span>{ `$${ entry.usd.monthly }/mo` }</span>
-					) }
-					{ entry.uah && entry.uah.monthly && (
-						<span>{ `₴${ entry.uah.monthly }/міс` }</span>
-					) }
+					<span>
+						{ currency === 'uah'
+							? `₴${ price }/міс`
+							: `$${ price }/mo` }
+					</span>
 				</p>
 			) : (
 				<p className="abds-seo-upgrade-tier__price abds-seo-upgrade-tier__price--unavailable">
@@ -295,13 +421,7 @@ function UpgradeTierCard( { tier, label } ) {
 			{ ! isCurrent && (
 				<a
 					className="components-button is-primary abds-seo-upgrade-tier__cta"
-					href={
-						PRICING && PRICING.buyUrlBase
-							? `${ PRICING.buyUrlBase }${ tier }${
-									PRICING.buyUrlAnchor || ''
-							  }`
-							: LICENSE.settingsUrl
-					}
+					href={ buildBuyUrl( { tier, currency, content: tier } ) }
 				>
 					{ __( 'Buy', 'abds-seo' ) }
 				</a>
@@ -311,17 +431,26 @@ function UpgradeTierCard( { tier, label } ) {
 }
 
 /**
- * The Upgrade section every "Upgrade plan" link in the plugin lands on:
- * what each tier gives, its price in every available currency, a Buy link
- * to the license server's checkout, and a pointer down to the license-key
- * field (LicensePanel, mounted separately just below this in the settings
- * bento) for anyone who already bought. Renders even with no pricing data
- * at all (PRICING null) — every price cell just says so instead of the
- * whole panel disappearing, per the "never break the screen" rule.
+ * The Upgrade section every "Upgrade plan" link in the plugin lands on: a
+ * currency switcher (when PRICING has more than one), each tier's price in
+ * the selected currency, a Buy link straight to the license server's buy
+ * page with tier + currency already selected, and a pointer down to the
+ * license-key field (LicensePanel, mounted separately just below this in the
+ * settings bento) for anyone who already bought. Renders even with no
+ * pricing data at all (PRICING null) — every price cell just says so instead
+ * of the whole panel disappearing, per the "never break the screen" rule.
  *
  * @return {JSX.Element} The panel.
  */
 function UpgradePanel() {
+	const availableCurrencies = (
+		( PRICING && PRICING.currencies ) ||
+		[ 'USD' ]
+	).map( ( c ) => c.toLowerCase() );
+	const [ currency, setCurrency ] = useState(
+		availableCurrencies[ 0 ] || 'usd'
+	);
+
 	return (
 		<div className="abds-seo-upgrade">
 			<h2>{ __( 'Upgrade', 'abds-seo' ) }</h2>
@@ -331,12 +460,32 @@ function UpgradePanel() {
 					'abds-seo'
 				) }
 			</p>
+			{ availableCurrencies.length > 1 && (
+				<div
+					className="abds-seo-upgrade__currency"
+					role="group"
+					aria-label={ __( 'Currency', 'abds-seo' ) }
+				>
+					{ availableCurrencies.map( ( c ) => (
+						<button
+							key={ c }
+							type="button"
+							className="abds-seo-upgrade__currency-btn"
+							aria-pressed={ c === currency }
+							onClick={ () => setCurrency( c ) }
+						>
+							{ c.toUpperCase() }
+						</button>
+					) ) }
+				</div>
+			) }
 			<div className="abds-seo-upgrade__grid">
 				{ UPGRADE_TIERS.map( ( t ) => (
 					<UpgradeTierCard
 						key={ t.key }
 						tier={ t.key }
 						label={ t.label }
+						currency={ currency }
 					/>
 				) ) }
 			</div>
@@ -346,6 +495,13 @@ function UpgradePanel() {
 					'abds-seo'
 				) }
 			</p>
+			{ PRICING && PRICING.compareUrl && (
+				<p className="abds-seo-upgrade__compare">
+					<a href={ PRICING.compareUrl }>
+						{ __( 'Compare plans in detail →', 'abds-seo' ) }
+					</a>
+				</p>
+			) }
 		</div>
 	);
 }
@@ -825,6 +981,11 @@ if ( upgradeRoot ) {
 const premiumRoot = document.getElementById( 'abds-seo-premium-root' );
 if ( premiumRoot ) {
 	createRoot( premiumRoot ).render( <PremiumFeaturesPanel /> );
+}
+
+const catalogRoot = document.getElementById( 'abds-seo-feature-catalog-root' );
+if ( catalogRoot ) {
+	createRoot( catalogRoot ).render( <FeatureCatalogPanel /> );
 }
 
 /**

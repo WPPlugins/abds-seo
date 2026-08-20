@@ -30,6 +30,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php // Tier comparison + prices + Buy link — every "Upgrade plan" CTA in the plugin lands here (React). ?>
 		<div id="abds-seo-upgrade-root"></div>
 
+		<?php // Full feature catalog (Stage 9.6, Block 3.3): what the Free tier already includes, alongside every Pro feature — not just a wall of upsells with no context for what's already unlocked (React). ?>
+		<div id="abds-seo-feature-catalog-root"></div>
+
 		<?php if ( isset( $_GET['abds-seo-saved'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only flash flag, not used for any state change. ?>
 			<div class="notice notice-success is-dismissible">
 				<p><?php esc_html_e( 'Settings saved.', 'abds-seo' ); ?></p>

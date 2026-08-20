@@ -32,6 +32,35 @@ import {
 const EDITOR = ( typeof window !== 'undefined' && window.abdsSeoEditor ) || {};
 
 /**
+ * Builds a direct link to the license-server buy page for one tier, with
+ * that tier and period already selected on load — the editor's teaser CTAs
+ * skip the general pricing page and land straight there (see
+ * ABDS_LS_Buy_Controller's ?tier=/?period=/?currency= support). No currency
+ * selector exists in the editor, so this always requests USD; the buy page
+ * silently falls back to UAH on its own if USD isn't available.
+ *
+ * @param {Object} args         Args.
+ * @param {string} args.tier    Tier key ('pro' | 'business' | 'agency').
+ * @param {string} args.content utm_content value identifying the CTA.
+ * @return {string} The buy-page URL.
+ */
+function buildBuyUrl( { tier, content } ) {
+	const base = EDITOR.buyUrlBase || 'https://license.abds-seo.com/buy/';
+	const qs = [
+		[ 'tier', tier ],
+		[ 'period', 'monthly' ],
+		[ 'currency', 'usd' ],
+		[ 'utm_source', 'plugin' ],
+		[ 'utm_medium', 'software' ],
+		[ 'utm_content', content ],
+	]
+		.map( ( [ k, v ] ) => `${ k }=${ encodeURIComponent( v ) }` )
+		.join( '&' );
+
+	return `${ base }?${ qs }`;
+}
+
+/**
  * The registry the Pro editor bundle fills with its premium sidebar sections
  * (KeywordMetrics, AiSuggest, SerpCompetitorsPanel, CtrTestPanel). The free
  * sidebar reads from it and renders whatever Pro registered; when the add-on is
@@ -50,26 +79,27 @@ function proSidebar() {
  * section when the Pro add-on is not installed — keeps the feature visible
  * rather than hiding it.
  *
- * @param {Object}      props          Props.
- * @param {string}      props.title    Panel title.
- * @param {JSX.Element} props.children Short benefit line.
+ * @param {Object}      props           Props.
+ * @param {string}      props.title     Panel title.
+ * @param {JSX.Element} props.children  Short benefit line.
+ * @param {string}      props.tier      Minimum tier that unlocks this panel.
+ * @param {string}      props.feature   Feature key, for the CTA's utm_content.
  * @return {JSX.Element} The teaser panel.
  */
-function ProTeaser( { title, children } ) {
+function ProTeaser( { title, children, tier, feature } ) {
 	return (
 		<PanelBody title={ title } initialOpen={ false }>
 			<p className="abds-seo-pro-teaser">
 				{ children }
-				{ EDITOR.settingsUrl && (
-					<>
-						{ ' ' }
-						<a
-							href={ `${ EDITOR.settingsUrl }#abds-seo-upgrade-root` }
-						>
-							{ __( 'Upgrade plan', 'abds-seo' ) }
-						</a>
-					</>
-				) }
+				{ ' ' }
+				<a
+					href={ buildBuyUrl( {
+						tier,
+						content: `editor-${ feature }`,
+					} ) }
+				>
+					{ __( 'Upgrade plan', 'abds-seo' ) }
+				</a>
 			</p>
 		</PanelBody>
 	);
@@ -467,7 +497,11 @@ function NoopSection() {
 
 function SerpTeaser() {
 	return (
-		<ProTeaser title={ __( 'Competitors in search', 'abds-seo' ) }>
+		<ProTeaser
+			title={ __( 'Competitors in search', 'abds-seo' ) }
+			tier="pro"
+			feature="serp"
+		>
 			{ __(
 				'See who ranks for your focus keyword and how your page compares.',
 				'abds-seo'
@@ -478,7 +512,11 @@ function SerpTeaser() {
 
 function CtrTeaser() {
 	return (
-		<ProTeaser title={ __( 'CTR title testing', 'abds-seo' ) }>
+		<ProTeaser
+			title={ __( 'CTR title testing', 'abds-seo' ) }
+			tier="pro"
+			feature="ctr-test"
+		>
 			{ __(
 				'Test title and description variants and keep the best click-through rate.',
 				'abds-seo'
