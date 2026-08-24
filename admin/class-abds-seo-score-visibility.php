@@ -132,14 +132,24 @@ class ABDS_SEO_Score_Visibility {
 		echo '<div class="abds-seo-classic-snippet" data-abds-seo-snippet>';
 
 		printf(
-			'<p class="abds-seo-classic-field"><label for="abds-seo-classic-title"><strong>%1$s</strong></label> <span class="abds-seo-char-count" data-abds-seo-count data-max="60"></span><br><input type="text" id="abds-seo-classic-title" name="abds_seo_classic_title" class="widefat" data-abds-seo-field="title" value="%2$s" placeholder="%3$s"></p>',
+			'<p class="abds-seo-classic-field"><label for="abds-seo-classic-title"><strong>%1$s</strong></label>
+				<span class="abds-seo-char-count-wrap">
+					<span class="abds-seo-char-count" data-abds-seo-count data-max="60"></span>
+					<span class="abds-seo-char-gauge"><span class="abds-seo-char-gauge__fill abds-seo-char-gauge__fill--good" data-abds-seo-gauge-fill></span></span>
+				</span>
+				<br><input type="text" id="abds-seo-classic-title" name="abds_seo_classic_title" class="widefat" data-abds-seo-field="title" value="%2$s" placeholder="%3$s"></p>',
 			esc_html__( 'SEO title', 'abds-seo' ),
 			esc_attr( $seo_title ),
 			esc_attr( $post->post_title )
 		);
 
 		printf(
-			'<p class="abds-seo-classic-field"><label for="abds-seo-classic-description"><strong>%1$s</strong></label> <span class="abds-seo-char-count" data-abds-seo-count data-max="160"></span><br><textarea id="abds-seo-classic-description" name="abds_seo_classic_description" class="widefat" rows="3" data-abds-seo-field="description">%2$s</textarea></p>',
+			'<p class="abds-seo-classic-field"><label for="abds-seo-classic-description"><strong>%1$s</strong></label>
+				<span class="abds-seo-char-count-wrap">
+					<span class="abds-seo-char-count" data-abds-seo-count data-max="160"></span>
+					<span class="abds-seo-char-gauge"><span class="abds-seo-char-gauge__fill abds-seo-char-gauge__fill--good" data-abds-seo-gauge-fill></span></span>
+				</span>
+				<br><textarea id="abds-seo-classic-description" name="abds_seo_classic_description" class="widefat" rows="3" data-abds-seo-field="description">%2$s</textarea></p>',
 			esc_html__( 'Meta description', 'abds-seo' ),
 			esc_textarea( $seo_desc )
 		);
@@ -153,46 +163,146 @@ class ABDS_SEO_Score_Visibility {
 		echo '</div>';
 
 		printf(
-			'<p><label for="abds-seo-classic-focus-keyword"><strong>%1$s</strong></label><br><input type="text" id="abds-seo-classic-focus-keyword" name="abds_seo_classic_focus_keyword" class="widefat" value="%2$s"></p>',
+			'<p class="abds-seo-classic-field"><label for="abds-seo-classic-focus-keyword"><strong>%1$s</strong></label><br><input type="text" id="abds-seo-classic-focus-keyword" name="abds_seo_classic_focus_keyword" class="widefat" data-abds-seo-field="keyword" value="%2$s"></p>',
 			esc_html__( 'Focus keyword', 'abds-seo' ),
 			esc_attr( $keyword )
 		);
 
+		echo '<div data-abds-seo-live-result data-abds-seo-post-id="' . (int) $post->ID . '">';
+
 		if ( '' === $keyword ) {
 			printf(
-				'<p>%s</p>',
-				esc_html__( 'Set a focus keyword and save/update this post to get an SEO score and recommendations.', 'abds-seo' )
+				'<p data-abds-seo-live-empty>%s</p>',
+				esc_html__( 'Set a focus keyword to get a live SEO score and recommendations.', 'abds-seo' )
 			);
-			$this->print_dashboard_link();
+		} else {
+			$result = ( new ABDS_SEO_Content_Analyzer() )->analyze( $post->ID, $keyword );
+			$this->render_live_result_markup( $result );
+		}
+
+		echo '</div>';
+
+		$this->print_dashboard_link();
+	}
+
+	/**
+	 * Renders the score ring + recommendations list markup shared by the
+	 * meta box's initial server render and re-used (as the template JS
+	 * clones/updates) after each live /content-analysis-preview fetch — see
+	 * classic-meta-box.js's updateLiveResult(). Keeping this one PHP method
+	 * as the single source of the initial markup means the JS only ever has
+	 * to update text/classes/attributes inside it, never rebuild structure
+	 * that could drift from what PHP renders on first load.
+	 *
+	 * @param array $result analyze()/preview() result array.
+	 */
+	protected function render_live_result_markup( array $result ): void {
+		$score  = (int) $result['content_score'];
+		$status = ABDS_SEO_Content_Analyzer::categorize_score( $result['content_score'] );
+
+		// Unique per render so multiple score rings on one page (unlikely in
+		// the meta box, but cheap insurance) never collide on the gradient id.
+		$gradient_id = 'abds-seo-ring-grad-' . wp_generate_password( 8, false, false );
+
+		printf(
+			'<div class="abds-seo-score-row" data-abds-seo-score-row>
+				<span class="abds-seo-score-ring abds-seo-score-ring--%1$s" data-abds-seo-score-ring data-score="%2$d" data-band="%1$s">
+					<canvas class="abds-seo-score-ring__confetti" data-abds-seo-confetti width="64" height="64" aria-hidden="true"></canvas>
+					<svg class="abds-seo-score-ring__svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+						<defs>
+							<linearGradient id="%5$s" x1="0%%" y1="0%%" x2="100%%" y2="100%%">
+								<stop offset="0%%" stop-color="#b32d2e"></stop>
+								<stop offset="50%%" stop-color="#e0b83e"></stop>
+								<stop offset="100%%" stop-color="#007017"></stop>
+							</linearGradient>
+						</defs>
+						<circle class="abds-seo-score-ring__track" cx="32" cy="32" r="26"></circle>
+						<circle class="abds-seo-score-ring__fill" cx="32" cy="32" r="26" stroke="url(#%5$s)" data-abds-seo-score-ring-fill></circle>
+					</svg>
+					<span class="abds-seo-score-ring__value" data-abds-seo-score-ring-value>%3$d</span>
+				</span>
+				<span class="abds-seo-score-row__text">
+					<strong>%4$s</strong>
+					<span class="abds-seo-fix-counter" data-abds-seo-fix-counter></span>
+				</span>
+			</div>',
+			esc_attr( $status ),
+			(int) $score,
+			(int) $score,
+			esc_html__( 'SEO score', 'abds-seo' ),
+			esc_attr( $gradient_id )
+		);
+
+		$this->render_score_breakdown_markup( $result['score_breakdown'] ?? array() );
+
+		echo '<ul class="abds-seo-classic-recommendations" data-abds-seo-recommendations>';
+		if ( empty( $result['recommendations'] ) ) {
+			printf( '<li data-abds-seo-no-issues>%s</li>', esc_html__( 'No issues found for this focus keyword.', 'abds-seo' ) );
+		} else {
+			foreach ( $result['recommendations'] as $recommendation ) {
+				printf(
+					'<li data-abds-seo-rec-target="%1$s">%2$s</li>',
+					esc_attr( (string) $recommendation['target'] ),
+					esc_html( (string) $recommendation['message'] )
+				);
+			}
+		}
+		echo '</ul>';
+	}
+
+	/**
+	 * Renders the "what the score is made of" disclosure (Task A6,
+	 * ABDS-SEO-TZ-SCORE-WOW-093.md) — the Classic Editor counterpart of
+	 * sidebar.js's ScoreBreakdown component, built from the exact same
+	 * ABDS_SEO_Content_Analyzer::build_score_breakdown() rows so the two
+	 * surfaces can never show different explanations for the same score.
+	 * A plain <details>/<summary>, matching sidebar.js's choice not to pull
+	 * in a JS disclosure widget for this.
+	 *
+	 * @param array<int, array{key:string, label:string, points:int, max_points:int}> $breakdown Rows from score_breakdown.
+	 */
+	protected function render_score_breakdown_markup( array $breakdown ): void {
+		if ( empty( $breakdown ) ) {
 			return;
 		}
 
-		$result = ( new ABDS_SEO_Content_Analyzer() )->analyze( $post->ID, $keyword );
-		$status = ABDS_SEO_Content_Analyzer::categorize_score( $result['content_score'] );
-
+		echo '<details class="abds-seo-score-breakdown" data-abds-seo-score-breakdown>';
 		printf(
-			'<p><strong>%1$s</strong> <span class="abds-seo-score abds-seo-score--%2$s">%3$d/100</span></p>',
-			esc_html__( 'SEO score:', 'abds-seo' ),
-			esc_attr( $status ),
-			(int) $result['content_score']
+			'<summary class="abds-seo-score-breakdown__summary">%s</summary>',
+			esc_html__( 'What the score is made of', 'abds-seo' )
 		);
+		echo '<ul class="abds-seo-score-breakdown__list">';
 
-		if ( empty( $result['recommendations'] ) ) {
-			printf( '<p>%s</p>', esc_html__( 'No issues found for this focus keyword.', 'abds-seo' ) );
-		} else {
-			echo '<ul class="abds-seo-classic-recommendations">';
-			foreach ( $result['recommendations'] as $recommendation ) {
-				printf( '<li>%s</li>', esc_html( (string) $recommendation['message'] ) );
+		foreach ( $breakdown as $item ) {
+			$points     = (int) $item['points'];
+			$max_points = (int) $item['max_points'];
+			$state      = 'empty';
+			if ( $points >= $max_points ) {
+				$state = 'full';
+			} elseif ( $points > 0 ) {
+				$state = 'partial';
 			}
-			echo '</ul>';
+			$icon = array(
+				'full'    => '✓',
+				'partial' => '±',
+				'empty'   => '✕',
+			)[ $state ];
+
+			printf(
+				'<li class="abds-seo-score-breakdown__item abds-seo-score-breakdown__item--%1$s">
+					<span class="abds-seo-score-breakdown__icon" aria-hidden="true">%2$s</span>
+					<span class="abds-seo-score-breakdown__label">%3$s</span>
+					<span class="abds-seo-score-breakdown__points">%4$d/%5$d</span>
+				</li>',
+				esc_attr( $state ),
+				esc_html( $icon ),
+				esc_html( (string) $item['label'] ),
+				(int) $points,
+				(int) $max_points
+			);
 		}
 
-		printf(
-			'<p><a href="%s">%s</a></p>',
-			esc_url( get_edit_post_link( $post->ID, 'raw' ) ),
-			esc_html__( 'Re-run analysis (reloads this page)', 'abds-seo' )
-		);
-		$this->print_dashboard_link();
+		echo '</ul></details>';
 	}
 
 	/**
@@ -269,15 +379,34 @@ class ABDS_SEO_Score_Visibility {
 			'abds-seo-classic-meta-box',
 			'abdsSeoClassicMeta',
 			array(
-				'noTitle'       => __( '(No title)', 'abds-seo' ),
-				'noDescription' => __( '(No description)', 'abds-seo' ),
+				'noTitle'            => __( '(No title)', 'abds-seo' ),
+				'noDescription'      => __( '(No description)', 'abds-seo' ),
+				'noIssues'           => __( 'No issues found for this focus keyword.', 'abds-seo' ),
+				'scoreLabel'         => __( 'SEO score', 'abds-seo' ),
+				'breakdownLabel'     => __( 'What the score is made of', 'abds-seo' ),
+				/* translators: 1: recommendations fixed so far, 2: recommendations seen so far. */
+				'fixCounterTemplate' => __( 'Fixed %1$d of %2$d', 'abds-seo' ),
+				'previewUrl'         => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 . '/content-analysis-preview' ) ),
+				'restNonce'          => wp_create_nonce( 'wp_rest' ),
 			)
+		);
+
+		// Design tokens first, so classic-meta-box.css can reference the same
+		// CSS custom properties every other plugin screen uses (score status
+		// colours, spacing) instead of its own hardcoded hex values. Same
+		// handle the main admin screens register — wp_enqueue_style() is a
+		// no-op if it's already loaded, so this is safe to call again here.
+		wp_enqueue_style(
+			'abds-seo-tokens',
+			ABDS_SEO_PLUGIN_URL . 'admin/css/tokens.css',
+			array(),
+			ABDS_SEO_VERSION
 		);
 
 		wp_enqueue_style(
 			'abds-seo-classic-meta-box',
 			ABDS_SEO_PLUGIN_URL . 'admin/css/classic-meta-box.css',
-			array(),
+			array( 'abds-seo-tokens' ),
 			ABDS_SEO_VERSION
 		);
 	}

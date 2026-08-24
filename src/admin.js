@@ -96,7 +96,12 @@ function findFeature( key ) {
  * @param {string} args.content    utm_content value identifying the CTA.
  * @return {string} The buy-page URL.
  */
-function buildBuyUrl( { tier, period = 'monthly', currency = 'usd', content } ) {
+function buildBuyUrl( {
+	tier,
+	period = 'monthly',
+	currency = 'usd',
+	content,
+} ) {
 	const base = LICENSE.buyUrlBase || 'https://license.abds-seo.com/buy/';
 	const qs = [
 		[ 'tier', tier ],
@@ -195,7 +200,7 @@ function LockedFeatureNotice( { feature } ) {
 	const price = priceFromLine( data.required_tier );
 
 	return (
-		<div className="abds-seo-locked" role="note">
+		<div className="abds-seo-locked abds-seo-grid-motif" role="note">
 			<div className="abds-seo-locked__head">
 				<span className="abds-seo-locked__lock" aria-hidden="true">
 					{ '🔒' }
@@ -444,8 +449,7 @@ function UpgradeTierCard( { tier, label, currency } ) {
  */
 function UpgradePanel() {
 	const availableCurrencies = (
-		( PRICING && PRICING.currencies ) ||
-		[ 'USD' ]
+		( PRICING && PRICING.currencies ) || [ 'USD' ]
 	).map( ( c ) => c.toLowerCase() );
 	const [ currency, setCurrency ] = useState(
 		availableCurrencies[ 0 ] || 'usd'
@@ -1041,3 +1045,81 @@ mountLockedTeaser( 'abds-seo-backlinks-root', 'dataforseo' );
 mountLockedTeaser( 'abds-seo-competitor-root', 'dataforseo' );
 mountLockedTeaser( 'abds-seo-cro-heatmap-root', 'cro' );
 mountLockedTeaser( 'abds-seo-cro-popups-root', 'popups' );
+
+/**
+ * One-time confetti burst when the Dashboard's onboarding checklist reaches
+ * completion — the "finishing onboarding" achievement moment from the
+ * owner-approved wow-layer mockup (Task B/C, ABDS-SEO-TZ-SCORE-WOW-093.md).
+ * Plain Canvas 2D, no framework — same routine as sidebar.js's
+ * useAchievementConfetti() and classic-meta-box.js's burstConfetti(), kept
+ * as its own small copy here rather than shared across bundles (this file,
+ * src/sidebar.js, and admin/js/classic-meta-box.js are three independent
+ * entry points/build targets with no shared-module wiring between them).
+ *
+ * Dedup is server-side, not localStorage: dashboard-page.php only ever
+ * renders `[data-abds-seo-just-completed]` once, the same moment it flips
+ * the `abds_seo_onboarding_celebrated` option — unlike the per-post score
+ * ring, this is one site-wide milestone, so a real persisted flag is the
+ * right amount of engineering here, not client-side dedup.
+ */
+( function () {
+	const justCompletedEl = document.querySelector(
+		'[data-abds-seo-just-completed]'
+	);
+	if ( ! justCompletedEl ) {
+		return;
+	}
+
+	const reduceMotion = window.matchMedia(
+		'(prefers-reduced-motion: reduce)'
+	).matches;
+	if ( reduceMotion ) {
+		return;
+	}
+
+	const canvas = justCompletedEl.querySelector( '[data-abds-seo-confetti]' );
+	if ( ! canvas ) {
+		return;
+	}
+
+	const ctx = canvas.getContext( '2d' );
+	const width = canvas.width;
+	const height = canvas.height;
+	const colors = [ '#ffd500', '#005bbb', '#007017' ];
+	const originX = width / 2;
+	const originY = height * 0.3;
+	const particles = [];
+	for ( let i = 0; i < 40; i++ ) {
+		particles.push( {
+			x: originX,
+			y: originY,
+			vx: ( Math.random() - 0.5 ) * 9,
+			vy: ( Math.random() - 1.6 ) * 7,
+			size: 3 + Math.random() * 3,
+			color: colors[ i % colors.length ],
+			life: 1,
+		} );
+	}
+
+	const frame = function () {
+		ctx.clearRect( 0, 0, width, height );
+		let alive = false;
+		particles.forEach( function ( p ) {
+			p.x += p.vx;
+			p.y += p.vy;
+			p.vy += 0.22;
+			p.life -= 0.014;
+			if ( p.life > 0 ) {
+				alive = true;
+				ctx.globalAlpha = Math.max( p.life, 0 );
+				ctx.fillStyle = p.color;
+				ctx.fillRect( p.x, p.y, p.size, p.size );
+			}
+		} );
+		ctx.globalAlpha = 1;
+		if ( alive ) {
+			window.requestAnimationFrame( frame );
+		}
+	};
+	window.requestAnimationFrame( frame );
+} )();

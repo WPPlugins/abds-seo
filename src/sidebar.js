@@ -20,6 +20,7 @@ import { store as coreEditorStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import apiFetch from '@wordpress/api-fetch';
 import { __, sprintf } from '@wordpress/i18n';
+import { serialize } from '@wordpress/blocks';
 import {
 	SNIPPET_TITLE_MAX_WIDTH_PX,
 	SNIPPET_DESCRIPTION_MAX_WIDTH_PX,
@@ -79,19 +80,18 @@ function proSidebar() {
  * section when the Pro add-on is not installed — keeps the feature visible
  * rather than hiding it.
  *
- * @param {Object}      props           Props.
- * @param {string}      props.title     Panel title.
- * @param {JSX.Element} props.children  Short benefit line.
- * @param {string}      props.tier      Minimum tier that unlocks this panel.
- * @param {string}      props.feature   Feature key, for the CTA's utm_content.
+ * @param {Object}      props          Props.
+ * @param {string}      props.title    Panel title.
+ * @param {JSX.Element} props.children Short benefit line.
+ * @param {string}      props.tier     Minimum tier that unlocks this panel.
+ * @param {string}      props.feature  Feature key, for the CTA's utm_content.
  * @return {JSX.Element} The teaser panel.
  */
 function ProTeaser( { title, children, tier, feature } ) {
 	return (
 		<PanelBody title={ title } initialOpen={ false }>
 			<p className="abds-seo-pro-teaser">
-				{ children }
-				{ ' ' }
+				{ children }{ ' ' }
 				<a
 					href={ buildBuyUrl( {
 						tier,
@@ -367,57 +367,510 @@ function SnippetPreview( { title, description, url } ) {
 	);
 }
 
+/**
+ * Char-count readout plus an animated fill gauge underneath: the bar's
+ * width is a plain CSS transition off a percentage computed on every
+ * render (no requestAnimationFrame needed here — a width transition on a
+ * value that changes on every keystroke is exactly what CSS transitions
+ * are for), coloured by state (fits / near-limit / too-long) via the same
+ * good/ok/poor bands used everywhere else in the plugin.
+ *
+ * @param {Object} props
+ * @param {string} props.value The current (possibly unsaved) field value.
+ * @param {number} props.max   The recommended max length for this field.
+ * @return {JSX.Element} The char-count readout with its fill gauge.
+ */
 function CharCount( { value, max } ) {
 	const length = ( value || '' ).length;
 	const over = length > max;
+	const ratio = max > 0 ? length / max : 0;
+	let state = 'good';
+	if ( over ) {
+		state = 'poor';
+	} else if ( ratio >= 0.8 ) {
+		state = 'ok';
+	}
+	const fillPercent = Math.min( 100, ratio * 100 );
 
 	return (
-		<span className={ 'abds-seo-char-count' + ( over ? ' is-over' : '' ) }>
-			{ sprintf( '%1$d / %2$d', length, max ) }
+		<span className="abds-seo-char-count-wrap">
+			<span
+				className={ 'abds-seo-char-count' + ( over ? ' is-over' : '' ) }
+			>
+				{ sprintf( '%1$d / %2$d', length, max ) }
+			</span>
+			<span className="abds-seo-char-gauge">
+				<span
+					className={ `abds-seo-char-gauge__fill abds-seo-char-gauge__fill--${ state }` }
+					style={ {
+						'--abds-seo-char-gauge-ratio': fillPercent / 100,
+					} }
+				/>
+			</span>
 		</span>
 	);
 }
 
 /**
- * Fetches GET /content-analysis/{post_id} (content_score, recommendations,
- * block_recommendations, prepublish_threshold) and re-fetches whenever the
- * focus keyword changes. Shared between the main sidebar and
- * PrePublishWarning (see below) — both need the same data for the same
- * postId/focusKeyword pair, so this is one hook rather than two copies of
- * the same effect.
+ * Live content analysis: re-scores whenever the focus keyword, SEO title,
+ * SEO description, or the block content itself changes — against the
+ * EDITED (possibly unsaved) values, via POST /content-analysis-preview,
+ * which never persists to wp_abds_seo_page_scores (see
+ * ABDS_SEO_Content_Analyzer::preview()). Shared between the main sidebar
+ * and PrePublishWarning (see below) — both need the same data shape for
+ * the same inputs, so this is one hook rather than two copies of the
+ * same effect.
+ *
+ * `debounceMs` controls how this is used: the main sidebar (typing, on
+ * every keystroke touching a watched field) passes a real delay so a
+ * fetch doesn't fire per-keystroke; PrePublishWarning (a discrete,
+ * deliberate moment — about to publish, not mid-type) passes 0 for an
+ * immediate check against whatever's live right now.
  *
  * @param {?number} postId       Current post ID.
- * @param {string}  focusKeyword Current focus keyword.
- * @return {{analysis: ?Object, isLoading: boolean}} Fetched analysis (null until loaded) and loading state.
+ * @param {Object}  fields       { keyword, title, description, content }: current (possibly unsaved) field values.
+ * @param {number}  [debounceMs] Delay before firing the request after the last change. 0 = immediate.
+ * @return {{analysis: ?Object, isLoading: boolean}} Latest analysis (null until first result) and loading state.
  */
-function useContentAnalysis( postId, focusKeyword ) {
+function useContentAnalysis( postId, fields, debounceMs = 0 ) {
+	const { keyword, title, description, content } = fields;
 	const [ analysis, setAnalysis ] = useState( null );
 	const [ isLoading, setIsLoading ] = useState( false );
+	const timerRef = useRef( null );
 
 	useEffect( () => {
-		if ( ! postId || ! focusKeyword ) {
+		if ( timerRef.current ) {
+			clearTimeout( timerRef.current );
+		}
+
+		if ( ! postId || ! keyword ) {
 			setAnalysis( null );
 			return;
 		}
 
 		const controller = new AbortController();
-		setIsLoading( true );
 
-		apiFetch( {
-			path: `/abds-seo/v1/content-analysis/${ postId }?keyword=${ encodeURIComponent(
-				focusKeyword
-			) }`,
-			signal: controller.signal,
-		} )
-			.then( ( result ) => setAnalysis( result ) )
-			.catch( () => {} )
-			.finally( () => setIsLoading( false ) );
+		const run = () => {
+			setIsLoading( true );
+			apiFetch( {
+				path: '/abds-seo/v1/content-analysis-preview',
+				method: 'POST',
+				data: {
+					post_id: postId,
+					keyword,
+					title,
+					description,
+					content,
+				},
+				signal: controller.signal,
+			} )
+				.then( ( result ) => setAnalysis( result ) )
+				.catch( () => {} )
+				.finally( () => setIsLoading( false ) );
+		};
 
-		return () => controller.abort();
-		// Re-run when the keyword changes; content changes are covered by a manual "Оновити аналіз" action in a later phase.
-	}, [ postId, focusKeyword ] );
+		if ( debounceMs > 0 ) {
+			timerRef.current = setTimeout( run, debounceMs );
+		} else {
+			run();
+		}
+
+		return () => {
+			controller.abort();
+			if ( timerRef.current ) {
+				clearTimeout( timerRef.current );
+			}
+		};
+	}, [ postId, keyword, title, description, content, debounceMs ] );
 
 	return { analysis, isLoading };
+}
+
+/**
+ * How long to wait after the last edit before re-scoring — long enough
+ * that a fetch never fires mid-sentence, short enough that the feedback
+ * still reads as "live" once you pause. ~1-2s per spec; 1400ms split the
+ * difference.
+ */
+const LIVE_ANALYSIS_DEBOUNCE_MS = 1400;
+
+/**
+ * Same three bands as ABDS_SEO_Content_Analyzer::categorize_score() (good
+ * >= 80, ok >= 60, else poor) — kept in sync by hand since PHP's own
+ * thresholds are filterable (abds_seo_good_score_threshold /
+ * abds_seo_prepublish_threshold) and a JS build has no way to read a PHP
+ * filter's runtime value; 80/60 are also both filters' documented defaults.
+ *
+ * @param {number} score 0-100 content score.
+ * @return {'good'|'ok'|'poor'} Band name, used as a CSS modifier class.
+ */
+function scoreBand( score ) {
+	if ( score >= 80 ) {
+		return 'good';
+	}
+	if ( score >= 60 ) {
+		return 'ok';
+	}
+	return 'poor';
+}
+
+/**
+ * How long a "just resolved" recommendation stays visible, recoloured with
+ * a checkmark, before it's dropped from the list — long enough to actually
+ * see the cause-and-effect ("I fixed it, it turned green"), short enough
+ * not to clutter the panel once the point's made.
+ */
+const RESOLVED_RECOMMENDATION_LINGER_MS = 2500;
+
+/**
+ * Tracks recommendations that just disappeared between one analysis result
+ * and the next (identified by `target`, a stable slug — see
+ * ABDS_SEO_Content_Analyzer::build_recommendations()) so the UI can show
+ * them recolouring into a "done" state for a beat instead of just vanishing
+ * — the causality ("I fixed it → it went green") is the whole point, per
+ * spec. Returns the current still-open recommendations unchanged plus a
+ * `resolved` list of items to render as transiently-done.
+ *
+ * @param {Array} recommendations Current `analysis.recommendations` (or undefined while loading).
+ * @return {{resolved: Array}} Recently-resolved items, each `{...recommendation, resolvedAt}`.
+ */
+function useResolvedTransitions( recommendations ) {
+	const prevTargetsRef = useRef( new Map() );
+	const everSeenTargetsRef = useRef( new Set() );
+	const [ resolved, setResolved ] = useState( [] );
+	const [ fixedCount, setFixedCount ] = useState( 0 );
+	const [ totalCount, setTotalCount ] = useState( 0 );
+
+	useEffect( () => {
+		if ( ! recommendations ) {
+			return;
+		}
+
+		const currentByTarget = new Map(
+			recommendations.map( ( rec ) => [ rec.target, rec ] )
+		);
+		currentByTarget.forEach( ( _rec, target ) =>
+			everSeenTargetsRef.current.add( target )
+		);
+		setTotalCount( everSeenTargetsRef.current.size );
+
+		const previousByTarget = prevTargetsRef.current;
+
+		const newlyResolved = [];
+		previousByTarget.forEach( ( rec, target ) => {
+			if ( ! currentByTarget.has( target ) ) {
+				newlyResolved.push( { ...rec, resolvedAt: Date.now() } );
+			}
+		} );
+
+		prevTargetsRef.current = currentByTarget;
+
+		if ( newlyResolved.length > 0 ) {
+			setResolved( ( existing ) => [ ...existing, ...newlyResolved ] );
+			setFixedCount( ( n ) => n + newlyResolved.length );
+
+			newlyResolved.forEach( ( rec ) => {
+				setTimeout( () => {
+					setResolved( ( existing ) =>
+						existing.filter(
+							( item ) => item.target !== rec.target
+						)
+					);
+				}, RESOLVED_RECOMMENDATION_LINGER_MS );
+			} );
+		}
+	}, [ recommendations ] );
+
+	return { resolved, fixedCount, totalCount };
+}
+
+/**
+ * One-time, explicit-achievement-only confetti burst (Task B/C wow layer,
+ * ABDS-SEO-TZ-SCORE-WOW-093.md — Mockup B, owner-approved as-is 21Aug26).
+ * Deliberately narrow trigger: fires only on the actual transition INTO the
+ * "good" band (not merely "score is currently good," which would refire on
+ * every render/reload of an already-green post) and only once per post —
+ * "routine, repeating" celebration was explicitly ruled out. Dedup is
+ * localStorage-based (client-side, per browser) rather than a new post-meta
+ * field/REST round trip: this is a decorative reward, not state that needs
+ * to be correct across devices or survive a cache clear, so the simpler
+ * mechanism is the right amount of engineering for what it's for.
+ *
+ * @param {number}  canvasSize   Canvas width/height in CSS pixels.
+ * @param {boolean} reduceMotion Skip entirely under prefers-reduced-motion.
+ * @return {(el: HTMLCanvasElement|null) => void} Ref callback for the canvas element.
+ */
+function useAchievementConfetti( canvasSize, reduceMotion ) {
+	const canvasRef = useRef( null );
+
+	const burst = useCallback( () => {
+		const canvas = canvasRef.current;
+		if ( ! canvas || reduceMotion ) {
+			return;
+		}
+		const ctx = canvas.getContext( '2d' );
+		const colors = [ '#ffd500', '#005bbb', '#007017' ];
+		const center = canvasSize / 2;
+		const particles = Array.from( { length: 22 }, ( _v, i ) => ( {
+			x: center,
+			y: center,
+			vx: ( Math.random() - 0.5 ) * 6,
+			vy: ( Math.random() - 1.3 ) * 6,
+			size: 3 + Math.random() * 3,
+			color: colors[ i % colors.length ],
+			life: 1,
+		} ) );
+
+		const frame = () => {
+			ctx.clearRect( 0, 0, canvasSize, canvasSize );
+			let alive = false;
+			particles.forEach( ( p ) => {
+				p.x += p.vx;
+				p.y += p.vy;
+				p.vy += 0.18;
+				p.life -= 0.018;
+				if ( p.life > 0 ) {
+					alive = true;
+					ctx.globalAlpha = Math.max( p.life, 0 );
+					ctx.fillStyle = p.color;
+					ctx.fillRect( p.x, p.y, p.size, p.size );
+				}
+			} );
+			ctx.globalAlpha = 1;
+			if ( alive ) {
+				window.requestAnimationFrame( frame );
+			}
+		};
+		window.requestAnimationFrame( frame );
+	}, [ canvasSize, reduceMotion ] );
+
+	return { canvasRef, burst };
+}
+
+/**
+ * Fires the achievement-confetti burst the first time (per post, per
+ * browser) a score's band transitions INTO 'good' — not on every render
+ * where the band already is 'good'. See useAchievementConfetti()'s docblock
+ * for why the dedup is localStorage rather than server state.
+ *
+ * @param {?number}  postId Current post ID (dedup key scope).
+ * @param {string}   band   Current score band ('good'|'ok'|'poor').
+ * @param {Function} burst  Confetti trigger from useAchievementConfetti().
+ */
+function useCelebrateEnteringGreen( postId, band, burst ) {
+	const prevBandRef = useRef( band );
+
+	useEffect( () => {
+		const enteredGreen = 'good' === band && 'good' !== prevBandRef.current;
+		prevBandRef.current = band;
+
+		if ( ! enteredGreen || ! postId ) {
+			return;
+		}
+
+		const storageKey = `abds_seo_celebrated_green_${ postId }`;
+		try {
+			if ( window.localStorage.getItem( storageKey ) ) {
+				return;
+			}
+			window.localStorage.setItem( storageKey, '1' );
+		} catch ( e ) {
+			// Storage unavailable (private browsing, quota) — celebrate
+			// anyway rather than silently doing nothing; worst case it
+			// repeats on a later visit, which is a minor cosmetic miss,
+			// not a functional break.
+		}
+		burst();
+	}, [ band, postId, burst ] );
+}
+
+/**
+ * Animated SVG progress ring for the content score — the "hero moment" from
+ * the owner-approved wow-layer mockup (Mockup B, ABDS-SEO-TZ-SCORE-WOW-093.md
+ * Task B, locked in as-is 21Aug26). The fill sweeps and the number counts
+ * from the previous value to the new one over ~600ms (requestAnimationFrame,
+ * eased); the arc's stroke is a fixed poor→ok→good gradient (not a flat
+ * per-band colour swap) so the ring itself reads as a "living dial," with
+ * the exact band still conveyed precisely everywhere else (the number, the
+ * breakdown list, badges). A one-time confetti burst fires the moment the
+ * band first crosses into 'good' for this post (see
+ * useCelebrateEnteringGreen()) — never on every already-green render. Skips
+ * all animation, including confetti, for prefers-reduced-motion.
+ *
+ * @param {Object}  props
+ * @param {number}  props.score  0-100 content score to display.
+ * @param {?number} props.postId Current post ID (confetti dedup scope).
+ * @return {JSX.Element} The rendered progress ring.
+ */
+function ScoreRing( { score, postId } ) {
+	const [ displayScore, setDisplayScore ] = useState( score );
+	const rafRef = useRef( null );
+	const prevScoreRef = useRef( score );
+	const gradientIdRef = useRef(
+		`abds-seo-ring-grad-${ Math.random().toString( 36 ).slice( 2 ) }`
+	);
+	const reduceMotion =
+		typeof window !== 'undefined' &&
+		window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+	const { canvasRef, burst } = useAchievementConfetti( 64, reduceMotion );
+
+	useEffect( () => {
+		if ( reduceMotion || prevScoreRef.current === score ) {
+			setDisplayScore( score );
+			prevScoreRef.current = score;
+			return;
+		}
+
+		const from = prevScoreRef.current;
+		const to = score;
+		const duration = 600;
+		const start = performance.now();
+
+		const tick = ( now ) => {
+			const t = Math.min( 1, ( now - start ) / duration );
+			const eased = 1 - Math.pow( 1 - t, 3 );
+			setDisplayScore( Math.round( from + ( to - from ) * eased ) );
+
+			if ( t < 1 ) {
+				rafRef.current = window.requestAnimationFrame( tick );
+			} else {
+				prevScoreRef.current = to;
+			}
+		};
+
+		rafRef.current = window.requestAnimationFrame( tick );
+
+		return () => {
+			if ( rafRef.current ) {
+				window.cancelAnimationFrame( rafRef.current );
+			}
+		};
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- prevScoreRef intentionally not a dependency: it's the animation's own "where we started from" bookkeeping, updating it would restart the tween every render.
+	}, [ score, reduceMotion ] );
+
+	const radius = 26;
+	const circumference = 2 * Math.PI * radius;
+	const offset = circumference * ( 1 - displayScore / 100 );
+	const band = scoreBand( displayScore );
+	const gradientId = gradientIdRef.current;
+
+	useCelebrateEnteringGreen( postId, band, burst );
+
+	return (
+		<div className={ `abds-seo-score-ring abds-seo-score-ring--${ band }` }>
+			<canvas
+				className="abds-seo-score-ring__confetti"
+				ref={ canvasRef }
+				width="64"
+				height="64"
+				aria-hidden="true"
+			/>
+			<svg
+				className="abds-seo-score-ring__svg"
+				viewBox="0 0 64 64"
+				width="64"
+				height="64"
+				aria-hidden="true"
+			>
+				<defs>
+					<linearGradient
+						id={ gradientId }
+						x1="0%"
+						y1="0%"
+						x2="100%"
+						y2="100%"
+					>
+						<stop offset="0%" stopColor="#b32d2e" />
+						<stop offset="50%" stopColor="#e0b83e" />
+						<stop offset="100%" stopColor="#007017" />
+					</linearGradient>
+				</defs>
+				<circle
+					className="abds-seo-score-ring__track"
+					cx="32"
+					cy="32"
+					r={ radius }
+				/>
+				<circle
+					className="abds-seo-score-ring__fill"
+					cx="32"
+					cy="32"
+					r={ radius }
+					stroke={ `url(#${ gradientId })` }
+					style={ {
+						strokeDasharray: `${ circumference } ${ circumference }`,
+						strokeDashoffset: offset,
+					} }
+				/>
+			</svg>
+			<span className="abds-seo-score-ring__value">{ displayScore }</span>
+		</div>
+	);
+}
+
+/**
+ * "What the score is made of" disclosure (Task A6,
+ * ABDS-SEO-TZ-SCORE-WOW-093.md) — one row per scoring input straight from
+ * ABDS_SEO_Content_Analyzer::build_score_breakdown(), so the list can never
+ * drift out of sync with the actual formula the way a hand-written
+ * duplicate of the check list would. A plain native <details>/<summary>
+ * rather than a WordPress disclosure component: no extra state to manage,
+ * keyboard/screen-reader behaviour comes for free, and it nests cleanly
+ * inside the surrounding PanelBody.
+ *
+ * @param {Object}                                                           props
+ * @param {Array<{key:string,label:string,points:number,max_points:number}>} props.items Breakdown rows.
+ * @return {?JSX.Element} The disclosure, or null when there's nothing to show yet.
+ */
+function ScoreBreakdown( { items } ) {
+	if ( ! items || 0 === items.length ) {
+		return null;
+	}
+
+	return (
+		<details className="abds-seo-score-breakdown">
+			<summary className="abds-seo-score-breakdown__summary">
+				{ __( 'What the score is made of', 'abds-seo' ) }
+			</summary>
+			<ul className="abds-seo-score-breakdown__list">
+				{ items.map( ( item ) => {
+					let state = 'empty';
+					if ( item.points >= item.max_points ) {
+						state = 'full';
+					} else if ( item.points > 0 ) {
+						state = 'partial';
+					}
+
+					return (
+						<li
+							key={ item.key }
+							className={ `abds-seo-score-breakdown__item abds-seo-score-breakdown__item--${ state }` }
+						>
+							<span
+								className="abds-seo-score-breakdown__icon"
+								aria-hidden="true"
+							>
+								{ 'full' === state && '✓' }
+								{ 'partial' === state && '±' }
+								{ 'empty' === state && '✕' }
+							</span>
+							<span className="abds-seo-score-breakdown__label">
+								{ item.label }
+							</span>
+							<span className="abds-seo-score-breakdown__points">
+								{ sprintf(
+									/* translators: 1: points earned, 2: points possible. */
+									__( '%1$d/%2$d', 'abds-seo' ),
+									item.points,
+									item.max_points
+								) }
+							</span>
+						</li>
+					);
+				} ) }
+			</ul>
+		</details>
+	);
 }
 
 /**
@@ -447,8 +900,27 @@ export function PrePublishWarning() {
 			)?.meta,
 		[ postType, postId ]
 	);
+	const blocks = useSelect(
+		( select ) => select( blockEditorStore ).getBlocks(),
+		[]
+	);
 	const focusKeyword = meta?._abds_seo_focus_keyword || '';
-	const { analysis } = useContentAnalysis( postId, focusKeyword );
+	const seoTitle = meta?._abds_seo_title || '';
+	const seoDescription = meta?._abds_seo_description || '';
+	const content = useMemo( () => serialize( blocks ), [ blocks ] );
+
+	// debounceMs: 0 — this is a discrete "about to publish" moment, not
+	// mid-typing feedback, so it should reflect what's live right now.
+	const { analysis } = useContentAnalysis(
+		postId,
+		{
+			keyword: focusKeyword,
+			title: seoTitle,
+			description: seoDescription,
+			content,
+		},
+		0
+	);
 
 	if (
 		! analysis ||
@@ -573,6 +1045,7 @@ export default function AbdsSeoSidebar() {
 		useDispatch( blockEditorStore );
 
 	const flatBlocks = useMemo( () => flattenBlocks( blocks ), [ blocks ] );
+	const serializedContent = useMemo( () => serialize( blocks ), [ blocks ] );
 
 	const focusKeyword = meta?._abds_seo_focus_keyword || '';
 	const seoTitle = meta?._abds_seo_title || '';
@@ -587,7 +1060,25 @@ export default function AbdsSeoSidebar() {
 		[ editEntityRecord, postType, postId, meta ]
 	);
 
-	const { analysis, isLoading } = useContentAnalysis( postId, focusKeyword );
+	// Live, debounced re-score: any change to the keyword, the SEO title/
+	// description fields, or the block content itself queues a re-fetch
+	// LIVE_ANALYSIS_DEBOUNCE_MS after the last change, not on every
+	// keystroke — see useContentAnalysis()'s own docblock.
+	const { analysis, isLoading } = useContentAnalysis(
+		postId,
+		{
+			keyword: focusKeyword,
+			title: seoTitle,
+			description: seoDescription,
+			content: serializedContent,
+		},
+		LIVE_ANALYSIS_DEBOUNCE_MS
+	);
+	const {
+		resolved: resolvedRecommendations,
+		fixedCount,
+		totalCount,
+	} = useResolvedTransitions( analysis?.recommendations );
 
 	const [ changesLog, setChangesLog ] = useState( [] );
 
@@ -677,22 +1168,44 @@ export default function AbdsSeoSidebar() {
 						updateMeta( '_abds_seo_focus_keyword', value )
 					}
 				/>
-				{ isLoading && <Spinner /> }
+				{ isLoading && ! analysis && <Spinner /> }
 				{ analysis && (
 					<>
-						<PanelRow>
-							<strong>
-								{ __( 'Content SEO score:', 'abds-seo' ) }
-							</strong>
-							&nbsp;{ analysis.content_score }
+						<PanelRow className="abds-seo-score-row">
+							<ScoreRing
+								score={ analysis.content_score }
+								postId={ postId }
+							/>
+							<span className="abds-seo-score-row__label">
+								{ __( 'Content SEO score', 'abds-seo' ) }
+								{ isLoading && (
+									<span className="abds-seo-score-row__updating">
+										{ __( 'updating…', 'abds-seo' ) }
+									</span>
+								) }
+								{ totalCount > 0 && (
+									<span className="abds-seo-fix-counter">
+										{ sprintf(
+											/* translators: 1: recommendations fixed so far, 2: recommendations seen so far. */
+											__(
+												'Fixed %1$d of %2$d',
+												'abds-seo'
+											),
+											fixedCount,
+											totalCount
+										) }
+									</span>
+								) }
+							</span>
 						</PanelRow>
+						<ScoreBreakdown items={ analysis.score_breakdown } />
 						<PanelRow>
 							{ __( 'Keyword density:', 'abds-seo' ) }
 							&nbsp;{ analysis.keyword_density }%
 						</PanelRow>
-						{ analysis.recommendations?.map( ( rec, index ) => (
+						{ analysis.recommendations?.map( ( rec ) => (
 							<Notice
-								key={ index }
+								key={ rec.target }
 								status="warning"
 								isDismissible={ false }
 							>
@@ -704,11 +1217,28 @@ export default function AbdsSeoSidebar() {
 								{ rec.message }
 							</Notice>
 						) ) }
-						{ analysis.recommendations?.length === 0 && (
-							<Notice status="success" isDismissible={ false }>
-								{ __( 'Core checks passed.', 'abds-seo' ) }
+						{ resolvedRecommendations.map( ( rec ) => (
+							<Notice
+								key={ rec.target }
+								status="success"
+								isDismissible={ false }
+								className="abds-seo-recommendation--resolved"
+							>
+								<span className="abds-seo-recommendation--resolved__tick">
+									✓
+								</span>{ ' ' }
+								{ rec.message }
 							</Notice>
-						) }
+						) ) }
+						{ analysis.recommendations?.length === 0 &&
+							resolvedRecommendations.length === 0 && (
+								<Notice
+									status="success"
+									isDismissible={ false }
+								>
+									{ __( 'Core checks passed.', 'abds-seo' ) }
+								</Notice>
+							) }
 					</>
 				) }
 			</PanelBody>

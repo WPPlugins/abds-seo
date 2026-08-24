@@ -453,15 +453,30 @@ class ABDS_SEO_Admin {
 	}
 
 	/**
-	 * The admin-menu icon as a base64 SVG data URI — a monochrome magnifier +
-	 * trend mark. WordPress recolors data-URI SVG menu icons to the current
-	 * admin colour scheme, so it renders native (grey, white when active)
-	 * instead of clashing. The colourful blue-yellow logo lives in assets/.
+	 * The admin-menu icon as a base64 SVG data URI — a monochrome silhouette
+	 * of the block-grid mark (assets/icon.svg), single flat grey fill, the
+	 * fourth block's checkmark cut out as negative space via an SVG <mask>.
+	 * WordPress does not actually recolor a data-URI menu icon's hue per
+	 * admin colour scheme (a data-URI used as a background-image is an
+	 * opaque, isolated rendering context — CSS `currentColor`/custom
+	 * properties from the page cannot reach inside it); what it does is dim
+	 * the icon via `opacity` (muted at rest, full at hover/current), which
+	 * is why a single flat grey — not a per-scheme colour swap — is the
+	 * correct source colour here. The full-colour blue-yellow logo lives in
+	 * assets/icon.svg and is used everywhere WP renders the icon as a real
+	 * inline image (Dashboard header) rather than a CSS background-image.
 	 *
 	 * @return string A data:image/svg+xml;base64 URI.
 	 */
 	private function menu_icon(): string {
-		$svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="#a7aaad" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8.5" r="5"/><line x1="12.2" y1="12.2" x2="17" y2="17"/><path d="M6 9.5 8 7 9.5 8.5 12 5.5"/></svg>';
+		$svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">'
+			. '<mask id="abds-seo-menu-check"><rect x="10.8" y="10.8" width="5.3" height="5.3" rx="1.1" fill="#fff"/>'
+			. '<path d="M12.1 13.5 L13.2 14.6 L15.2 12.1" fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></mask>'
+			. '<rect x="3.9" y="3.9" width="5.3" height="5.3" rx="1.1" fill="#a7aaad"/>'
+			. '<rect x="10.8" y="3.9" width="5.3" height="5.3" rx="1.1" fill="#a7aaad"/>'
+			. '<rect x="3.9" y="10.8" width="5.3" height="5.3" rx="1.1" fill="#a7aaad"/>'
+			. '<rect x="10.8" y="10.8" width="5.3" height="5.3" rx="1.1" fill="#a7aaad" mask="url(#abds-seo-menu-check)"/>'
+			. '</svg>';
 
 		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- encoding an inline SVG for a menu-icon data URI, not code obfuscation.
 		return 'data:image/svg+xml;base64,' . base64_encode( $svg );

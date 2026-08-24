@@ -148,6 +148,19 @@
 }
 
 /* ---- Dashboard: getting-started checklist ---- */
+.abds-seo-checklist {
+	position: relative;
+	overflow: hidden;
+}
+
+.abds-seo-checklist__confetti {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
 .abds-seo-checklist__bar {
 	margin: var( --abds-space-3 ) 0 var( --abds-space-4 );
 	height: 8px;
@@ -156,17 +169,56 @@
 	overflow: hidden;
 }
 
-/* Width is set once, server-side, per page load (no client-side updates to
-   animate) — scaleX from the left edge instead of animating width itself,
-   so a future live-updating version of this bar never has to pay for
-   layout thrash to get a smooth fill transition. */
+/*
+ * The "electric" yellow progress line from the owner-approved wow-layer
+ * mockup (Mockup B, ABDS-SEO-TZ-SCORE-WOW-093.md Task B) — yellow is used
+ * here strictly as a thin progress accent, never as a large-area fill (the
+ * design law's one hard rule on the colour). Width is set once, server-side,
+ * per page load — scaleX from the left edge instead of animating width
+ * itself avoids layout thrash. Two animations run together: the one-time
+ * fill-in reveal, and a looping moving highlight within the gradient that
+ * reads as "live" rather than static.
+ */
 .abds-seo-checklist__bar-fill {
 	height: 100%;
 	width: 100%;
 	border-radius: var( --abds-radius-pill );
-	background: var( --abds-color-good-text );
+	background: linear-gradient(
+		90deg,
+		var( --abds-color-accent ) 0%,
+		#fff6b8 50%,
+		var( --abds-color-accent ) 100%
+	);
+	background-size: 200% 100%;
+	box-shadow: 0 0 6px rgba( 255, 213, 0, 0.55 );
 	transform-origin: left;
 	transform: scaleX( var( --abds-seo-checklist-fill, 1 ) );
+	animation: abds-seo-checklist-fill-in 0.8s ease-out both,
+		abds-seo-checklist-electric 2.2s linear infinite;
+}
+
+@keyframes abds-seo-checklist-fill-in {
+	from {
+		transform: scaleX( 0 );
+	}
+	to {
+		transform: scaleX( var( --abds-seo-checklist-fill, 1 ) );
+	}
+}
+
+@keyframes abds-seo-checklist-electric {
+	from {
+		background-position: 200% 0;
+	}
+	to {
+		background-position: 0 0;
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.abds-seo-checklist__bar-fill {
+		animation: none;
+	}
 }
 
 .abds-seo-checklist__list {
@@ -525,6 +577,33 @@
 	border: 1px solid var( --abds-color-premium-accent );
 	border-radius: var( --abds-radius-lg );
 	padding: var( --abds-space-4 );
+}
+
+/*
+ * Grid-motif texture from the plugin's own icon (the 2×2 rounded-block
+ * glyph) — faint dots tiling the background, decoration only, in empty/
+ * locked states per the owner-approved wow-layer mockup's design law.
+ * Deliberately the brand blue, not yellow: yellow is reserved for the
+ * "electric" progress-line/achievement accent elsewhere, never used as a
+ * background fill.
+ */
+.abds-seo-grid-motif {
+	position: relative;
+	overflow: hidden;
+}
+
+.abds-seo-grid-motif::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background-image: radial-gradient(
+		circle at 6px 6px,
+		var( --abds-color-primary ) 1.6px,
+		transparent 1.7px
+	);
+	background-size: 16px 16px;
+	opacity: 0.05;
+	pointer-events: none;
 }
 
 /* ---- Blurred-preview upsell (Stage 9.6, Block 3.4 — one example card,

@@ -51,6 +51,42 @@ class ABDS_SEO_Rest_Controller extends ABDS_SEO_REST_Base {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/content-analysis-preview',
+			array(
+				'methods'             => WP_REST_Server::EDITABLE,
+				'callback'            => array( $this, 'get_content_analysis_preview' ),
+				'permission_callback' => array( $this, 'can_edit_post' ),
+				'args'                => array(
+					'post_id'     => array(
+						'required'          => true,
+						'validate_callback' => fn( $value ) => is_numeric( $value ),
+					),
+					'keyword'     => array(
+						'required'          => false,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'title'       => array(
+						'required'          => false,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'post_title'  => array(
+						'required'          => false,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'description' => array(
+						'required'          => false,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'content'     => array(
+						'required'          => false,
+						'sanitize_callback' => 'wp_kses_post',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/technical-audit/(?P<post_id>\d+)',
 			array(
 				'methods'             => WP_REST_Server::EDITABLE,
@@ -258,6 +294,41 @@ class ABDS_SEO_Rest_Controller extends ABDS_SEO_REST_Base {
 		 *
 		 * @param int $threshold Minimum acceptable content_score (0-100). Default 60.
 		 */
+		$result['prepublish_threshold'] = (int) apply_filters( 'abds_seo_prepublish_threshold', 60 );
+
+		return rest_ensure_response( $result );
+	}
+
+	/**
+	 * POST /content-analysis-preview: live, debounced re-analysis of
+	 * in-progress edits — title/description/content/focus-keyword, any
+	 * subset — against a real post's other, still-saved fields, WITHOUT
+	 * writing anything to wp_abds_seo_page_scores. Powers the Gutenberg
+	 * sidebar's and Classic Editor meta box's live score/recommendations
+	 * feedback while the user is still typing, not yet saved.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function get_content_analysis_preview( WP_REST_Request $request ) {
+		$post_id = (int) $request->get_param( 'post_id' );
+		$keyword = (string) $request->get_param( 'keyword' );
+
+		if ( '' === $keyword ) {
+			$keyword = (string) get_post_meta( $post_id, '_abds_seo_focus_keyword', true );
+		}
+
+		$overrides = array();
+		foreach ( array( 'title', 'post_title', 'description', 'content' ) as $field ) {
+			$value = $request->get_param( $field );
+			if ( null !== $value ) {
+				$overrides[ $field ] = (string) $value;
+			}
+		}
+
+		$analyzer = new ABDS_SEO_Content_Analyzer();
+		$result   = $analyzer->preview( $post_id, $keyword, $overrides );
+
 		$result['prepublish_threshold'] = (int) apply_filters( 'abds_seo_prepublish_threshold', 60 );
 
 		return rest_ensure_response( $result );

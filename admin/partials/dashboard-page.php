@@ -102,6 +102,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 	$abds_seo_checklist_done  = count( array_filter( wp_list_pluck( $abds_seo_checklist, 'done' ) ) );
 	$abds_seo_checklist_total = count( $abds_seo_checklist );
 
+	// The "finishing onboarding" achievement moment (Task B/C wow layer,
+	// ABDS-SEO-TZ-SCORE-WOW-093.md, owner-approved Mockup B as-is): the
+	// checklist card normally disappears the moment it's done (see the
+	// visibility condition below), which would mean nobody ever actually
+	// SEES it finish. This renders it one last time, fully checked off,
+	// with a one-time confetti burst — then flips a site option so it
+	// never shows the completed state again. A real server-tracked flag
+	// (not localStorage, unlike the per-post score-ring celebration in
+	// sidebar.js/classic-meta-box.js) because this is a single site-wide
+	// milestone, not something that varies per post or per browser.
+	$abds_seo_onboarding_just_completed = false;
+	if ( $abds_seo_checklist_done === $abds_seo_checklist_total && ! get_option( 'abds_seo_onboarding_celebrated' ) ) {
+		$abds_seo_onboarding_just_completed = true;
+		update_option( 'abds_seo_onboarding_celebrated', true );
+	}
+
 	// The overall score is the focus of the dashboard — the average of the
 	// technical and content scores when both exist, otherwise whichever is
 	// present. Its band drives the hero colour.
@@ -209,9 +225,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<div id="abds-seo-onboarding-root" class="abds-seo-onboarding-launcher"></div>
 			</section>
 
-			<?php // Getting-started checklist (full width) — hidden once everything is done, so a returning power user never sees a stale "getting started" card. ?>
-			<?php if ( $abds_seo_checklist_done < $abds_seo_checklist_total ) : ?>
-				<section class="abds-seo-bento-card abds-seo-bento-card--full abds-seo-checklist" id="abds-seo-first-scan">
+			<?php // Getting-started checklist (full width) — hidden once everything is done AND the completion moment has already been celebrated once, so a returning power user never sees a stale "getting started" card. ?>
+			<?php if ( $abds_seo_checklist_done < $abds_seo_checklist_total || $abds_seo_onboarding_just_completed ) : ?>
+				<section
+					class="abds-seo-bento-card abds-seo-bento-card--full abds-seo-checklist"
+					id="abds-seo-first-scan"
+					<?php echo $abds_seo_onboarding_just_completed ? 'data-abds-seo-just-completed' : ''; ?>
+				>
+					<?php if ( $abds_seo_onboarding_just_completed ) : ?>
+						<canvas class="abds-seo-checklist__confetti" data-abds-seo-confetti width="600" height="200" aria-hidden="true"></canvas>
+					<?php endif; ?>
 					<h2 class="abds-seo-bento-card__title">
 						<?php
 						printf(

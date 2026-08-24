@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.9.2
+Stable tag: 0.9.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,12 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 
 == Changelog ==
 
+= 0.9.3 =
+* Content score recalibrated against Yoast SEO and Rank Math on a real side-by-side test (same post, same content, all three plugins measuring it): our score used to land noticeably off from the other two on well-optimized content. Two real bugs were the cause — the H1 check was looking for a literal `<h1>` tag inside the post body, which standard WordPress themes never put there (the theme renders the post title as H1), so it could never pass; and the URL-slug check didn't understand how WordPress stores non-Latin (e.g. Ukrainian) slugs, so it always failed on Cyrillic content. Both are fixed, check weights were rebalanced (title and heading placement count for more than the URL slug), and three checks were added that Yoast/Rank Math already had and we didn't: image alt text, internal + outbound links, and content length. The result now lands within about 10 points of Yoast on weak, medium, and strong test content — the same corridor established Yoast/Rank Math already agree with each other on.
+* New: "What the score is made of" — click to see every check the score is built from, with a plain-language label and how many points it earned, in both the Gutenberg sidebar and the Classic Editor meta box. No more taking the number on faith.
+* The score and every gauge now animate: a live progress ring (updates as you type, debounced), title/description length bars that fill smoothly, and a recommendation turns green with a small transition the moment you fix it instead of just vanishing. Respects "reduce motion" system settings — all animation turns off if you have that enabled.
+* New brand icon throughout the plugin — admin menu, Gutenberg sidebar panel, and the Dashboard header.
+
 = 0.9.2 =
 * Every "Upgrade plan" / "Buy" link now lands straight on the checkout page with your tier and billing period already selected, instead of a general pricing page you had to choose from again — one fewer click from "I want this" to the payment screen. The Upgrade panel also gained a currency switch (USD/UAH), and a link to compare every tier's full feature list in detail.
 * Classic Editor: the meta box now has SEO title and meta description fields with the same 60/160-character guides and pixel-accurate Google search-result preview the Gutenberg sidebar already has — previously Classic Editor could only set a focus keyword, with no way to edit the title/description search engines actually show.
@@ -124,6 +130,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
+
+= 0.9.3 =
+Content score recalibrated to match Yoast/Rank Math within ~10 points (two real bugs fixed, three checks added) — plus a "what the score is made of" breakdown and live animated feedback in both editors.
 
 = 0.9.2 =
 Buy links now go straight to checkout with your tier pre-selected — one fewer click. Classic Editor gained SEO title/description fields with the same preview Gutenberg has. New Dashboard getting-started checklist and Settings feature catalog.
