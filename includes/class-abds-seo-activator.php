@@ -35,6 +35,32 @@ class ABDS_SEO_Activator {
 	const CONTENT_CAPABILITY = 'edit_abds_seo_content';
 
 	/**
+	 * R1 (F1.5) admin-menu-page-level capability: gates the Tools and Plans
+	 * screens. Granted to the same roles CAPABILITY already covers — this
+	 * is purely additive, page-render-gating only. The REST permission
+	 * layer (class-abds-seo-rest-base.php) deliberately keeps using
+	 * CAPABILITY/CONTENT_CAPABILITY unchanged in R1; do not introduce this
+	 * constant there without a separate, explicitly-reviewed change (see
+	 * that file's own docblock on the activate_plugins double-gate).
+	 */
+	const MANAGE_CAPABILITY = 'abds_seo_manage';
+
+	/**
+	 * R1 (F1.5) admin-menu-page-level capability: gates Dashboard, SEO
+	 * Audit, and Content SEO. Mirrors CONTENT_CAPABILITY's existing
+	 * Editor/Author scope — same audience, a page-render-gating name of
+	 * its own rather than reusing CONTENT_CAPABILITY, since a future
+	 * release may need the two to diverge.
+	 */
+	const AUDIT_CAPABILITY = 'abds_seo_audit';
+
+	/**
+	 * R1 (F1.5) admin-menu-page-level capability: gates the Settings
+	 * screen only. Granted to the same roles CAPABILITY already covers.
+	 */
+	const SETTINGS_CAPABILITY = 'abds_seo_settings';
+
+	/**
 	 * Option storing which capability-assignment revision has run, so the
 	 * additive role migration re-applies exactly once per bump on sites
 	 * that were activated before the two-tier split existed.
@@ -42,9 +68,12 @@ class ABDS_SEO_Activator {
 	const CAPS_VERSION_OPTION = 'abds_seo_caps_version';
 
 	/**
-	 * Current capability-assignment revision.
+	 * Current capability-assignment revision. Bumped to '3' for R1's three
+	 * new admin-menu-page-level capabilities (MANAGE_CAPABILITY,
+	 * AUDIT_CAPABILITY, SETTINGS_CAPABILITY) — additive only, see
+	 * capability_map().
 	 */
-	const CAPS_VERSION = '2';
+	const CAPS_VERSION = '3';
 
 	/**
 	 * Transient key ABDS_SEO_Admin::maybe_activation_redirect() checks for
@@ -80,14 +109,15 @@ class ABDS_SEO_Activator {
 	 */
 	protected static function add_seo_manager_role() {
 		if ( ! get_role( 'seo_manager' ) ) {
+			$caps = array_fill_keys( self::capability_map()['seo_manager'], true );
+
 			add_role(
 				'seo_manager',
 				__( 'SEO Manager', 'abds-seo' ),
-				array(
-					'read'                   => true,
-					self::CAPABILITY         => true,
-					self::CONTENT_CAPABILITY => true,
-					'edit_posts'             => true,
+				array_merge(
+					array( 'read' => true ),
+					$caps,
+					array( 'edit_posts' => true )
 				)
 			);
 		}
@@ -95,17 +125,27 @@ class ABDS_SEO_Activator {
 
 	/**
 	 * The role => capabilities the plugin grants, additively. Full access
-	 * for Administrator/SEO-менеджер; content-only access for Editor and
-	 * Author (their own posts, scoped by edit_post at the REST layer).
+	 * (including the R1 admin-menu-page caps) for Administrator/
+	 * SEO-менеджер; content+audit access for Editor and Author (their own
+	 * posts, scoped by edit_post at the REST layer) — audit mirrors
+	 * CONTENT_CAPABILITY's existing scope, per the R1 plan sign-off.
 	 *
 	 * @return array<string, string[]> Role slug => capabilities to add.
 	 */
 	public static function capability_map(): array {
+		$full = array(
+			self::CAPABILITY,
+			self::CONTENT_CAPABILITY,
+			self::MANAGE_CAPABILITY,
+			self::AUDIT_CAPABILITY,
+			self::SETTINGS_CAPABILITY,
+		);
+
 		return array(
-			'administrator' => array( self::CAPABILITY, self::CONTENT_CAPABILITY ),
-			'seo_manager'   => array( self::CAPABILITY, self::CONTENT_CAPABILITY ),
-			'editor'        => array( self::CONTENT_CAPABILITY ),
-			'author'        => array( self::CONTENT_CAPABILITY ),
+			'administrator' => $full,
+			'seo_manager'   => $full,
+			'editor'        => array( self::CONTENT_CAPABILITY, self::AUDIT_CAPABILITY ),
+			'author'        => array( self::CONTENT_CAPABILITY, self::AUDIT_CAPABILITY ),
 		);
 	}
 

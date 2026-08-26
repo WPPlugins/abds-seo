@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	$migration_done  = $manager->is_migration_completed();
 	?>
 	<div class="wrap abds-seo-wrap">
-		<h1><?php esc_html_e( 'ABDS SEO — Migration Wizard', 'abds-seo' ); ?></h1>
+		<h1><?php esc_html_e( 'ABDS SEO — Tools', 'abds-seo' ); ?></h1>
 
 		<?php if ( isset( $_GET['abds-seo-migrated'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only flash flags from a redirect, not used to change state. ?>
 			<div class="notice notice-success is-dismissible">
@@ -68,35 +68,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<?php else : ?>
 			<p><?php esc_html_e( 'Active SEO plugins detected. Until you confirm migration, ABDS SEO does not output its own meta tags/schema, to avoid duplication on the page.', 'abds-seo' ); ?></p>
 
-			<?php foreach ( $active_adapters as $adapter ) : ?>
-				<?php $migration_preview = $manager->preview( $adapter ); ?>
-				<div class="abds-seo-card">
-					<h2><?php echo esc_html( $adapter->get_name() ); ?></h2>
-					<p>
-						<?php
-						printf(
-							/* translators: %d: number of pages found with migratable data. */
-							esc_html__( 'Found %d pages with SEO data to migrate.', 'abds-seo' ),
-							(int) $migration_preview['pages_found']
-						);
-						?>
-					</p>
+			<div class="abds-seo-bento abds-seo-bento--tools">
+				<?php foreach ( $active_adapters as $adapter ) : ?>
+					<?php $migration_preview = $manager->preview( $adapter ); ?>
+					<section class="abds-seo-bento-card abds-seo-bento-card--full">
+						<h2 class="abds-seo-bento-card__title"><?php echo esc_html( $adapter->get_name() ); ?></h2>
+						<p class="abds-seo-bento-card__desc">
+							<?php
+							printf(
+								/* translators: %d: number of pages found with migratable data. */
+								esc_html__( 'Found %d pages with SEO data to migrate.', 'abds-seo' ),
+								(int) $migration_preview['pages_found']
+							);
+							?>
+						</p>
 
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-right:8px;">
-						<?php wp_nonce_field( 'abds_seo_run_migration' ); ?>
-						<input type="hidden" name="action" value="abds_seo_run_migration" />
-						<input type="hidden" name="source" value="<?php echo esc_attr( $adapter->get_slug() ); ?>" />
-						<?php submit_button( __( 'Migrate data', 'abds-seo' ), 'primary', 'submit', false ); ?>
-					</form>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="abds-seo-inline-form">
+							<?php wp_nonce_field( 'abds_seo_run_migration' ); ?>
+							<input type="hidden" name="action" value="abds_seo_run_migration" />
+							<input type="hidden" name="source" value="<?php echo esc_attr( $adapter->get_slug() ); ?>" />
+							<?php submit_button( __( 'Migrate data', 'abds-seo' ), 'primary', 'submit', false ); ?>
+						</form>
 
-					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;">
-						<?php wp_nonce_field( 'abds_seo_deactivate_source' ); ?>
-						<input type="hidden" name="action" value="abds_seo_deactivate_source" />
-						<input type="hidden" name="source" value="<?php echo esc_attr( $adapter->get_slug() ); ?>" />
-						<?php submit_button( __( 'Deactivate this plugin', 'abds-seo' ), 'secondary', 'submit', false ); ?>
-					</form>
-				</div>
-			<?php endforeach; ?>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="abds-seo-inline-form">
+							<?php wp_nonce_field( 'abds_seo_deactivate_source' ); ?>
+							<input type="hidden" name="action" value="abds_seo_deactivate_source" />
+							<input type="hidden" name="source" value="<?php echo esc_attr( $adapter->get_slug() ); ?>" />
+							<?php submit_button( __( 'Deactivate this plugin', 'abds-seo' ), 'secondary', 'submit', false ); ?>
+						</form>
+					</section>
+				<?php endforeach; ?>
+			</div>
 		<?php endif; ?>
 
 		<div id="abds-seo-migration-root"></div>

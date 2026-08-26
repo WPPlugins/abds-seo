@@ -24,6 +24,7 @@ import {
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
+import { findFeature } from './shared/feature-lookup';
 
 /**
  * A compact contextual hint under a settings block's heading: one or two
@@ -73,16 +74,6 @@ const LICENSE = ( typeof window !== 'undefined' && window.abdsSeoLicense ) || {
 };
 
 /**
- * Looks up a feature's presentation entry by key.
- *
- * @param {string} key Feature key.
- * @return {Object|null} The feature entry, or null.
- */
-function findFeature( key ) {
-	return ( LICENSE.features || [] ).find( ( f ) => f.key === key ) || null;
-}
-
-/**
  * Builds a direct link to the license-server buy page for one tier, with
  * that tier, period, and currency already selected on load — every upgrade
  * CTA in the plugin skips the general pricing page and lands straight there,
@@ -118,9 +109,10 @@ function buildBuyUrl( {
 }
 
 // Live (or cached-live, or static-fallback) tier prices, localized only on
-// the Settings screen (see ABDS_SEO_Admin::enqueue_assets()) — undefined
-// everywhere else, so every reader below tolerates a missing PRICING and
-// simply renders nothing rather than throwing.
+// the Plans screen (F1.2: relocated from Settings — see
+// ABDS_SEO_Admin::enqueue_assets()) — undefined everywhere else, so every
+// reader below tolerates a missing PRICING and simply renders nothing
+// rather than throwing.
 const PRICING =
 	( typeof window !== 'undefined' && window.abdsSeoPricing ) || null;
 

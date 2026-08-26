@@ -81,6 +81,11 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-compat-detector.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-frontend-output.php';
 
+		// R1 Policy Engine v1: a new read-only resolve(url|object) service
+		// (see class docblock). Loaded so it's available, but nothing in
+		// R1 hooks into or calls it yet — real consumers land in R2-R4.
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/policy/class-abds-seo-policy-engine.php';
+
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-status-names.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-response.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-store.php';
@@ -92,6 +97,7 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-feature-map.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-feature-presentation.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-gate.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-accessor.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-pricing.php';
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/reports/class-abds-seo-reports.php';

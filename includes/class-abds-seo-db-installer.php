@@ -11,11 +11,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Schema installer/upgrader for the plugin's custom tables: the core SEO
- * set (scans, page_scores, migration_log, changes_log, rank_history) plus
- * the Stage 5 CRO tables (cro_events raw/append-only, cro_heatmap
- * aggregated bins, cro_rage rage events + masked fragments). Upgrades are
- * additive via dbDelta — a version bump adds the new tables without
- * touching existing data.
+ * set (scans, page_scores, migration_log, changes_log, rank_history), the
+ * Stage 5 CRO tables (cro_events raw/append-only, cro_heatmap aggregated
+ * bins, cro_rage rage events + masked fragments), and the R1 audit_* set
+ * (audit_runs, audit_urls, audit_issues) — schema only for now, created
+ * empty and unread until R3's background site-wide audit writes to them.
+ * audit_* is the intended eventual replacement for scans/page_scores (a
+ * normalized per-issue model vs. the older per-page issues_json blob);
+ * that migration/deprecation is its own deliberate R3 step, not part of
+ * this schema-only addition, so audit_issues.severity uses the R3-target
+ * vocabulary (critical/high/medium/low/notice, per master TZ §52) rather
+ * than matching page_scores.issues_json's older critical/warning/info set.
+ * Upgrades are additive via dbDelta — a version bump adds the new tables
+ * without touching existing data.
  */
 class ABDS_SEO_DB_Installer {
 
@@ -23,6 +31,28 @@ class ABDS_SEO_DB_Installer {
 	 * Option name the installed schema version is stored under.
 	 */
 	const DB_VERSION_OPTION = 'abds_seo_db_version';
+
+	/**
+	 * Single source of truth for the `abds_seo_*` table suffixes this
+	 * installer owns. `drop_tables()` derives its list from this constant
+	 * (rather than a second hand-typed array) so the two can't drift apart;
+	 * `install()`'s CREATE TABLE blocks still name each table explicitly
+	 * for SQL readability, but every suffix added there must be added here
+	 * too — DbInstallerTest asserts the two stay in sync.
+	 */
+	const TABLE_SUFFIXES = array(
+		'scans',
+		'page_scores',
+		'migration_log',
+		'changes_log',
+		'rank_history',
+		'cro_events',
+		'cro_heatmap',
+		'cro_rage',
+		'audit_runs',
+		'audit_urls',
+		'audit_issues',
+	);
 
 	/**
 	 * Creates (or upgrades) all custom tables via dbDelta.
@@ -42,6 +72,9 @@ class ABDS_SEO_DB_Installer {
 		$cro_events_table    = $wpdb->prefix . 'abds_seo_cro_events';
 		$cro_heatmap_table   = $wpdb->prefix . 'abds_seo_cro_heatmap';
 		$cro_rage_table      = $wpdb->prefix . 'abds_seo_cro_rage';
+		$audit_runs_table    = $wpdb->prefix . 'abds_seo_audit_runs';
+		$audit_urls_table    = $wpdb->prefix . 'abds_seo_audit_urls';
+		$audit_issues_table  = $wpdb->prefix . 'abds_seo_audit_issues';
 
 		$sql = "CREATE TABLE {$scans_table} (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -145,6 +178,64 @@ class ABDS_SEO_DB_Installer {
 			PRIMARY KEY  (id),
 			KEY post_created (post_id, created_at),
 			KEY created_at (created_at)
+		) {$charset_collate};
+
+		CREATE TABLE {$audit_runs_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			status VARCHAR(20) NOT NULL DEFAULT 'queued',
+			trigger_type VARCHAR(20) NOT NULL DEFAULT 'manual',
+			started_at DATETIME NULL,
+			finished_at DATETIME NULL,
+			urls_total INT UNSIGNED NOT NULL DEFAULT 0,
+			urls_completed INT UNSIGNED NOT NULL DEFAULT 0,
+			urls_failed INT UNSIGNED NOT NULL DEFAULT 0,
+			issues_found INT UNSIGNED NOT NULL DEFAULT 0,
+			avg_score DECIMAL(5,2) NULL,
+			initiated_by BIGINT UNSIGNED NULL,
+			meta_json LONGTEXT NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			KEY status (status),
+			KEY started_at (started_at)
+		) {$charset_collate};
+
+		CREATE TABLE {$audit_urls_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			run_id BIGINT UNSIGNED NOT NULL,
+			object_type VARCHAR(20) NOT NULL DEFAULT 'post',
+			object_id BIGINT UNSIGNED NULL,
+			url TEXT NOT NULL,
+			url_hash CHAR(64) NOT NULL,
+			status VARCHAR(20) NOT NULL DEFAULT 'pending',
+			http_status SMALLINT UNSIGNED NULL,
+			score DECIMAL(5,2) NULL,
+			issues_count INT UNSIGNED NOT NULL DEFAULT 0,
+			checked_at DATETIME NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			KEY run_id (run_id),
+			KEY url_hash (url_hash),
+			KEY object (object_type, object_id),
+			KEY status (status)
+		) {$charset_collate};
+
+		CREATE TABLE {$audit_issues_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			run_id BIGINT UNSIGNED NOT NULL,
+			audit_url_id BIGINT UNSIGNED NOT NULL,
+			issue_key VARCHAR(100) NOT NULL,
+			category VARCHAR(50) NOT NULL,
+			severity VARCHAR(20) NOT NULL,
+			message TEXT NULL,
+			details_json LONGTEXT NULL,
+			status VARCHAR(20) NOT NULL DEFAULT 'open',
+			created_at DATETIME NOT NULL,
+			resolved_at DATETIME NULL,
+			PRIMARY KEY  (id),
+			KEY run_id (run_id),
+			KEY audit_url_id (audit_url_id),
+			KEY category_severity (category, severity),
+			KEY issue_key (issue_key)
 		) {$charset_collate};";
 
 		dbDelta( $sql );
@@ -214,19 +305,9 @@ class ABDS_SEO_DB_Installer {
 	public static function drop_tables() {
 		global $wpdb;
 
-		$tables = array(
-			$wpdb->prefix . 'abds_seo_scans',
-			$wpdb->prefix . 'abds_seo_page_scores',
-			$wpdb->prefix . 'abds_seo_migration_log',
-			$wpdb->prefix . 'abds_seo_changes_log',
-			$wpdb->prefix . 'abds_seo_rank_history',
-			$wpdb->prefix . 'abds_seo_cro_events',
-			$wpdb->prefix . 'abds_seo_cro_heatmap',
-			$wpdb->prefix . 'abds_seo_cro_rage',
-		);
-
-		foreach ( $tables as $table ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $wpdb->prepare() cannot parameterize identifiers; $table is built only from $wpdb->prefix plus one of the hardcoded literals above, never from user input. This is DDL that only runs once, on explicit uninstall, so query caching does not apply.
+		foreach ( self::TABLE_SUFFIXES as $suffix ) {
+			$table = $wpdb->prefix . 'abds_seo_' . $suffix;
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $wpdb->prepare() cannot parameterize identifiers; $table is built only from $wpdb->prefix plus one of the hardcoded TABLE_SUFFIXES entries, never from user input. This is DDL that only runs once, on explicit uninstall, so query caching does not apply.
 			$wpdb->query( "DROP TABLE IF EXISTS `{$table}`" );
 		}
 

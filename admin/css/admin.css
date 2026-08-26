@@ -319,6 +319,17 @@
 	margin-bottom: 0;
 }
 
+/* ---- Tools (migration wizard): per-adapter action forms sit side by side,
+   not stacked — each is display:inline-block via a class instead of an
+   inline style attribute, with a token-driven gap between adjacent ones. */
+.abds-seo-inline-form {
+	display: inline-block;
+}
+
+.abds-seo-inline-form + .abds-seo-inline-form {
+	margin-left: var( --abds-space-2 );
+}
+
 /* ---- Reports & monthly report: each section is a full-width card ---- */
 /* Report cards hold wide tables; let a too-wide table scroll inside its own
    card rather than pushing the page into a horizontal scroll. */
@@ -347,22 +358,6 @@
 	gap: var( --abds-space-4 );
 	margin: var( --abds-space-4 ) 0 var( --abds-space-6 );
 	flex-wrap: wrap;
-}
-
-.abds-seo-wrap .abds-seo-card {
-	background: var( --abds-color-surface );
-	border: 1px solid var( --abds-color-border );
-	border-radius: var( --abds-radius );
-	padding: var( --abds-space-4 ) var( --abds-space-5 );
-	min-width: 220px;
-	flex: 1 1 220px;
-}
-
-.abds-seo-wrap .abds-seo-card h2 {
-	margin-top: 0;
-	font-size: var( --abds-font-size-base );
-	text-transform: uppercase;
-	color: var( --abds-color-text-muted );
 }
 
 .abds-seo-wrap .abds-seo-score {

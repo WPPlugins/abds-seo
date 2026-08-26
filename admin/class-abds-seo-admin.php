@@ -33,13 +33,21 @@ class ABDS_SEO_Admin {
 	protected $own_page_hooks = array();
 
 	/**
-	 * Hook suffix of the Settings page specifically — the ONE place live
-	 * pricing is ever fetched, so enqueue_assets() needs to tell it apart
-	 * from the plugin's other own pages, not just "is this any of ours".
+	 * Hook suffix of the Settings page specifically.
 	 *
 	 * @var string
 	 */
 	protected $settings_page_hook = '';
+
+	/**
+	 * Hook suffix of the Plans page specifically (F1.2) — the ONE place
+	 * live pricing is ever fetched (the UpgradePanel that needs it was
+	 * relocated here from Settings), so enqueue_assets() needs to tell it
+	 * apart from the plugin's other own pages, not just "is this any of ours".
+	 *
+	 * @var string
+	 */
+	protected $plans_page_hook = '';
 
 	/**
 	 * Registers this class's action hooks with the plugin's hook loader.
@@ -390,15 +398,28 @@ class ABDS_SEO_Admin {
 	}
 
 	/**
-	 * Registers the top-level "ABDS SEO" menu and its four submenu pages.
+	 * Registers the top-level "ABDS SEO" menu and its R1 submenu structure
+	 * (F1.2): Dashboard / SEO Audit (renamed from Reports, per the master
+	 * plan's "Reports merges into SEO Audit") / Monthly report / Tools
+	 * (renamed from Migration) / Plans (new — the upgrade/pricing panels,
+	 * relocated out of Settings by render_plans_page()) / Settings.
+	 * Search Appearance/Indexing/Schema/Redirects/Analytics get no entry
+	 * here at all in R1 — §104: a nav item only exists once its screen is
+	 * real, never as a placeholder. "Content SEO" was considered for R1 and
+	 * explicitly dropped by the coordinator (no real hub screen yet).
+	 *
+	 * Capabilities (F1.5) are per-screen, not one shared constant: the
+	 * top-level entry itself uses AUDIT_CAPABILITY (the least-restrictive
+	 * of the submenu caps below) purely so WordPress shows the parent menu
+	 * at all to Editor/Author — each submenu's own capability is what
+	 * actually gates that page; WordPress hides a submenu item (and, if
+	 * none remain visible, the parent) from a user who doesn't hold it.
 	 */
 	public function add_menu_pages(): void {
-		$capability = ABDS_SEO_Activator::CAPABILITY;
-
 		$this->own_page_hooks[] = add_menu_page(
 			__( 'ABDS SEO', 'abds-seo' ),
 			__( 'ABDS SEO', 'abds-seo' ),
-			$capability,
+			ABDS_SEO_Activator::AUDIT_CAPABILITY,
 			self::MENU_SLUG,
 			array( $this, 'render_dashboard_page' ),
 			$this->menu_icon(),
@@ -409,25 +430,16 @@ class ABDS_SEO_Admin {
 			self::MENU_SLUG,
 			__( 'Dashboard', 'abds-seo' ),
 			__( 'Dashboard', 'abds-seo' ),
-			$capability,
+			ABDS_SEO_Activator::AUDIT_CAPABILITY,
 			self::MENU_SLUG,
 			array( $this, 'render_dashboard_page' )
 		);
 
 		$this->own_page_hooks[] = add_submenu_page(
 			self::MENU_SLUG,
-			__( 'Migration', 'abds-seo' ),
-			__( 'Migration', 'abds-seo' ),
-			$capability,
-			self::MENU_SLUG . '-migration',
-			array( $this, 'render_migration_wizard_page' )
-		);
-
-		$this->own_page_hooks[] = add_submenu_page(
-			self::MENU_SLUG,
-			__( 'Reports', 'abds-seo' ),
-			__( 'Reports', 'abds-seo' ),
-			$capability,
+			__( 'SEO Audit', 'abds-seo' ),
+			__( 'SEO Audit', 'abds-seo' ),
+			ABDS_SEO_Activator::AUDIT_CAPABILITY,
 			self::MENU_SLUG . '-reports',
 			array( $this, 'render_reports_page' )
 		);
@@ -436,16 +448,35 @@ class ABDS_SEO_Admin {
 			self::MENU_SLUG,
 			__( 'Monthly report', 'abds-seo' ),
 			__( 'Monthly report', 'abds-seo' ),
-			$capability,
+			ABDS_SEO_Activator::AUDIT_CAPABILITY,
 			self::MENU_SLUG . '-monthly',
 			array( $this, 'render_monthly_report_page' )
 		);
+
+		$this->own_page_hooks[] = add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Tools', 'abds-seo' ),
+			__( 'Tools', 'abds-seo' ),
+			ABDS_SEO_Activator::MANAGE_CAPABILITY,
+			self::MENU_SLUG . '-migration',
+			array( $this, 'render_migration_wizard_page' )
+		);
+
+		$this->plans_page_hook  = add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Plans', 'abds-seo' ),
+			__( 'Plans', 'abds-seo' ),
+			ABDS_SEO_Activator::MANAGE_CAPABILITY,
+			self::MENU_SLUG . '-plans',
+			array( $this, 'render_plans_page' )
+		);
+		$this->own_page_hooks[] = $this->plans_page_hook;
 
 		$this->settings_page_hook = add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Settings', 'abds-seo' ),
 			__( 'Settings', 'abds-seo' ),
-			$capability,
+			ABDS_SEO_Activator::SETTINGS_CAPABILITY,
 			self::MENU_SLUG . '-settings',
 			array( $this, 'render_settings_page' )
 		);
@@ -553,7 +584,7 @@ class ABDS_SEO_Admin {
 		// feature, so the UI can show a current-tier badge and turn locked
 		// features into teasers (name/benefit/required tier) rather than hiding
 		// them. Read-only display data; the gate itself is unchanged.
-		$gate = new ABDS_SEO_License_Gate();
+		$gate = ABDS_SEO_License_Accessor::gate();
 		$tier = $gate->effective_tier();
 		wp_localize_script(
 			'abds-seo-admin',
@@ -568,9 +599,9 @@ class ABDS_SEO_Admin {
 				// plugin (Upgrade panel, locked-feature teasers) builds a direct
 				// link here with ?tier=/&period=/&currency= already set, so a
 				// click lands with the tier pre-selected instead of a second
-				// choice screen. Always localized (not settings-screen-only like
+				// choice screen. Always localized (not plans-screen-only like
 				// abdsSeoPricing below) because locked-feature teasers render on
-				// the Dashboard and Reports screens too.
+				// the Dashboard and SEO Audit screens too.
 				'buyUrlBase'   => 'https://license.abds-seo.com/buy/',
 			)
 		);
@@ -583,12 +614,14 @@ class ABDS_SEO_Admin {
 			( new ABDS_SEO_Onboarding() )->get_state( get_current_user_id() )
 		);
 
-		// Upgrade pricing — ONLY on the Settings screen, never on every admin
-		// page load, and never gated on a license key being present (this is
-		// the one deliberate exception documented in readme.txt's FAQ: an
-		// anonymous, keyless GET to show accurate prices, cached, falling
-		// back to static numbers on any failure — see ABDS_SEO_Pricing).
-		if ( $hook_suffix === $this->settings_page_hook ) {
+		// Upgrade pricing — ONLY on the Plans screen (F1.2: relocated from
+		// Settings, where the UpgradePanel needing it used to live), never
+		// on every admin page load, and never gated on a license key being
+		// present (this is the one deliberate exception documented in
+		// readme.txt's FAQ: an anonymous, keyless GET to show accurate
+		// prices, cached, falling back to static numbers on any failure —
+		// see ABDS_SEO_Pricing).
+		if ( $hook_suffix === $this->plans_page_hook ) {
 			wp_localize_script(
 				'abds-seo-admin',
 				'abdsSeoPricing',
@@ -672,40 +705,61 @@ class ABDS_SEO_Admin {
 	}
 
 	/**
-	 * Renders the dashboard page.
+	 * Renders the dashboard page. Gated on AUDIT_CAPABILITY, matching the
+	 * capability add_menu_pages() registered this page's submenu under
+	 * (F1.5) — this explicit check is defense-in-depth behind WordPress's
+	 * own submenu-capability gate, so the two must always agree or a role
+	 * that can see the menu link would hit a dead-end permission wall.
 	 */
 	public function render_dashboard_page(): void {
-		if ( ! current_user_can( ABDS_SEO_Activator::CAPABILITY ) ) {
+		if ( ! current_user_can( ABDS_SEO_Activator::AUDIT_CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
 		}
 		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/dashboard-page.php';
 	}
 
 	/**
-	 * Renders the settings page.
+	 * Renders the settings page. Gated on SETTINGS_CAPABILITY (F1.5),
+	 * matching add_menu_pages()'s registration for this submenu.
 	 */
 	public function render_settings_page(): void {
-		if ( ! current_user_can( ABDS_SEO_Activator::CAPABILITY ) ) {
+		if ( ! current_user_can( ABDS_SEO_Activator::SETTINGS_CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
 		}
 		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/settings-page.php';
 	}
 
 	/**
-	 * Renders the migration wizard page.
+	 * Renders the Plans page (F1.2): the upgrade/pricing panels relocated
+	 * out of Settings into their own submenu. Gated on MANAGE_CAPABILITY
+	 * (F1.5), matching add_menu_pages()'s registration — a purchase
+	 * decision is a site-management action, not a settings tweak, per the
+	 * coordinator's R1 sign-off.
+	 */
+	public function render_plans_page(): void {
+		if ( ! current_user_can( ABDS_SEO_Activator::MANAGE_CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
+		}
+		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/plans-page.php';
+	}
+
+	/**
+	 * Renders the Tools page (migration wizard). Gated on MANAGE_CAPABILITY
+	 * (F1.5), matching add_menu_pages()'s registration for this submenu.
 	 */
 	public function render_migration_wizard_page(): void {
-		if ( ! current_user_can( ABDS_SEO_Activator::CAPABILITY ) ) {
+		if ( ! current_user_can( ABDS_SEO_Activator::MANAGE_CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
 		}
 		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/migration-wizard-page.php';
 	}
 
 	/**
-	 * Renders the reports page.
+	 * Renders the SEO Audit page (formerly "Reports"). Gated on
+	 * AUDIT_CAPABILITY (F1.5), matching add_menu_pages()'s registration.
 	 */
 	public function render_reports_page(): void {
-		if ( ! current_user_can( ABDS_SEO_Activator::CAPABILITY ) ) {
+		if ( ! current_user_can( ABDS_SEO_Activator::AUDIT_CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
 		}
 		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/reports-page.php';
@@ -744,10 +798,11 @@ class ABDS_SEO_Admin {
 	 * Renders the monthly consolidated report, styled for printing so the
 	 * browser's "Save as PDF" produces the PDF deliverable without this
 	 * plugin shipping a PDF engine (and the font problems that come with
-	 * one for non-Latin text).
+	 * one for non-Latin text). Gated on AUDIT_CAPABILITY (F1.5), matching
+	 * add_menu_pages()'s registration for this submenu.
 	 */
 	public function render_monthly_report_page(): void {
-		if ( ! current_user_can( ABDS_SEO_Activator::CAPABILITY ) ) {
+		if ( ! current_user_can( ABDS_SEO_Activator::AUDIT_CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
 		}
 

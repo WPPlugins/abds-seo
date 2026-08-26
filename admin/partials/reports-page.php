@@ -91,7 +91,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		$abds_seo_gaps_buy_url = 'https://license.abds-seo.com/buy/?tier=pro&period=monthly&currency=usd&utm_source=plugin&utm_medium=software&utm_content=reports-content-gaps-blur';
 	?>
 	<div class="wrap abds-seo-wrap">
-		<h1><?php esc_html_e( 'ABDS SEO — Reports', 'abds-seo' ); ?></h1>
+		<h1><?php esc_html_e( 'ABDS SEO — SEO Audit', 'abds-seo' ); ?></h1>
 
 		<div class="abds-seo-bento abds-seo-bento--reports">
 			<?php // Content-score report: filters + table + pagination. ?>

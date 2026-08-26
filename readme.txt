@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.9.3
+Stable tag: 0.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,7 +63,7 @@ Nothing is deleted automatically. The plugin offers to import your data via the 
 
 = Does the free version phone home or send my data anywhere? =
 
-Only in one narrow, anonymous way, as of 0.9.0: opening the plugin's own Settings screen fetches the current subscription prices from the ABDS license server, so the upgrade options it shows are accurate. That request carries no license key, no site URL, and nothing else about your site — it's the same public price list anyone could load in a browser — and it's cached, so it doesn't repeat on every visit; if it ever fails, Settings just falls back to the plugin's built-in prices instead of breaking. Every OTHER third-party call — the actual license check — still only happens after you enter a license key. A free install that never opens Settings and never enters a key makes no license-related contact at all. The paid integrations that would send data elsewhere live in the separate ABDS SEO Pro add-on, not here (see "External services").
+Only in one narrow, anonymous way, as of 0.9.0: opening the plugin's own Plans screen (Settings before 0.10.0) fetches the current subscription prices from the ABDS license server, so the upgrade options it shows are accurate. That request carries no license key, no site URL, and nothing else about your site — it's the same public price list anyone could load in a browser — and it's cached, so it doesn't repeat on every visit; if it ever fails, Plans just falls back to the plugin's built-in prices instead of breaking. Every OTHER third-party call — the actual license check — still only happens after you enter a license key. A free install that never opens Plans and never enters a key makes no license-related contact at all. The paid integrations that would send data elsewhere live in the separate ABDS SEO Pro add-on, not here (see "External services").
 
 = How are paid features unlocked and updated? =
 
@@ -73,7 +73,7 @@ Buy a plan, then install the separate ABDS SEO Pro add-on (downloaded from your 
 
 This free plugin contacts exactly one third-party service, and only when you choose to activate a license:
 
-* **ABDS License Server** (https://license.abds-seo.com) — contacted in two cases. (1) Opening the plugin's Settings screen fetches the current subscription prices, an anonymous public request that sends no license key, site URL, or any other site-identifying data; the result is cached, so this isn't repeated on every visit, and a failed request just falls back to the plugin's built-in prices. (2) Activating a license key (to validate it), or the ABDS SEO Pro add-on checking your license and fetching its own updates — these send your license key, your site URL, and a random per-install identifier (not derived from any WordPress secret). A free install that never opens Settings and never enters a license key makes no contact at all. Governed by the ABDS Terms of Service (https://abds-seo.com/en/terms) and Privacy Policy (https://abds-seo.com/en/privacy).
+* **ABDS License Server** (https://license.abds-seo.com) — contacted in two cases. (1) Opening the plugin's Plans screen (Settings before 0.10.0) fetches the current subscription prices, an anonymous public request that sends no license key, site URL, or any other site-identifying data; the result is cached, so this isn't repeated on every visit, and a failed request just falls back to the plugin's built-in prices. (2) Activating a license key (to validate it), or the ABDS SEO Pro add-on checking your license and fetching its own updates — these send your license key, your site URL, and a random per-install identifier (not derived from any WordPress secret). A free install that never opens Plans and never enters a license key makes no contact at all. Governed by the ABDS Terms of Service (https://abds-seo.com/en/terms) and Privacy Policy (https://abds-seo.com/en/privacy).
 
 Nothing else in this free plugin makes third-party network calls. The technical audit, rule-based content analysis, migration, and snippet preview all run locally, and the scanner only fetches your own site's pages (a same-site loopback request) to inspect their markup.
 
@@ -93,6 +93,12 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.10.0 =
+* New navigation: "Reports" is now "SEO Audit" (the Content-gap and rank/backlink sections you already had are unchanged, just under a clearer name), "Migration" is now "Tools", and a new "Plans" screen hosts the tier comparison, feature catalog, and "Upgrade" links that used to sit at the top of Settings.
+* Editor and Author accounts can now open the Dashboard, SEO Audit, and Monthly report screens — previously these required full ABDS SEO access, even though those roles already had score/recommendation access to individual posts. Settings, Tools, and Plans remain Administrator/SEO Manager only.
+* The Tools screen now uses the same card layout as the rest of the plugin, instead of its older plain style.
+* Under the hood: the first pieces of a broader foundation for upcoming releases — a unified per-page policy resolver and dedicated audit-history database tables — are in place but not yet connected to anything visible; they'll power the Search Appearance and Audit 2.0 screens in the next couple of releases.
 
 = 0.9.3 =
 * Content score recalibrated against Yoast SEO and Rank Math on a real side-by-side test (same post, same content, all three plugins measuring it): our score used to land noticeably off from the other two on well-optimized content. Two real bugs were the cause — the H1 check was looking for a literal `<h1>` tag inside the post body, which standard WordPress themes never put there (the theme renders the post title as H1), so it could never pass; and the URL-slug check didn't understand how WordPress stores non-Latin (e.g. Ukrainian) slugs, so it always failed on Cyrillic content. Both are fixed, check weights were rebalanced (title and heading placement count for more than the URL slug), and three checks were added that Yoast/Rank Math already had and we didn't: image alt text, internal + outbound links, and content length. The result now lands within about 10 points of Yoast on weak, medium, and strong test content — the same corridor established Yoast/Rank Math already agree with each other on.
@@ -130,6 +136,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
+
+= 0.10.0 =
+Reports is now "SEO Audit", Migration is now "Tools", and pricing moved to a new "Plans" screen. Editors and Authors can now open Dashboard/SEO Audit/Monthly report.
 
 = 0.9.3 =
 Content score recalibrated to match Yoast/Rank Math within ~10 points (two real bugs fixed, three checks added) — plus a "what the score is made of" breakdown and live animated feedback in both editors.
