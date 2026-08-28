@@ -36,6 +36,29 @@
 	box-shadow: var( --abds-shadow-card-raised );
 	padding: var( --abds-space-card-padding );
 	min-width: 0; /* let grid children shrink instead of overflowing */
+	transition: box-shadow var( --abds-duration-base ) var( --abds-ease-out ),
+		border-color var( --abds-duration-base ) var( --abds-ease-out );
+}
+
+.abds-seo-bento-card:hover {
+	box-shadow: var( --abds-shadow-card-hover );
+	border-color: var( --abds-color-border-strong );
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.abds-seo-bento-card {
+		transition: none;
+	}
+}
+
+/* A single-form card (Search Appearance's Global/Archives/System tabs,
+   Indexing's Sitemap/Robots.txt tabs) still spans the full grid row so
+   nothing awkwardly shares its line, but the card itself stays a
+   comfortable reading/form width instead of stretching edge-to-edge on
+   wide monitors — the same "readable form" cap already used for the AI
+   settings panel (.abds-seo-ai-settings, 640px). */
+.abds-seo-bento-card--form {
+	max-width: 640px;
 }
 
 .abds-seo-bento-card__title {
@@ -44,6 +67,13 @@
 	font-weight: var( --abds-font-weight-bold );
 	line-height: 1.3;
 	color: var( --abds-color-text );
+	/* A custom post type/taxonomy label is site-owner-authored text of
+	   unknown length (Search Appearance's Content Types/Taxonomies rows
+	   title a card by it) — clip rather than wrap or overflow the card,
+	   with the full name still reachable via the native title tooltip. */
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .abds-seo-bento-card__desc {
@@ -81,6 +111,10 @@
 		grid-column: span 3;
 		grid-row: span 2;
 	}
+
+	.abds-seo-dashboard-status-row {
+		grid-column: span 6;
+	}
 }
 
 /* Mid viewport: two columns; wide/full/hero take the whole width. */
@@ -91,60 +125,280 @@
 
 	.abds-seo-bento-card--wide,
 	.abds-seo-bento-card--full,
-	.abds-seo-bento-card--hero {
+	.abds-seo-bento-card--hero,
+	.abds-seo-dashboard-status-row {
 		grid-column: span 2;
 	}
 }
 
-/* Dashboard hero card: the overall SEO score is the one focus element, so it
-   uses the full height of its (tall) cell and the largest number on the page. */
+/* The Dashboard's Content/Indexing/Sitemap row is a nested .abds-seo-bento
+   sub-grid (see dashboard-page.php's own comment on why: the hero card's
+   grid-row: span 2 otherwise breaks the outer grid's auto-placement for
+   whatever follows it) — it doesn't need the outer grid's own top margin
+   a second time. */
+.abds-seo-dashboard-status-row {
+	margin-top: 0;
+}
+
+/* ---- Bento card entrance: staggered fade ----
+   Switching Search Appearance/Indexing tabs swaps the whole panel's content
+   instantly by default, which reads as a jump cut; the Dashboard's own
+   full-page load has the same "everything pops in at once" flatness. A
+   short fade + slight rise per CARD (not the grid container as one block)
+   softens both — related cards arriving a beat apart reads as composed
+   rather than dumped on screen, while staying well under the 300ms UI
+   ceiling even for the last-staggered card. Entering content only (§
+   animation decision framework: state change, not decoration for its own
+   sake), so no exit animation is needed. */
+.abds-seo-bento-card {
+	animation: abds-seo-fade-in var( --abds-duration-base ) var( --abds-ease-out ) both;
+}
+
+.abds-seo-bento-card:nth-child( 2 ) {
+	animation-delay: 40ms;
+}
+
+.abds-seo-bento-card:nth-child( 3 ) {
+	animation-delay: 80ms;
+}
+
+.abds-seo-bento-card:nth-child( 4 ) {
+	animation-delay: 120ms;
+}
+
+.abds-seo-bento-card:nth-child( 5 ) {
+	animation-delay: 160ms;
+}
+
+.abds-seo-bento-card:nth-child( 6 ) {
+	animation-delay: 200ms;
+}
+
+.abds-seo-bento-card:nth-child( n+7 ) {
+	animation-delay: 240ms;
+}
+
+@keyframes abds-seo-fade-in {
+	from {
+		opacity: 0;
+		transform: translateY( 4px );
+	}
+	to {
+		opacity: 1;
+		transform: translateY( 0 );
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.abds-seo-bento-card {
+		animation: none;
+	}
+}
+
+/* ---- Save/Regenerate buttons: idle → saving → saved ----
+   A page-level notice above the form is easy to miss; the control the
+   user actually pressed should visibly confirm it heard them. Saving
+   fades the label; saved briefly turns the button the same green used
+   for a "good" score elsewhere, then it settles back to idle on its own
+   (see useSaveStatus in src/shared/use-save-status.js). */
+.abds-seo-save-button {
+	transition: transform var( --abds-duration-fast ) var( --abds-ease-out ),
+		background-color var( --abds-duration-base ) var( --abds-ease-out ),
+		border-color var( --abds-duration-base ) var( --abds-ease-out );
+}
+
+.abds-seo-save-button:active:not( :disabled ) {
+	transform: scale( 0.97 );
+}
+
+.abds-seo-save-button--saved {
+	background: var( --abds-color-good-text ) !important;
+	border-color: var( --abds-color-good-text ) !important;
+}
+
+/* ---- Dashboard hero card: animated gradient score ring ----
+   Third design pass: brings the Dashboard hero up to Mockup B's own "wow"
+   scene (ABDS-SEO-TZ-SCORE-WOW-093.md Task B, owner-approved 21Aug26) — the
+   same gradient-sweep-ring identity as the editor sidebar's per-post score
+   (src/sidebar.js's ScoreRing), scaled up as this composition's centerpiece.
+   Deliberately a fresh, hero-sized markup/CSS pair rather than reusing that
+   React component directly: the ring here is animated by a small vanilla
+   rAF script (src/admin.js, matching this exact page's own established
+   pattern for one-shot dashboard animations — see the checklist-completion
+   confetti a few rules below) so the correct final score still renders
+   server-side with zero JS, consistent with every other data-bearing block
+   on this page. */
 .abds-seo-bento-card--hero {
 	display: flex;
 	flex-direction: column;
+	background: linear-gradient( 160deg, var( --abds-color-surface ) 0%, #f4f8ff 100% );
 }
 
-.abds-seo-hero-score {
-	margin: var( --abds-space-3 ) 0 var( --abds-space-5 );
-	font-size: 64px;
-	font-weight: var( --abds-font-weight-bold );
-	line-height: 1;
+.abds-seo-hero-ring-wrap {
+	display: flex;
+	align-items: center;
+	gap: var( --abds-space-6 );
+	margin-top: var( --abds-space-2 );
 }
 
-.abds-seo-hero-score--good {
-	color: var( --abds-color-good-text );
+.abds-seo-hero-ring {
+	position: relative;
+	width: 120px;
+	height: 120px;
+	flex-shrink: 0;
 }
 
-.abds-seo-hero-score--ok {
-	color: var( --abds-color-ok-text );
+.abds-seo-hero-ring__svg {
+	transform: rotate( -90deg );
+	filter: drop-shadow( 0 2px 6px rgba( 0, 91, 187, 0.18 ) );
 }
 
-.abds-seo-hero-score--poor {
-	color: var( --abds-color-poor-text );
+.abds-seo-hero-ring__track {
+	fill: none;
+	stroke: var( --abds-color-bg );
+	stroke-width: 9;
 }
 
-.abds-seo-hero-score--na {
+.abds-seo-hero-ring__fill {
+	fill: none;
+	stroke-width: 9;
+	stroke-linecap: round;
+	/* No CSS transition here on purpose: the count-up script (admin.js)
+	   drives stroke-dashoffset every rAF frame in lockstep with the
+	   number — a CSS transition racing those per-frame JS writes would
+	   fight it and read as stutter instead of one smooth sweep. */
+}
+
+.abds-seo-hero-ring__value {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+	font-weight: var( --abds-font-weight-semibold );
+	font-size: 32px;
+	font-variant-numeric: tabular-nums;
+	color: var( --abds-color-text );
+}
+
+/* Empty state (no scan yet): a faint dotted grid texture — the same motif
+   language already used for locked Pro-feature cards — stands in for the
+   ring's gradient sweep, "?" instead of a number. Brand blue at very low
+   opacity, never the brand yellow as a fill (design law). */
+.abds-seo-hero-ring--empty {
+	border-radius: 50%;
+	overflow: hidden;
+	background: var( --abds-color-surface );
+	border: 9px solid var( --abds-color-bg );
+}
+
+.abds-seo-hero-ring__grid-motif {
+	position: absolute;
+	inset: 0;
+	background-image: radial-gradient( circle at 6px 6px, var( --abds-color-primary ) 1.6px, transparent 1.7px );
+	background-size: 16px 16px;
+	opacity: 0.08;
+}
+
+.abds-seo-hero-ring--empty .abds-seo-hero-ring__value {
+	font-size: 40px;
 	color: var( --abds-color-text-muted );
 }
 
-.abds-seo-bento-card--hero .abds-seo-hero-substats {
-	margin-top: auto; /* pin the breakdown to the bottom of the tall card */
-}
-
-.abds-seo-hero-substats {
+.abds-seo-hero-sub {
 	display: flex;
-	gap: var( --abds-space-6 );
+	flex-direction: column;
+	gap: var( --abds-space-1 );
+	font-size: var( --abds-font-size-sm );
+	color: var( --abds-color-text-muted );
 }
 
-.abds-seo-hero-substats > div {
+.abds-seo-hero-sub b {
+	color: var( --abds-color-text );
+	font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+	font-variant-numeric: tabular-nums;
+}
+
+.abds-seo-bento-card--hero .abds-seo-hero-sub {
+	margin-top: auto; /* pin the sub-stats/CTA to the bottom of the tall card */
+}
+
+.abds-seo-hero-sub form,
+.abds-seo-hero-sub p {
+	margin: var( --abds-space-2 ) 0 0;
+}
+
+/* ---- Dashboard status cards: Content / Indexing / Sitemap ----
+   Compact stat cards next to the hero, on today's real data only — no
+   Technical/Schema cards yet (§104, that data lands in R3/R4). Deliberately
+   NOT colour-banded like the hero score for every stat: a noindex count or
+   a sitemap URL count isn't inherently "good" or "poor," just a fact, so
+   only the content-score stat (which the hero's own band logic already
+   defines) borrows a band colour. */
+.abds-seo-stat-card__value {
+	display: block;
+	margin: var( --abds-space-2 ) 0 var( --abds-space-1 );
+	font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+	font-variant-numeric: tabular-nums;
+	font-size: 40px;
+	font-weight: var( --abds-font-weight-bold );
+	line-height: 1;
+	color: var( --abds-color-text );
+}
+
+.abds-seo-stat-card__value--good {
+	color: var( --abds-color-good-text );
+}
+
+.abds-seo-stat-card__value--ok {
+	color: var( --abds-color-ok-text );
+}
+
+.abds-seo-stat-card__value--poor {
+	color: var( --abds-color-poor-text );
+}
+
+.abds-seo-stat-card__value--na {
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-stat-card__note {
+	margin: 0;
 	color: var( --abds-color-text-muted );
 	font-size: var( --abds-font-size-sm );
 }
 
-.abds-seo-hero-substats__num {
-	display: block;
-	font-size: var( --abds-font-size-xl );
-	font-weight: var( --abds-font-weight-semibold );
-	color: var( --abds-color-text );
+/* ---- Noindex-activation card ----
+   The same warning src/../class-abds-seo-noindex-activation-notice.php
+   shows as a global admin_notices banner everywhere else, embedded here as
+   a native card instead of a foreign strip stacked above this composition
+   (only rendered on this screen; the notice class skips its own banner on
+   the Dashboard for exactly this reason). Reuses the "ok" amber tokens —
+   the closest existing status colour to a caution/warning tone, no new
+   colour introduced. */
+.abds-seo-bento-card--noindex-activation {
+	background: var( --abds-color-ok-bg );
+	border-color: var( --abds-color-ok-text );
+}
+
+.abds-seo-bento-card--noindex-activation .abds-seo-bento-card__title,
+.abds-seo-bento-card--noindex-activation .abds-seo-bento-card__desc {
+	color: var( --abds-color-ok-text );
+}
+
+/* A <form> isn't valid phrasing content inside a <p> (browsers silently
+   split the paragraph around it) — this card's two actions sit in a plain
+   flex row instead, not the <p>%s %s</p> shape the old admin_notices
+   version used. */
+.abds-seo-bento-card__actions {
+	display: flex;
+	align-items: center;
+	gap: var( --abds-space-3 );
+}
+
+.abds-seo-bento-card__actions form {
+	margin: 0;
 }
 
 /* ---- Dashboard: getting-started checklist ---- */

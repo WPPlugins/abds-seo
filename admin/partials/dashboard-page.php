@@ -2,9 +2,20 @@
 /**
  * Dashboard: overall SEO score, scan history, prioritized page list — laid out
  * as a bento grid (Stage 7.6), with the overall score as the hero card and the
- * rest as smaller cards around it. A React screen mounts into
- * #abds-seo-dashboard-root when build/admin.js is present (see
- * ABDS_SEO_Admin::enqueue_assets()).
+ * rest as smaller cards around it.
+ *
+ * Third design pass (Mockup B "wow" scene, ABDS-SEO-TZ-SCORE-WOW-093.md Task
+ * B, owner-approved 21Aug26): the hero renders an animated gradient score
+ * ring instead of a flat number (SVG here at its final, correct state;
+ * src/admin.js's own vanilla rAF script drives the count-up/sweep on top —
+ * no React mount, matching the checklist-completion confetti a few sections
+ * down, this page's own established pattern for one-shot entrance
+ * animation), plus a row of status cards (Content/Indexing/Sitemap) on
+ * today's real data. Deliberately no Technical/Schema status cards yet —
+ * §104, that data doesn't exist until R3/R4. The grid still auto-flows via
+ * plain .abds-seo-bento-card/--wide/--full spans, so R3's planned
+ * severity-summary + top-problems cards can slot in as new full-width
+ * sections without restructuring this layout.
  *
  * @package ABDS_SEO
  */
@@ -28,11 +39,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	$scans_table       = $wpdb->prefix . 'abds_seo_scans';
 
 	// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $page_scores_table/$scans_table are built only from $wpdb->prefix plus a hardcoded literal, never user input, so string interpolation is safe here ($wpdb->prepare() cannot parameterize identifiers anyway). This dashboard is an admin-only screen loaded rarely (one pageview per visit), so the summary aggregates are recomputed on each load rather than cached — the query cost is negligible next to the page's own render cost.
-	$avg_technical = $wpdb->get_var( "SELECT AVG(technical_score) FROM {$page_scores_table}" );
-	$avg_content   = $wpdb->get_var( "SELECT AVG(content_score) FROM {$page_scores_table}" );
-	$last_scan     = $wpdb->get_row( "SELECT * FROM {$scans_table} ORDER BY id DESC LIMIT 1" );
+	$avg_technical          = $wpdb->get_var( "SELECT AVG(technical_score) FROM {$page_scores_table}" );
+	$avg_content            = $wpdb->get_var( "SELECT AVG(content_score) FROM {$page_scores_table}" );
+	$last_scan              = $wpdb->get_row( "SELECT * FROM {$scans_table} ORDER BY id DESC LIMIT 1" );
+	$abds_seo_scanned_pages = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$page_scores_table}" );
 
 	// phpcs:enable
+
+	// Third design pass: "N pages analyzed" is the current total of distinct
+	// scanned pages (page_scores is unique-keyed per post_id, so COUNT(*)
+	// already reflects re-scans in place), not $last_scan->pages_scanned,
+	// which is that one run's own progress counter and can lag behind the
+	// true distinct total between scans.
+	$abds_seo_last_audit_date = null;
+	if ( $last_scan && $last_scan->finished_at ) {
+		$abds_seo_last_audit_date = date_i18n( get_option( 'date_format' ), strtotime( $last_scan->finished_at ) );
+	} elseif ( $last_scan && $last_scan->started_at ) {
+		$abds_seo_last_audit_date = date_i18n( get_option( 'date_format' ), strtotime( $last_scan->started_at ) );
+	}
+
+	$abds_seo_noindex_count = ABDS_SEO_Noindex_Count::noindexed_post_count();
+	$abds_seo_sitemap       = ( new ABDS_SEO_Sitemap_Controller() )->status();
 
 	// Ranked by ABDS_SEO_Priority_Service, not by raw score: a broken page
 	// nobody visits matters less than a slightly-off page carrying real
@@ -120,7 +147,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	// The overall score is the focus of the dashboard — the average of the
 	// technical and content scores when both exist, otherwise whichever is
-	// present. Its band drives the hero colour.
+	// present. Its band drives the substats' colouring; the ring's own
+	// gradient stroke is deliberately fixed poor->ok->good regardless of
+	// band (same choice src/sidebar.js's ScoreRing makes — see that
+	// component's own docblock), so it reads as a living dial, not a flat
+	// per-band colour swap.
 	$abds_seo_tech    = ( null !== $avg_technical ) ? (int) round( (float) $avg_technical ) : null;
 	$abds_seo_content = ( null !== $avg_content ) ? (int) round( (float) $avg_content ) : null;
 	if ( null !== $abds_seo_tech && null !== $abds_seo_content ) {
@@ -132,6 +163,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 	if ( null !== $abds_seo_overall ) {
 		$abds_seo_band = $abds_seo_overall >= 80 ? 'good' : ( $abds_seo_overall >= 50 ? 'ok' : 'poor' );
 	}
+	$abds_seo_content_band = 'na';
+	if ( null !== $abds_seo_content ) {
+		$abds_seo_content_band = $abds_seo_content >= 80 ? 'good' : ( $abds_seo_content >= 50 ? 'ok' : 'poor' );
+	}
+
+	$abds_seo_hero_radius        = 52;
+	$abds_seo_hero_circumference = 2 * M_PI * $abds_seo_hero_radius;
+	$abds_seo_hero_offset        = null !== $abds_seo_overall
+		? $abds_seo_hero_circumference * ( 1 - $abds_seo_overall / 100 )
+		: $abds_seo_hero_circumference;
 	?>
 	<div class="wrap abds-seo-wrap">
 		<h1 class="abds-seo-page-title">
@@ -146,26 +187,192 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</h1>
 
 		<div class="abds-seo-bento">
-			<?php // Hero: the overall SEO score is the largest, most prominent card. ?>
+			<?php // Hero: the overall SEO score as an animated gradient ring, the largest, most prominent card. ?>
 			<section class="abds-seo-bento-card abds-seo-bento-card--hero">
 				<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'Overall SEO score', 'abds-seo' ); ?></h2>
-				<p class="abds-seo-bento-card__desc">
-					<?php esc_html_e( 'Average of the technical and content scores across analyzed pages.', 'abds-seo' ); ?>
-				</p>
-				<div class="abds-seo-hero-score abds-seo-hero-score--<?php echo esc_attr( $abds_seo_band ); ?>">
-					<?php echo null !== $abds_seo_overall ? esc_html( (string) $abds_seo_overall ) : '—'; ?>
-				</div>
-				<div class="abds-seo-hero-substats">
-					<div>
-						<span class="abds-seo-hero-substats__num"><?php echo null !== $abds_seo_tech ? esc_html( (string) $abds_seo_tech ) : '—'; ?></span>
-						<?php esc_html_e( 'Technical', 'abds-seo' ); ?>
+				<?php if ( null === $abds_seo_overall ) : ?>
+					<?php
+					/*
+					 * §104: a block with no data yet must say so honestly and offer
+					 * the fix, not just render a lone muted "—" — that reads as
+					 * "this is broken", not "nothing scanned yet". The ring itself
+					 * shows a "?" over a faint grid texture rather than an empty
+					 * gradient arc, matching the same honest-empty-state language
+					 * as the rest of this composition.
+					 */
+					?>
+					<p class="abds-seo-bento-card__desc">
+						<?php esc_html_e( 'No pages have been analyzed yet — this card fills in once your first site audit completes.', 'abds-seo' ); ?>
+					</p>
+					<div class="abds-seo-hero-ring-wrap">
+						<div class="abds-seo-hero-ring abds-seo-hero-ring--empty">
+							<div class="abds-seo-hero-ring__grid-motif" aria-hidden="true"></div>
+							<span class="abds-seo-hero-ring__value">?</span>
+						</div>
+						<div class="abds-seo-hero-sub">
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<?php wp_nonce_field( 'abds_seo_run_first_scan' ); ?>
+								<input type="hidden" name="action" value="abds_seo_run_first_scan" />
+								<?php submit_button( __( 'Run first site audit', 'abds-seo' ), 'primary', 'submit', false ); ?>
+							</form>
+						</div>
 					</div>
-					<div>
-						<span class="abds-seo-hero-substats__num"><?php echo null !== $abds_seo_content ? esc_html( (string) $abds_seo_content ) : '—'; ?></span>
-						<?php esc_html_e( 'Content', 'abds-seo' ); ?>
+				<?php else : ?>
+					<p class="abds-seo-bento-card__desc">
+						<?php esc_html_e( 'Average of the technical and content scores across analyzed pages.', 'abds-seo' ); ?>
+					</p>
+					<div class="abds-seo-hero-ring-wrap">
+						<div
+							class="abds-seo-hero-ring"
+							data-abds-seo-hero-ring
+							data-abds-seo-hero-score="<?php echo esc_attr( (string) $abds_seo_overall ); ?>"
+							data-abds-seo-hero-circumference="<?php echo esc_attr( (string) $abds_seo_hero_circumference ); ?>"
+						>
+							<svg class="abds-seo-hero-ring__svg" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+								<defs>
+									<linearGradient id="abds-seo-hero-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+										<stop offset="0%" stop-color="#b32d2e" />
+										<stop offset="50%" stop-color="#e0b83e" />
+										<stop offset="100%" stop-color="#007017" />
+									</linearGradient>
+								</defs>
+								<circle class="abds-seo-hero-ring__track" cx="60" cy="60" r="<?php echo esc_attr( (string) $abds_seo_hero_radius ); ?>" />
+								<circle
+									class="abds-seo-hero-ring__fill"
+									data-abds-seo-hero-ring-fill
+									cx="60"
+									cy="60"
+									r="<?php echo esc_attr( (string) $abds_seo_hero_radius ); ?>"
+									stroke="url(#abds-seo-hero-ring-grad)"
+									style="stroke-dasharray:<?php echo esc_attr( (string) $abds_seo_hero_circumference ); ?>;stroke-dashoffset:<?php echo esc_attr( (string) $abds_seo_hero_offset ); ?>;"
+								/>
+							</svg>
+							<span class="abds-seo-hero-ring__value" data-abds-seo-hero-ring-value><?php echo esc_html( (string) $abds_seo_overall ); ?></span>
+						</div>
+						<div class="abds-seo-hero-sub">
+							<span>
+								<?php esc_html_e( 'Technical', 'abds-seo' ); ?>
+								<b><?php echo null !== $abds_seo_tech ? esc_html( (string) $abds_seo_tech ) : '—'; ?></b>
+							</span>
+							<span>
+								<?php esc_html_e( 'Content', 'abds-seo' ); ?>
+								<b><?php echo null !== $abds_seo_content ? esc_html( (string) $abds_seo_content ) : '—'; ?></b>
+							</span>
+							<span>
+								<?php
+								printf(
+									/* translators: %d: number of pages analyzed. */
+									esc_html( _n( '%d page analyzed', '%d pages analyzed', $abds_seo_scanned_pages, 'abds-seo' ) ),
+									(int) $abds_seo_scanned_pages
+								);
+								?>
+							</span>
+							<?php if ( $abds_seo_last_audit_date ) : ?>
+								<span>
+									<?php
+									printf(
+										/* translators: %s: last audit date. */
+										esc_html__( 'Last audit: %s', 'abds-seo' ),
+										esc_html( $abds_seo_last_audit_date )
+									);
+									?>
+								</span>
+							<?php endif; ?>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+								<?php wp_nonce_field( 'abds_seo_run_first_scan' ); ?>
+								<input type="hidden" name="action" value="abds_seo_run_first_scan" />
+								<?php submit_button( __( 'Run again', 'abds-seo' ), 'primary', 'submit', false ); ?>
+							</form>
+						</div>
 					</div>
-				</div>
+				<?php endif; ?>
 			</section>
+
+			<?php
+			/*
+			 * Content/Indexing/Sitemap status row: a nested .abds-seo-bento
+			 * sub-grid, not three direct children of the outer grid — the
+			 * hero card's grid-row: span 2 otherwise breaks the outer grid's
+			 * auto-placement (it leaves only a 1-column gap beside the hero
+			 * on row 1, so the 2nd/3rd status cards get pushed onto their
+			 * own separate rows instead of sitting in one row). Same nested-
+			 * grid technique Search Appearance's Content Types/Taxonomies
+			 * tabs already use for their own 3-across card rows.
+			 */
+			?>
+			<div class="abds-seo-bento abds-seo-dashboard-status-row">
+				<?php // Content status (real data: average content score across analyzed pages). ?>
+				<section class="abds-seo-bento-card">
+					<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'Content', 'abds-seo' ); ?></h2>
+					<span class="abds-seo-stat-card__value abds-seo-stat-card__value--<?php echo esc_attr( $abds_seo_content_band ); ?>">
+						<?php echo null !== $abds_seo_content ? esc_html( (string) $abds_seo_content ) : '—'; ?>
+					</span>
+					<p class="abds-seo-stat-card__note"><?php esc_html_e( 'Average content score across analyzed pages.', 'abds-seo' ); ?></p>
+				</section>
+
+				<?php // Indexing status (real data: live noindex count via ABDS_SEO_Noindex_Count). ?>
+				<section class="abds-seo-bento-card">
+					<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'Indexing', 'abds-seo' ); ?></h2>
+					<span class="abds-seo-stat-card__value"><?php echo esc_html( (string) $abds_seo_noindex_count ); ?></span>
+					<p class="abds-seo-stat-card__note">
+						<?php
+						printf(
+							/* translators: %d: number of noindexed pages. */
+							esc_html( _n( '%d page currently noindexed.', '%d pages currently noindexed.', $abds_seo_noindex_count, 'abds-seo' ) ),
+							(int) $abds_seo_noindex_count
+						);
+						?>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=abds-seo-search-appearance' ) ); ?>"><?php esc_html_e( 'Manage in Search Appearance', 'abds-seo' ); ?></a>
+					</p>
+				</section>
+
+				<?php // Sitemap status (real data: ABDS_SEO_Sitemap_Controller::status(), same call the REST endpoint makes). ?>
+				<section class="abds-seo-bento-card">
+					<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'Sitemap', 'abds-seo' ); ?></h2>
+					<?php if ( 'suppressed' === $abds_seo_sitemap['status'] ) : ?>
+						<span class="abds-seo-stat-card__value abds-seo-stat-card__value--na">—</span>
+						<p class="abds-seo-stat-card__note"><?php esc_html_e( 'Disabled — another SEO plugin is active.', 'abds-seo' ); ?></p>
+					<?php else : ?>
+						<span class="abds-seo-stat-card__value abds-seo-stat-card__value--good"><?php echo esc_html( (string) $abds_seo_sitemap['url_count'] ); ?></span>
+						<p class="abds-seo-stat-card__note">
+							<?php esc_html_e( 'URLs in the sitemap.', 'abds-seo' ); ?>
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=abds-seo-indexing' ) ); ?>"><?php esc_html_e( 'View sitemap', 'abds-seo' ); ?></a>
+						</p>
+					<?php endif; ?>
+				</section>
+			</div>
+
+			<?php // Noindex-activation warning, embedded here instead of a global admin_notices banner — see ABDS_SEO_Noindex_Activation_Notice::render()'s own screen check. ?>
+			<?php if ( ABDS_SEO_Noindex_Activation::is_pending() ) : ?>
+				<?php $abds_seo_noindex_pending = ABDS_SEO_Noindex_Activation::pending_count(); ?>
+				<section class="abds-seo-bento-card abds-seo-bento-card--full abds-seo-bento-card--noindex-activation">
+					<h2 class="abds-seo-bento-card__title"><?php esc_html_e( 'Migrated noindex/nofollow data is activating', 'abds-seo' ); ?></h2>
+					<p class="abds-seo-bento-card__desc">
+						<?php
+						printf(
+							esc_html(
+								/* translators: %d: number of affected posts. */
+								_n(
+									'%d page has long-stored noindex/nofollow settings from a previous SEO plugin migration that now start taking real effect on your live site with this update.',
+									'%d pages have long-stored noindex/nofollow settings from a previous SEO plugin migration that now start taking real effect on your live site with this update.',
+									$abds_seo_noindex_pending,
+									'abds-seo'
+								)
+							),
+							(int) $abds_seo_noindex_pending
+						);
+						?>
+					</p>
+					<div class="abds-seo-bento-card__actions">
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=abds-seo-noindex-activation-review' ) ); ?>" class="button"><?php esc_html_e( 'Review affected pages', 'abds-seo' ); ?></a>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+							<?php wp_nonce_field( 'abds_seo_acknowledge_noindex_activation' ); ?>
+							<input type="hidden" name="action" value="abds_seo_acknowledge_noindex_activation" />
+							<?php submit_button( __( 'Got it, dismiss', 'abds-seo' ), 'secondary', 'submit', false ); ?>
+						</form>
+					</div>
+				</section>
+			<?php endif; ?>
 
 			<?php // Last scan. ?>
 			<section class="abds-seo-bento-card abds-seo-bento-card--wide">
@@ -335,8 +542,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<div id="abds-seo-premium-root"></div>
 			</section>
 		</div>
-
-		<div id="abds-seo-dashboard-root"></div>
 	</div>
 	<?php
 } )();

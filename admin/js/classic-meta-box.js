@@ -301,9 +301,9 @@
 	 * transitions into the 'good' band — not on every render where the band
 	 * already is 'good'. Mirrors sidebar.js's useCelebrateEnteringGreen().
 	 *
-	 * @param {HTMLElement} ring   The score-ring element (carries data-band).
-	 * @param {string}      band   New band ('good'|'ok'|'poor').
-	 * @param {?number}     postId Current post ID (dedup key scope).
+	 * @param {HTMLElement} ring         The score-ring element (carries data-band).
+	 * @param {string}      band         New band ('good'|'ok'|'poor').
+	 * @param {?number}     postId       Current post ID (dedup key scope).
 	 * @param {boolean}     reduceMotion Whether prefers-reduced-motion is active.
 	 */
 	function maybeCelebrateEnteringGreen( ring, band, postId, reduceMotion ) {
@@ -557,11 +557,15 @@
 	 * target seen so far this session; `fixedCount` is everSeenTargets minus
 	 * what's still open.
 	 *
-	 * @param {HTMLElement} liveRoot        The live-result container.
-	 * @param {Set<string>} everSeenTargets Running set of every target seen so far.
+	 * @param {HTMLElement} liveRoot            The live-result container.
+	 * @param {Set<string>} everSeenTargets     Running set of every target seen so far.
 	 * @param {Object[]}    openRecommendations Currently-open recommendations.
 	 */
-	function renderFixCounter( liveRoot, everSeenTargets, openRecommendations ) {
+	function renderFixCounter(
+		liveRoot,
+		everSeenTargets,
+		openRecommendations
+	) {
 		const counterEl = liveRoot.querySelector(
 			'[data-abds-seo-fix-counter]'
 		);
@@ -573,16 +577,15 @@
 		openRecommendations.forEach( function ( rec ) {
 			openTargets[ rec.target ] = true;
 		} );
-		const fixedCount = Array.from( everSeenTargets ).filter( function (
-			target
-		) {
-			return ! openTargets[ target ];
-		} ).length;
+		const fixedCount = Array.from( everSeenTargets ).filter(
+			function ( target ) {
+				return ! openTargets[ target ];
+			}
+		).length;
 
-		counterEl.textContent =
-			L10N.fixCounterTemplate
-				.replace( '%1$d', String( fixedCount ) )
-				.replace( '%2$d', String( everSeenTargets.size ) );
+		counterEl.textContent = L10N.fixCounterTemplate
+			.replace( '%1$d', String( fixedCount ) )
+			.replace( '%2$d', String( everSeenTargets.size ) );
 	}
 
 	/**

@@ -88,6 +88,24 @@
 	--abds-radius-pill: 999px;
 	--abds-shadow-card: 0 1px 2px rgba( 0, 0, 0, 0.05 );
 	--abds-shadow-card-raised: 0 1px 3px rgba( 0, 0, 0, 0.08 ), 0 1px 2px rgba( 0, 0, 0, 0.04 );
+	--abds-shadow-card-hover: 0 2px 8px rgba( 0, 0, 0, 0.1 ), 0 1px 2px rgba( 0, 0, 0, 0.06 );
+
+	/* Motion — the plugin's admin screens were static until this pass; kept
+	   short and crisp (a professional dashboard's mood, not a playful one).
+	   A strong ease-out (not the weak CSS built-in) so entrances/hovers feel
+	   intentional rather than mushy. */
+	--abds-ease-out: cubic-bezier( 0.23, 1, 0.32, 1 );
+	--abds-duration-fast: 140ms;
+	--abds-duration-base: 200ms;
+}
+
+/* Anyone who has asked the OS for less motion gets less motion — colour/
+   opacity transitions that aid comprehension stay, movement/scale does not. */
+@media ( prefers-reduced-motion: reduce ) {
+	:root {
+		--abds-duration-fast: 0ms;
+		--abds-duration-base: 0ms;
+	}
 }
 
 /* No prefers-color-scheme dark variant on purpose: wp-admin is a permanently

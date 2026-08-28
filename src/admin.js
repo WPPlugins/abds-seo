@@ -1039,6 +1039,65 @@ mountLockedTeaser( 'abds-seo-cro-heatmap-root', 'cro' );
 mountLockedTeaser( 'abds-seo-cro-popups-root', 'popups' );
 
 /**
+ * Third design pass: the Dashboard hero's gradient score ring sweeps in and
+ * its number counts up on load — the "wow" moment from Mockup B's hero
+ * scene (ABDS-SEO-TZ-SCORE-WOW-093.md Task B), same animation identity as
+ * src/sidebar.js's ScoreRing (rAF, cubic ease-out, no framework) but a
+ * fresh small script rather than that shared React component: the PHP
+ * above already renders the ring in its correct FINAL state (real score,
+ * zero-JS-safe), so this only needs to rewind it to zero and animate back
+ * up — exactly the same "server truth first, JS sweetens it" shape as the
+ * checklist confetti just below.
+ */
+( function () {
+	const ring = document.querySelector( '[data-abds-seo-hero-ring]' );
+	if ( ! ring ) {
+		return;
+	}
+
+	const fill = ring.querySelector( '[data-abds-seo-hero-ring-fill]' );
+	const valueEl = ring.querySelector( '[data-abds-seo-hero-ring-value]' );
+	if ( ! fill || ! valueEl ) {
+		return;
+	}
+
+	const targetScore = parseInt( ring.dataset.abdsSeoHeroScore, 10 );
+	const circumference = parseFloat( ring.dataset.abdsSeoHeroCircumference );
+	if ( isNaN( targetScore ) || isNaN( circumference ) ) {
+		return;
+	}
+
+	if ( window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) {
+		return;
+	}
+
+	fill.style.strokeDashoffset = String( circumference );
+	valueEl.textContent = '0';
+
+	const duration = 1200;
+	let start = null;
+
+	const tick = function ( now ) {
+		if ( null === start ) {
+			start = now;
+		}
+		const t = Math.min( 1, ( now - start ) / duration );
+		const eased = 1 - Math.pow( 1 - t, 3 );
+		const current = Math.round( targetScore * eased );
+
+		valueEl.textContent = String( current );
+		fill.style.strokeDashoffset = String(
+			circumference * ( 1 - current / 100 )
+		);
+
+		if ( t < 1 ) {
+			window.requestAnimationFrame( tick );
+		}
+	};
+	window.requestAnimationFrame( tick );
+} )();
+
+/**
  * One-time confetti burst when the Dashboard's onboarding checklist reaches
  * completion — the "finishing onboarding" achievement moment from the
  * owner-approved wow-layer mockup (Task B/C, ABDS-SEO-TZ-SCORE-WOW-093.md).

@@ -37,6 +37,7 @@ class ABDS_SEO_Core {
 		$this->define_history_hooks();
 		$this->define_api_hooks();
 		$this->define_frontend_hooks();
+		$this->define_sitemap_hooks();
 		$this->define_admin_hooks();
 	}
 
@@ -77,6 +78,7 @@ class ABDS_SEO_Core {
 		// feature and moves to the add-on.
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/local/class-abds-seo-localbusiness-validator.php';
 
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-template-resolver.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-meta-builder.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-compat-detector.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-frontend-output.php';
@@ -85,6 +87,24 @@ class ABDS_SEO_Core {
 		// (see class docblock). Loaded so it's available, but nothing in
 		// R1 hooks into or calls it yet — real consumers land in R2-R4.
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/policy/class-abds-seo-policy-engine.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/policy/class-abds-seo-noindex-count.php';
+
+		// R2 shared foundations: public post-type/taxonomy enumeration and the
+		// versioned abds_seo_settings backfill (see that class's own docblock).
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-taxonomy-helper.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-settings-installer.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-author-count.php';
+
+		// F2.5's conscious-activation gate for the noindex/nofollow "wake up"
+		// (see that class's own docblock) — the notice class registers an
+		// admin_post handler too, so it's required unconditionally, same as
+		// ABDS_SEO_License_Notices below.
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-noindex-activation.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-noindex-activation-notice.php';
+
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-generator.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-controller.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-robots-txt-checker.php';
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-status-names.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-response.php';
@@ -110,6 +130,8 @@ class ABDS_SEO_Core {
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-rest-base.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-rest-controller.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-search-appearance-rest-controller.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-indexing-rest-controller.php';
 
 		if ( is_admin() ) {
 			require_once ABDS_SEO_PLUGIN_DIR . 'admin/class-abds-seo-admin.php';
@@ -132,6 +154,8 @@ class ABDS_SEO_Core {
 		$this->loader->add_filter( 'load_script_translation_file', $i18n, 'filter_script_translation_file', 10, 3 );
 		$this->loader->add_action( 'plugins_loaded', 'ABDS_SEO_DB_Installer', 'maybe_upgrade' );
 		$this->loader->add_action( 'plugins_loaded', 'ABDS_SEO_Activator', 'maybe_upgrade_caps' );
+		$this->loader->add_action( 'plugins_loaded', 'ABDS_SEO_Settings_Installer', 'maybe_upgrade' );
+		$this->loader->add_action( 'plugins_loaded', 'ABDS_SEO_Noindex_Activation', 'maybe_flag_pending_activation' );
 		$this->loader->add_action( 'init', $this, 'register_meta_fields' );
 	}
 
@@ -201,6 +225,9 @@ class ABDS_SEO_Core {
 		$license_notices = new ABDS_SEO_License_Notices();
 		$license_notices->register_hooks( $this->loader );
 
+		$noindex_activation_notice = new ABDS_SEO_Noindex_Activation_Notice();
+		$noindex_activation_notice->register_hooks( $this->loader );
+
 		// Self-hosted plugin updates live in the ABDS SEO Pro add-on (delivered
 		// off WordPress.org). The free plugin updates through WordPress.org like
 		// any hosted plugin, so it ships no updater — WP.org forbids them.
@@ -226,6 +253,12 @@ class ABDS_SEO_Core {
 		$rest_controller = new ABDS_SEO_Rest_Controller();
 		$rest_controller->register_hooks( $this->loader );
 
+		$search_appearance_rest = new ABDS_SEO_Search_Appearance_Rest_Controller();
+		$search_appearance_rest->register_hooks( $this->loader );
+
+		$indexing_rest = new ABDS_SEO_Indexing_Rest_Controller();
+		$indexing_rest->register_hooks( $this->loader );
+
 		$onboarding = new ABDS_SEO_Onboarding();
 		$onboarding->register_hooks( $this->loader );
 	}
@@ -243,6 +276,19 @@ class ABDS_SEO_Core {
 
 		$frontend = new ABDS_SEO_Frontend_Output();
 		$frontend->register_hooks( $this->loader );
+	}
+
+	/**
+	 * Queues the R2 (F2.6) sitemap controller's hooks — unconditionally,
+	 * unlike define_frontend_hooks(): add_rewrite_rule() must register the
+	 * rule on every 'init' (admin requests included), since a
+	 * flush_rewrite_rules() call can itself originate from wp-admin (e.g.
+	 * a Settings save) and needs the full rule set present at that moment,
+	 * not just on the next front-end hit.
+	 */
+	protected function define_sitemap_hooks(): void {
+		$sitemap = new ABDS_SEO_Sitemap_Controller();
+		$sitemap->register_hooks( $this->loader );
 	}
 
 	/**

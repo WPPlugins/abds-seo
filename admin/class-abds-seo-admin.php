@@ -50,6 +50,24 @@ class ABDS_SEO_Admin {
 	protected $plans_page_hook = '';
 
 	/**
+	 * Hook suffix of the Search Appearance page specifically (R2, F2.1) —
+	 * its own dedicated JS bundle (build/search-appearance.js) loads only
+	 * here, not on every own_page_hooks page like build/admin.js does.
+	 *
+	 * @var string
+	 */
+	protected $search_appearance_page_hook = '';
+
+	/**
+	 * Hook suffix of the Indexing page (R2, F2.6), same reason as
+	 * $search_appearance_page_hook — its own dedicated JS bundle
+	 * (build/indexing.js) loads only here.
+	 *
+	 * @var string
+	 */
+	protected $indexing_page_hook = '';
+
+	/**
 	 * Registers this class's action hooks with the plugin's hook loader.
 	 *
 	 * @param ABDS_SEO_Loader $loader Hook loader.
@@ -398,13 +416,13 @@ class ABDS_SEO_Admin {
 	}
 
 	/**
-	 * Registers the top-level "ABDS SEO" menu and its R1 submenu structure
-	 * (F1.2): Dashboard / SEO Audit (renamed from Reports, per the master
+	 * Registers the top-level "ABDS SEO" menu and its submenu structure.
+	 * R1 (F1.2): Dashboard / SEO Audit (renamed from Reports, per the master
 	 * plan's "Reports merges into SEO Audit") / Monthly report / Tools
 	 * (renamed from Migration) / Plans (new — the upgrade/pricing panels,
 	 * relocated out of Settings by render_plans_page()) / Settings.
-	 * Search Appearance/Indexing/Schema/Redirects/Analytics get no entry
-	 * here at all in R1 — §104: a nav item only exists once its screen is
+	 * R2 (F2.1) adds Search Appearance. Indexing/Schema/Redirects/Analytics
+	 * still get no entry — §104: a nav item only exists once its screen is
 	 * real, never as a placeholder. "Content SEO" was considered for R1 and
 	 * explicitly dropped by the coordinator (no real hub screen yet).
 	 *
@@ -453,6 +471,26 @@ class ABDS_SEO_Admin {
 			array( $this, 'render_monthly_report_page' )
 		);
 
+		$this->search_appearance_page_hook = add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Search Appearance', 'abds-seo' ),
+			__( 'Search Appearance', 'abds-seo' ),
+			ABDS_SEO_Activator::SETTINGS_CAPABILITY,
+			self::MENU_SLUG . '-search-appearance',
+			array( $this, 'render_search_appearance_page' )
+		);
+		$this->own_page_hooks[]            = $this->search_appearance_page_hook;
+
+		$this->indexing_page_hook = add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Indexing', 'abds-seo' ),
+			__( 'Indexing', 'abds-seo' ),
+			ABDS_SEO_Activator::SETTINGS_CAPABILITY,
+			self::MENU_SLUG . '-indexing',
+			array( $this, 'render_indexing_page' )
+		);
+		$this->own_page_hooks[]   = $this->indexing_page_hook;
+
 		$this->own_page_hooks[] = add_submenu_page(
 			self::MENU_SLUG,
 			__( 'Tools', 'abds-seo' ),
@@ -481,6 +519,35 @@ class ABDS_SEO_Admin {
 			array( $this, 'render_settings_page' )
 		);
 		$this->own_page_hooks[]   = $this->settings_page_hook;
+
+		// F2.5: the noindex-activation review list, reached only from the
+		// activation notice's own link — a null parent slug registers a real
+		// admin page with no nav entry (WordPress's documented technique).
+		// Not a §104 violation: §104 is about nav items never pointing at a
+		// half-built screen, and this page deliberately isn't a nav item.
+		$noindex_review_hook    = add_submenu_page(
+			null,
+			__( 'Pages Affected by Noindex/Nofollow Activation', 'abds-seo' ),
+			__( 'Pages Affected by Noindex/Nofollow Activation', 'abds-seo' ),
+			ABDS_SEO_Activator::CAPABILITY,
+			self::MENU_SLUG . '-noindex-activation-review',
+			array( $this, 'render_noindex_activation_review_page' )
+		);
+		$this->own_page_hooks[] = $noindex_review_hook;
+
+		// A null-parent page gets no $submenu entry, so WordPress core's own
+		// get_admin_page_title() can never resolve one for it — admin-header.php
+		// runs (and strip_tags()'s the still-null $title) BEFORE this page's
+		// own render callback ever executes, so setting $GLOBALS['title']
+		// from inside render_noindex_activation_review_page() would be too
+		// late (caught live: the deprecation notice persisted after trying
+		// exactly that). load-{hook} fires early enough, before admin-header.php.
+		add_action(
+			"load-{$noindex_review_hook}",
+			static function () {
+				$GLOBALS['title'] = __( 'Pages Affected by Noindex/Nofollow Activation', 'abds-seo' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the documented WP technique for a null-parent add_submenu_page() page to supply its own admin <title>; core has no other way to derive one for a page with no $submenu entry.
+			}
+		);
 	}
 
 	/**
@@ -639,6 +706,73 @@ class ABDS_SEO_Admin {
 				)
 			);
 		}
+
+		// Search Appearance (R2, F2.1) — its own dedicated bundle, loaded
+		// only on its own page, not folded into build/admin.js (which is
+		// already a large shared bundle covering unrelated concerns —
+		// license, onboarding, premium teasers — loaded on every plugin
+		// admin page).
+		if ( $hook_suffix === $this->search_appearance_page_hook ) {
+			$sa_asset_file = ABDS_SEO_PLUGIN_DIR . 'build/search-appearance.asset.php';
+			if ( file_exists( $sa_asset_file ) ) {
+				$sa_asset = require $sa_asset_file;
+
+				wp_enqueue_script(
+					'abds-seo-search-appearance',
+					ABDS_SEO_PLUGIN_URL . 'build/search-appearance.js',
+					$sa_asset['dependencies'],
+					$sa_asset['version'],
+					true
+				);
+
+				wp_set_script_translations( 'abds-seo-search-appearance', 'abds-seo', ABDS_SEO_PLUGIN_DIR . 'languages' );
+
+				wp_localize_script(
+					'abds-seo-search-appearance',
+					'abdsSeoSearchAppearance',
+					array(
+						'restUrl' => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 ) ),
+						'nonce'   => wp_create_nonce( 'wp_rest' ),
+						// Tabs the server considers "real" this release — the
+						// tab bar only ever shows entries in this list (§104:
+						// no dead tab can appear mid-development). Grows by
+						// one per R2 build step.
+						'tabs'    => array( 'global', 'content_types', 'taxonomies', 'archives', 'system' ),
+					)
+				);
+			}
+		}
+
+		// Indexing (R2, F2.6) — same dedicated-bundle reasoning as Search
+		// Appearance above.
+		if ( $hook_suffix === $this->indexing_page_hook ) {
+			$idx_asset_file = ABDS_SEO_PLUGIN_DIR . 'build/indexing.asset.php';
+			if ( file_exists( $idx_asset_file ) ) {
+				$idx_asset = require $idx_asset_file;
+
+				wp_enqueue_script(
+					'abds-seo-indexing',
+					ABDS_SEO_PLUGIN_URL . 'build/indexing.js',
+					$idx_asset['dependencies'],
+					$idx_asset['version'],
+					true
+				);
+
+				wp_set_script_translations( 'abds-seo-indexing', 'abds-seo', ABDS_SEO_PLUGIN_DIR . 'languages' );
+
+				wp_localize_script(
+					'abds-seo-indexing',
+					'abdsSeoIndexing',
+					array(
+						'restUrl' => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 ) ),
+						'nonce'   => wp_create_nonce( 'wp_rest' ),
+						// Same §104-enforcing growing list as
+						// abdsSeoSearchAppearance.tabs.
+						'tabs'    => array( 'sitemap', 'robots_txt' ),
+					)
+				);
+			}
+		}
 	}
 
 	/**
@@ -727,6 +861,45 @@ class ABDS_SEO_Admin {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
 		}
 		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/settings-page.php';
+	}
+
+	/**
+	 * Renders the Search Appearance page (R2, F2.1). Gated on
+	 * SETTINGS_CAPABILITY, matching add_menu_pages()'s registration —
+	 * per D1 (R2 coordinator sign-off), the page itself is menu-gated on
+	 * this granular capability even though the REST routes it talks to
+	 * still use the legacy CAPABILITY for now.
+	 */
+	public function render_search_appearance_page(): void {
+		if ( ! current_user_can( ABDS_SEO_Activator::SETTINGS_CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
+		}
+		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/search-appearance-page.php';
+	}
+
+	/**
+	 * Renders the Indexing page (R2, F2.6). Gated on SETTINGS_CAPABILITY,
+	 * matching add_menu_pages()'s registration and Search Appearance's own
+	 * gate.
+	 */
+	public function render_indexing_page(): void {
+		if ( ! current_user_can( ABDS_SEO_Activator::SETTINGS_CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
+		}
+		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/indexing-page.php';
+	}
+
+	/**
+	 * Renders the F2.5 noindex-activation review list. Gated on the general
+	 * CAPABILITY, matching the notice that links here and
+	 * ABDS_SEO_Noindex_Activation_Notice::handle_acknowledge()'s own gate.
+	 */
+	public function render_noindex_activation_review_page(): void {
+		if ( ! current_user_can( ABDS_SEO_Activator::CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
+		}
+
+		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/noindex-activation-review-page.php';
 	}
 
 	/**

@@ -29,19 +29,36 @@ class ABDS_SEO_Meta_Builder {
 
 	/**
 	 * Resolves the document title: the explicit SEO title when set,
-	 * otherwise WordPress's own default shape ("Post Title <sep> Site
-	 * Name"), which is what Yoast emits by default too.
+	 * otherwise (R2, F2.2) a configured Global title template when one is
+	 * set, otherwise WordPress's own default shape ("Post Title <sep> Site
+	 * Name"), which is what Yoast emits by default too. $title_template
+	 * empty (the R1 behavior, and every existing caller) leaves this
+	 * method's output byte-for-byte unchanged.
 	 *
-	 * @param string $seo_title   Explicit _abds_seo_title (may be '').
-	 * @param string $post_title  The post/page title.
-	 * @param string $site_name   Blog name.
-	 * @param string $separator   Title separator (e.g. "-").
+	 * @param string $seo_title      Explicit _abds_seo_title (may be '').
+	 * @param string $post_title     The post/page title.
+	 * @param string $site_name      Blog name.
+	 * @param string $separator      Title separator (e.g. "-").
+	 * @param string $title_template Optional {{title}}/{{sep}}/{{site_name}} template (may be '').
 	 * @return string Resolved title, never empty when a post title exists.
 	 */
-	public static function resolve_title( string $seo_title, string $post_title, string $site_name, string $separator = '-' ): string {
+	public static function resolve_title( string $seo_title, string $post_title, string $site_name, string $separator = '-', string $title_template = '' ): string {
 		$seo_title = trim( $seo_title );
 		if ( '' !== $seo_title ) {
 			return $seo_title;
+		}
+
+		if ( '' !== trim( $title_template ) ) {
+			return trim(
+				ABDS_SEO_Template_Resolver::resolve(
+					$title_template,
+					array(
+						'title'     => trim( $post_title ),
+						'sep'       => trim( $separator ),
+						'site_name' => trim( $site_name ),
+					)
+				)
+			);
 		}
 
 		$parts = array_filter(
@@ -54,18 +71,38 @@ class ABDS_SEO_Meta_Builder {
 
 	/**
 	 * Resolves the meta description: the explicit one when set, otherwise
-	 * a trimmed excerpt (or, failing that, the plain content) capped at
-	 * DESCRIPTION_FALLBACK_MAX characters on a word boundary.
+	 * (R2, F2.2) a configured Global description template when one is set,
+	 * otherwise a trimmed excerpt (or, failing that, the plain content)
+	 * capped at DESCRIPTION_FALLBACK_MAX characters on a word boundary.
+	 * $description_template empty leaves this method's output unchanged
+	 * from R1.
 	 *
-	 * @param string $seo_description Explicit _abds_seo_description (may be '').
-	 * @param string $excerpt         Post excerpt (may be '').
-	 * @param string $plain_content   Tag-stripped post content (may be '').
+	 * @param string $seo_description       Explicit _abds_seo_description (may be '').
+	 * @param string $excerpt               Post excerpt (may be '').
+	 * @param string $plain_content         Tag-stripped post content (may be '').
+	 * @param string $description_template  Optional {{title}}/{{sep}}/{{site_name}} template (may be '').
+	 * @param string $post_title            The post/page title, only used when $description_template is set.
+	 * @param string $site_name             Blog name, only used when $description_template is set.
+	 * @param string $separator             Title separator, only used when $description_template is set.
 	 * @return string Resolved description (may be '' when nothing to derive from).
 	 */
-	public static function resolve_description( string $seo_description, string $excerpt, string $plain_content ): string {
+	public static function resolve_description( string $seo_description, string $excerpt, string $plain_content, string $description_template = '', string $post_title = '', string $site_name = '', string $separator = '-' ): string {
 		$seo_description = trim( $seo_description );
 		if ( '' !== $seo_description ) {
 			return $seo_description;
+		}
+
+		if ( '' !== trim( $description_template ) ) {
+			return trim(
+				ABDS_SEO_Template_Resolver::resolve(
+					$description_template,
+					array(
+						'title'     => trim( $post_title ),
+						'sep'       => trim( $separator ),
+						'site_name' => trim( $site_name ),
+					)
+				)
+			);
 		}
 
 		$source = '' !== trim( $excerpt ) ? $excerpt : $plain_content;

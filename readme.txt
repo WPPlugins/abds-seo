@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.10.0
+Stable tag: 0.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,7 +81,7 @@ The optional paid integrations — AI assistants (OpenAI-compatible, Anthropic, 
 
 == Source code ==
 
-The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scripts](https://www.npmjs.com/package/@wordpress/scripts) (webpack). The uncompiled, human-readable sources are included in this package under `/src` (`admin.js`, `index.js`, `sidebar.js`, `snippet-width.js`, `style.css`). To rebuild them, run `npm install` and then `npm run build` in the plugin folder.
+The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scripts](https://www.npmjs.com/package/@wordpress/scripts) (webpack). The uncompiled, human-readable sources are included in this package under `/src` (`admin.js`, `index.js`, `search-appearance.js`, `indexing.js`, `sidebar.js`, `snippet-width.js`, `style.css`). To rebuild them, run `npm install` and then `npm run build` in the plugin folder.
 
 == Screenshots ==
 
@@ -93,6 +93,13 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.11.0 =
+* New "Search Appearance" screen: site-wide title/description templates and a default robots policy (Global tab), plus per-post-type, per-taxonomy, and per-archive (author/date/search) index and sitemap-inclusion controls, and a redirect for attachment pages to their parent post (System tab).
+* New "Indexing" screen: a built-in XML sitemap at `/sitemap.xml` that honors every Search Appearance setting (a page or archive you mark Noindex is excluded), with a status view and a manual regenerate button; and a read-only Robots.txt tab showing your site's live file plus three checks (sitemap declared, `/wp-admin/` disallowed, no site-wide blanket block). When another SEO plugin is active, this plugin's own sitemap and robots.txt checks step aside automatically, the same way its other frontend output already does.
+* **Important if you migrated from Yoast SEO, Rank Math, or All in One SEO:** the migration wizard has always carried over any noindex/nofollow settings from individual posts, but until this release those settings were stored and never actually applied on your live site. Starting with 0.11.0, they do — a post you (or the plugin you migrated from) marked noindex or nofollow will now genuinely be noindex/nofollow on the live page. If you never migrated from another SEO plugin, or none of your content was marked that way, nothing changes for you. If some was, the plugin shows a one-time admin notice with the exact number of pages affected, a link to review them by name before you do anything else, and a button to acknowledge once you've checked.
+* The page `<title>` tag and canonical URL now use the same Search Appearance template settings as the meta description/Open Graph tags already did (previously the title tag itself didn't pick up a configured title template).
+* Refreshed the Ukrainian translation to cover both new screens and the migration notice.
 
 = 0.10.0 =
 * New navigation: "Reports" is now "SEO Audit" (the Content-gap and rank/backlink sections you already had are unchanged, just under a clearer name), "Migration" is now "Tools", and a new "Plans" screen hosts the tier comparison, feature catalog, and "Upgrade" links that used to sit at the top of Settings.
@@ -136,6 +143,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
+
+= 0.11.0 =
+New Search Appearance and Indexing screens. If you ever migrated from Yoast/Rank Math/AIOSEO: migrated noindex/nofollow settings now actually take effect on your site — check the admin notice, it names exactly which pages.
 
 = 0.10.0 =
 Reports is now "SEO Audit", Migration is now "Tools", and pricing moved to a new "Plans" screen. Editors and Authors can now open Dashboard/SEO Audit/Monthly report.

@@ -21,10 +21,22 @@
  * for the first time — a deliberate activation, not a surprise, and it
  * must be called out explicitly in that release's own report.
  *
+ * R2 (F2.3): the cascade gains a real Type layer. "Type" here is a
+ * generalized `type_key`: a real post-type slug, a taxonomy slug prefixed
+ * `tax:` (avoids colliding with a post type of the same name), or one of
+ * the reserved double-underscore pseudo-keys for archive/system contexts
+ * that have no registered slug of their own (`__author_archive`,
+ * `__date_archive`, `__search`, `__404`) — see resolve_current_request().
+ * Archive/System contexts fold into this same Type layer rather than a
+ * separate 4th cascade bucket: they answer the exact same question ("what
+ * is the policy for this kind of thing"), just with a naturally empty
+ * Object layer (no per-object meta applies to a date archive).
+ *
  * Split into a pure cascade (resolve_from_raw(), WP-free, unit-tested like
- * ABDS_SEO_Meta_Builder) and a thin WP-aware gatherer (resolve(), accepts
- * a WP_Post, a post ID, or a URL) that feeds it — same split this codebase
- * already uses between ABDS_SEO_Meta_Builder and ABDS_SEO_Frontend_Output.
+ * ABDS_SEO_Meta_Builder) and thin WP-aware gatherers (resolve(), accepts a
+ * WP_Post, a post ID, a WP_Term, or a URL; resolve_current_request() reads
+ * the current main query) that feed it — same split this codebase already
+ * uses between ABDS_SEO_Meta_Builder and ABDS_SEO_Frontend_Output.
  *
  * @package ABDS_SEO
  */
@@ -34,32 +46,115 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Resolves the current effective SEO policy for a URL or object.
+ * Resolves the current effective SEO policy for a URL, object, or request.
  */
 class ABDS_SEO_Policy_Engine {
 
+	const PSEUDO_AUTHOR_ARCHIVE = '__author_archive';
+	const PSEUDO_DATE_ARCHIVE   = '__date_archive';
+	const PSEUDO_SEARCH         = '__search';
+	const PSEUDO_404            = '__404';
+
 	/**
-	 * WP-aware entrypoint: accepts a WP_Post, a post ID, or a URL, gathers
-	 * today's actual Global/Type/Object values via read-only WP calls, and
-	 * returns the resolved policy. Not hooked to anything and not called by
-	 * any other class in R1 — a URL that doesn't resolve to a post (e.g. an
-	 * archive/search page, or one wp_delete_post() has already removed)
-	 * still gets a real answer, just Global-only (no post-level meta or
-	 * per-post canonical override applies to something that isn't a post).
+	 * WP-aware entrypoint: accepts a WP_Post, a post ID, a WP_Term, or a
+	 * URL, gathers today's actual Global/Type/Object values via read-only
+	 * WP calls, and returns the resolved policy. A URL that doesn't resolve
+	 * to a post (e.g. one wp_delete_post() has already removed) still gets
+	 * a real answer, just Global-only (no post-level meta or per-post
+	 * canonical override applies to something that isn't a post).
 	 *
-	 * @param WP_Post|int|string $url_or_object A post object/ID, or a URL string.
+	 * @param WP_Post|WP_Term|int|string $url_or_object A post object/ID, a term object, or a URL string.
 	 * @return array{index: bool, follow: bool, canonical: string, in_sitemap: bool, schema_type: string}
 	 */
 	public static function resolve( $url_or_object ): array {
-		$post = self::resolve_post( $url_or_object );
+		if ( $url_or_object instanceof WP_Term ) {
+			return self::resolve_term( $url_or_object );
+		}
+
+		$post          = self::resolve_post( $url_or_object );
+		$type_settings = self::type_settings_for_key( $post instanceof WP_Post ? $post->post_type : '' );
 
 		$raw = array(
-			'blog_public'   => '0' !== (string) get_option( 'blog_public' ),
-			'post_type'     => $post instanceof WP_Post ? $post->post_type : '',
-			'noindex_meta'  => $post instanceof WP_Post && '1' === (string) get_post_meta( $post->ID, '_abds_seo_noindex', true ),
-			'nofollow_meta' => $post instanceof WP_Post && '1' === (string) get_post_meta( $post->ID, '_abds_seo_nofollow', true ),
-			'seo_canonical' => $post instanceof WP_Post ? (string) get_post_meta( $post->ID, '_abds_seo_canonical', true ) : '',
-			'wp_canonical'  => $post instanceof WP_Post ? (string) wp_get_canonical_url( $post ) : '',
+			'blog_public'           => self::blog_public(),
+			'type_settings'         => $type_settings,
+			'global_default_robots' => self::global_default_robots(),
+			'noindex_meta'          => $post instanceof WP_Post && '1' === (string) get_post_meta( $post->ID, '_abds_seo_noindex', true ),
+			'nofollow_meta'         => $post instanceof WP_Post && '1' === (string) get_post_meta( $post->ID, '_abds_seo_nofollow', true ),
+			'seo_canonical'         => $post instanceof WP_Post ? (string) get_post_meta( $post->ID, '_abds_seo_canonical', true ) : '',
+			'wp_canonical'          => $post instanceof WP_Post ? (string) wp_get_canonical_url( $post ) : '',
+		);
+
+		return self::resolve_from_raw( $raw );
+	}
+
+	/**
+	 * WP-aware entrypoint for a taxonomy term: same Type layer as
+	 * resolve(), keyed `tax:{taxonomy}`. Terms carry no per-object SEO meta
+	 * today, so the Object layer is naturally empty — the cascade still
+	 * resolves correctly (Global/Type only), same as resolve_post()
+	 * returning null does for a non-post URL.
+	 *
+	 * @param WP_Term $term Term object.
+	 * @return array{index: bool, follow: bool, canonical: string, in_sitemap: bool, schema_type: string}
+	 */
+	protected static function resolve_term( WP_Term $term ): array {
+		$raw = array(
+			'blog_public'           => self::blog_public(),
+			'type_settings'         => self::type_settings_for_key( 'tax:' . $term->taxonomy ),
+			'global_default_robots' => self::global_default_robots(),
+			'wp_canonical'          => (string) get_term_link( $term ),
+		);
+
+		return self::resolve_from_raw( $raw );
+	}
+
+	/**
+	 * WP-aware entrypoint for the current main query: singular posts and
+	 * taxonomy terms delegate to resolve()/resolve_term() (identical
+	 * result to calling them directly with the queried object); author/
+	 * date/search/404 archives resolve via their reserved pseudo-keys,
+	 * since they have no post/term object of their own to key off of.
+	 * Consumers: F2.5's frontend meta-robots output, F2.7's robots.txt
+	 * checks.
+	 *
+	 * @return array{index: bool, follow: bool, canonical: string, in_sitemap: bool, schema_type: string}
+	 */
+	public static function resolve_current_request(): array {
+		if ( is_singular() ) {
+			return self::resolve( get_queried_object_id() );
+		}
+
+		$queried_term = get_queried_object();
+		if ( ( is_category() || is_tag() || is_tax() ) && $queried_term instanceof WP_Term ) {
+			return self::resolve_term( $queried_term );
+		}
+
+		if ( is_author() ) {
+			$pseudo_key = self::PSEUDO_AUTHOR_ARCHIVE;
+		} elseif ( is_date() ) {
+			$pseudo_key = self::PSEUDO_DATE_ARCHIVE;
+		} elseif ( is_search() ) {
+			$pseudo_key = self::PSEUDO_SEARCH;
+		} elseif ( is_404() ) {
+			$pseudo_key = self::PSEUDO_404;
+		} else {
+			// The blog homepage (posts index), post-type archives, and any
+			// other request type this method doesn't explicitly recognize
+			// all fall through to a plain Global-only resolve (empty Type
+			// layer — type_settings_for_key('') never matches a real
+			// post-type/taxonomy/pseudo-key, so the cascade just applies
+			// Global). Deliberately NOT the 404 pseudo-key: defaulting an
+			// unrecognized-but-real page to noindex is far more dangerous
+			// (silently deindexing live content, as the blog homepage
+			// itself did before this fix) than defaulting it to the same
+			// indexable-by-default behavior most pages already get.
+			$pseudo_key = '';
+		}
+
+		$raw = array(
+			'blog_public'           => self::blog_public(),
+			'type_settings'         => self::type_settings_for_key( $pseudo_key ),
+			'global_default_robots' => self::global_default_robots(),
 		);
 
 		return self::resolve_from_raw( $raw );
@@ -72,56 +167,154 @@ class ABDS_SEO_Policy_Engine {
 	 *
 	 * Every key of $raw is optional and defaults to the least-restrictive/
 	 * empty value so a partial array still resolves: blog_public (bool),
-	 * post_type (string), noindex_meta (bool), nofollow_meta (bool),
+	 * type_settings (array{index?: ?bool, follow?: ?bool, in_sitemap?: ?bool, schema_type?: string}),
+	 * global_default_robots (string, one of the 4 "index,follow"-style
+	 * combinations), noindex_meta (bool), nofollow_meta (bool),
 	 * seo_canonical (string), wp_canonical (string).
+	 *
+	 * Layer precedence for index/follow: Global's blog_public is the one
+	 * site-wide override nothing below it can undo. Type's index/follow
+	 * (null/absent = inherit) overrides Global's own default_robots
+	 * choice. Object's noindex/nofollow meta can only ever force OFF —
+	 * there is no "force index" object-level signal, matching the R1
+	 * migrated data this reads (a competitor plugin's export never
+	 * expresses "force index", only "this was marked noindex/nofollow").
 	 *
 	 * @param array $raw Raw gathered values, see above for the shape.
 	 * @return array{index: bool, follow: bool, canonical: string, in_sitemap: bool, schema_type: string}
 	 */
 	public static function resolve_from_raw( array $raw ): array {
-		$blog_public   = (bool) ( $raw['blog_public'] ?? true );
-		$post_type     = (string) ( $raw['post_type'] ?? '' );
-		$noindex_meta  = (bool) ( $raw['noindex_meta'] ?? false );
-		$nofollow_meta = (bool) ( $raw['nofollow_meta'] ?? false );
-		$seo_canonical = trim( (string) ( $raw['seo_canonical'] ?? '' ) );
-		$wp_canonical  = (string) ( $raw['wp_canonical'] ?? '' );
+		$blog_public    = (bool) ( $raw['blog_public'] ?? true );
+		$type_settings  = (array) ( $raw['type_settings'] ?? array() );
+		$default_robots = (string) ( $raw['global_default_robots'] ?? '' );
+		$noindex_meta   = (bool) ( $raw['noindex_meta'] ?? false );
+		$nofollow_meta  = (bool) ( $raw['nofollow_meta'] ?? false );
+		$seo_canonical  = trim( (string) ( $raw['seo_canonical'] ?? '' ) );
+		$wp_canonical   = (string) ( $raw['wp_canonical'] ?? '' );
 
-		// Global layer: WP core's own "discourage search engines" setting is
-		// the one site-wide override nothing else can undo. Object layer:
-		// the migrated-but-previously-inert noindex meta, see class docblock.
-		$index  = $blog_public && ! $noindex_meta;
-		$follow = ! $nofollow_meta;
+		$global_index_default  = ! str_contains( $default_robots, 'noindex' );
+		$global_follow_default = ! str_contains( $default_robots, 'nofollow' );
+
+		$type_index      = array_key_exists( 'index', $type_settings ) ? $type_settings['index'] : null;
+		$type_follow     = array_key_exists( 'follow', $type_settings ) ? $type_settings['follow'] : null;
+		$type_in_sitemap = array_key_exists( 'in_sitemap', $type_settings ) ? $type_settings['in_sitemap'] : null;
+
+		$index  = $blog_public && ( $type_index ?? $global_index_default ) && ! $noindex_meta;
+		$follow = ( $type_follow ?? $global_follow_default ) && ! $nofollow_meta;
 
 		$canonical = '' !== $seo_canonical ? $seo_canonical : $wp_canonical;
 
-		// WP core's own default sitemap behavior: an object is included
-		// unless it's noindex. No plugin sitemap exists to differ from this.
-		$in_sitemap = $index;
+		// A Type can additionally exclude itself from the sitemap even
+		// while staying indexable (e.g. "indexed but not worth listing");
+		// it can never rejoin the sitemap once Global/Object noindex it.
+		$in_sitemap = $index && ( $type_in_sitemap ?? true );
 
 		return array(
 			'index'       => $index,
 			'follow'      => $follow,
 			'canonical'   => $canonical,
 			'in_sitemap'  => $in_sitemap,
-			'schema_type' => self::resolve_schema_type( $post_type ),
+			'schema_type' => self::resolve_schema_type( $type_settings ),
 		);
 	}
 
 	/**
-	 * Type layer for schema_type: faithfully reports today's actual JSON-LD
-	 * output, which ABDS_SEO_Meta_Builder::build_article_schema() hardcodes
-	 * to 'Article' for every post type with no branching — this does NOT
-	 * invent new per-type schema logic (that's R4's Schema graph work).
-	 * $post_type is accepted (not just ignored) so the signature already
-	 * matches what a real per-type answer will need once R4 lands.
+	 * Type layer for schema_type. Per the R2 plan's D2 (coordinator
+	 * decision): a stored per-type override IS real, reported policy now,
+	 * not deferred UI-only to R4 — but the JSON-LD *output* itself
+	 * (ABDS_SEO_Meta_Builder::build_article_schema()) still hardcodes
+	 * 'Article' for every post type regardless of this value until a
+	 * later release wires it through; only the reported policy is real
+	 * today.
 	 *
-	 * @param string $post_type Post type slug (currently unused).
+	 * @param array $type_settings This type_key's settings sub-array.
 	 * @return string
 	 */
-	protected static function resolve_schema_type( string $post_type ): string {
-		unset( $post_type );
+	protected static function resolve_schema_type( array $type_settings ): string {
+		$schema_type = trim( (string) ( $type_settings['schema_type'] ?? '' ) );
 
-		return 'Article';
+		return '' !== $schema_type ? $schema_type : 'Article';
+	}
+
+	/**
+	 * Looks up the stored settings sub-array for one type_key, merging the
+	 * three storage buckets (type_settings for post types, taxonomy_settings
+	 * for `tax:`-prefixed taxonomies, archive_settings for the reserved
+	 * pseudo-keys) into the single Type-layer namespace resolve_from_raw()
+	 * expects. `__404` is never user-configurable (see class docblock) —
+	 * always reported as noindex regardless of what's stored.
+	 *
+	 * @param string $type_key Post-type slug, `tax:{taxonomy}`, or a reserved pseudo-key.
+	 * @return array
+	 */
+	protected static function type_settings_for_key( string $type_key ): array {
+		if ( self::PSEUDO_404 === $type_key ) {
+			return array( 'index' => false );
+		}
+
+		$settings = get_option( 'abds_seo_settings', array() );
+
+		if ( str_starts_with( $type_key, 'tax:' ) ) {
+			$taxonomy = substr( $type_key, 4 );
+
+			return (array) ( $settings['taxonomy_settings'][ $taxonomy ] ?? array() );
+		}
+
+		if ( self::PSEUDO_AUTHOR_ARCHIVE === $type_key ) {
+			return self::author_archive_settings( $settings );
+		}
+
+		if ( in_array( $type_key, array( self::PSEUDO_DATE_ARCHIVE, self::PSEUDO_SEARCH ), true ) ) {
+			$archive_key = str_replace( '__', '', $type_key );
+
+			return (array) ( $settings['archive_settings'][ $archive_key ] ?? array() );
+		}
+
+		return (array) ( $settings['type_settings'][ $type_key ] ?? array() );
+	}
+
+	/**
+	 * The author archive's `index` has a real dynamic default (F2.4): while
+	 * the site owner hasn't explicitly chosen Index/Noindex (stored `index`
+	 * absent or null), it follows the conventional "single-author site →
+	 * the /author/ archive duplicates the homepage feed, noindex it"
+	 * recommendation, computed from ABDS_SEO_Author_Count. An explicit
+	 * stored true/false always wins over the recommendation, same as any
+	 * other Type-level override.
+	 *
+	 * @param array $settings Full abds_seo_settings option value.
+	 * @return array
+	 */
+	protected static function author_archive_settings( array $settings ): array {
+		$stored = (array) ( $settings['archive_settings']['author_archive'] ?? array() );
+
+		if ( ! array_key_exists( 'index', $stored ) || null === $stored['index'] ) {
+			$stored['index'] = 1 !== ABDS_SEO_Author_Count::published_author_count();
+		}
+
+		return $stored;
+	}
+
+	/**
+	 * WP core's own "discourage search engines" setting — the one
+	 * site-wide override nothing else in the cascade can undo.
+	 *
+	 * @return bool
+	 */
+	protected static function blog_public(): bool {
+		return '0' !== (string) get_option( 'blog_public' );
+	}
+
+	/**
+	 * The Global tab's own default_robots choice (F2.2), the fallback the
+	 * Type layer inherits from when it has no explicit override.
+	 *
+	 * @return string
+	 */
+	protected static function global_default_robots(): string {
+		$settings = get_option( 'abds_seo_settings', array() );
+
+		return (string) ( $settings['global']['default_robots'] ?? 'index,follow' );
 	}
 
 	/**
