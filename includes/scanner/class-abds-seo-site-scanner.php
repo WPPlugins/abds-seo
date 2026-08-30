@@ -45,10 +45,19 @@ class ABDS_SEO_Site_Scanner {
 	 * derived 0-100 technical score. Also persists the result to
 	 * wp_abds_seo_page_scores.
 	 *
-	 * @param int $post_id Post ID to scan.
+	 * @param int         $post_id          Post ID to scan.
+	 * @param string|null $prefetched_html  Optional already-fetched rendered HTML for
+	 *                                      this post, reused by check_schema() instead
+	 *                                      of it fetching its own copy — lets a caller
+	 *                                      that needs the same page's HTML for other
+	 *                                      checks too (R3's Audit Engine) share one HTTP
+	 *                                      round trip instead of each check fetching its
+	 *                                      own. Null (the default) preserves today's
+	 *                                      behavior exactly: check_schema() fetches for
+	 *                                      itself, same as every existing caller expects.
 	 * @return array{post_id:int, technical_score:int, issues:array<int, array{code:string, severity:string, message:string}>}
 	 */
-	public function scan_post( int $post_id ): array {
+	public function scan_post( int $post_id, ?string $prefetched_html = null ): array {
 		$post = get_post( $post_id );
 
 		if ( ! $post || 'publish' !== $post->post_status ) {
@@ -65,7 +74,7 @@ class ABDS_SEO_Site_Scanner {
 			$this->check_images( $post ),
 			$this->check_indexation( $post_id ),
 			$this->check_content_length( $post ),
-			$this->check_schema( $post_id )
+			$this->check_schema( $post_id, $prefetched_html )
 		);
 
 		$score = $this->calculate_score( $issues );
@@ -220,10 +229,11 @@ class ABDS_SEO_Site_Scanner {
 	 * surface. Runs only inside the background scan batch, never on a
 	 * visitor request.
 	 *
-	 * @param int $post_id Post ID.
+	 * @param int         $post_id         Post ID.
+	 * @param string|null $prefetched_html Optional already-fetched HTML, see scan_post()'s docblock.
 	 * @return array<int, array{code:string, severity:string, message:string}>
 	 */
-	protected function check_schema( int $post_id ): array {
+	protected function check_schema( int $post_id, ?string $prefetched_html = null ): array {
 		/**
 		 * Filters whether the scanner fetches each page to validate its
 		 * structured data. On by default; a site that doesn't want the extra
@@ -238,7 +248,7 @@ class ABDS_SEO_Site_Scanner {
 			return array();
 		}
 
-		$html = $this->fetch_rendered_html( $post_id );
+		$html = $prefetched_html ?? $this->fetch_rendered_html( $post_id );
 
 		if ( '' === $html ) {
 			return array();

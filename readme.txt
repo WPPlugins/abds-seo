@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.11.0
+Stable tag: 0.12.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,14 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 
 == Changelog ==
 
+= 0.12.0 =
+* New "Site Audit" screen (right after Dashboard): one button runs every technical and content check against every published page and shows results live as they come in, instead of a silent wait — a status line ("Queued, starting…", then "N of M pages checked…") updates every couple of seconds and a severity summary plus a per-issue list with real severity badges (Critical/High/Medium/Low/Notice) fill in as pages finish.
+* The audit always finishes, even on pages that can't be fetched (firewall, basic auth, a slow or blocked connection): a failed fetch now gets its own "Could not fetch the page" notice-level entry and the run moves on, instead of appearing to hang indefinitely.
+* If progress genuinely stalls (typically a hosting environment where background tasks start slowly), the screen shows a plain-language note suggesting you check that WP-Cron / Action Scheduler is running — the audit itself is unaffected and keeps going.
+* The Dashboard's list of pages needing attention now draws from your latest Site Audit run once you've used it; sites that haven't run the new audit yet see the same list as before, unchanged.
+* Renamed "SEO Audit" back to "Reports" to make room for the new "Site Audit" name above it in the menu — same screen, same data, no bug.
+* Refreshed the Ukrainian translation to cover the new Site Audit screen.
+
 = 0.11.0 =
 * New "Search Appearance" screen: site-wide title/description templates and a default robots policy (Global tab), plus per-post-type, per-taxonomy, and per-archive (author/date/search) index and sitemap-inclusion controls, and a redirect for attachment pages to their parent post (System tab).
 * New "Indexing" screen: a built-in XML sitemap at `/sitemap.xml` that honors every Search Appearance setting (a page or archive you mark Noindex is excluded), with a status view and a manual regenerate button; and a read-only Robots.txt tab showing your site's live file plus three checks (sitemap declared, `/wp-admin/` disallowed, no site-wide blanket block). When another SEO plugin is active, this plugin's own sitemap and robots.txt checks step aside automatically, the same way its other frontend output already does.
@@ -143,6 +151,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
+
+= 0.12.0 =
+New "Site Audit" screen with live progress: run every check on every page at once and watch results fill in. Always finishes, even on pages that fail to load. "SEO Audit" is renamed "Reports" (same data).
 
 = 0.11.0 =
 New Search Appearance and Indexing screens. If you ever migrated from Yoast/Rank Math/AIOSEO: migrated noindex/nofollow settings now actually take effect on your site — check the admin notice, it names exactly which pages.

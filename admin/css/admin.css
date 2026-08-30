@@ -1152,3 +1152,183 @@
 	gap: var( --abds-space-2 );
 	margin-left: auto;
 }
+
+/* ---- R3 Site Audit screen (mockup Screen 3, "Аудит як видимий процес") ---- */
+
+.abds-seo-audit-progress {
+	margin-top: var( --abds-space-4 );
+}
+
+.abds-seo-audit-progress-track {
+	height: 6px;
+	background: var( --abds-color-bg );
+	border-radius: var( --abds-radius-pill );
+	overflow: hidden;
+}
+
+.abds-seo-audit-progress-fill {
+	height: 100%;
+	border-radius: var( --abds-radius-pill );
+	background: linear-gradient( 90deg, var( --abds-color-primary ), var( --abds-color-accent ) );
+	transition: width var( --abds-duration-base ) var( --abds-ease-out );
+}
+
+.abds-seo-audit-progress-label {
+	margin: var( --abds-space-2 ) 0 0;
+	font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+	font-variant-numeric: tabular-nums;
+	font-size: var( --abds-font-size-sm );
+	color: var( --abds-color-text-muted );
+}
+
+/* Severity summary: 3 tiles (D1's collapse of the 5-level audit_issues
+   vocabulary for display) — same colour roles the rest of the plugin
+   already uses for poor/ok/neutral, no new palette introduced. */
+.abds-seo-severity-summary {
+	display: flex;
+	gap: var( --abds-space-4 );
+	flex-wrap: wrap;
+}
+
+.abds-seo-sev-tile {
+	flex: 1 1 160px;
+	background: var( --abds-color-surface );
+	border: 1px solid var( --abds-color-border );
+	border-radius: var( --abds-radius-card );
+	padding: var( --abds-space-4 );
+}
+
+.abds-seo-sev-tile__n {
+	font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+	font-variant-numeric: tabular-nums;
+	font-weight: var( --abds-font-weight-bold );
+	font-size: 28px;
+	line-height: 1;
+}
+
+.abds-seo-sev-tile__lbl {
+	margin-top: var( --abds-space-1 );
+	font-size: var( --abds-font-size-sm );
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-sev-tile--critical .abds-seo-sev-tile__n {
+	color: var( --abds-color-poor-text );
+}
+
+.abds-seo-sev-tile--warning .abds-seo-sev-tile__n {
+	color: var( --abds-color-ok-text );
+}
+
+.abds-seo-sev-tile--info .abds-seo-sev-tile__n {
+	color: var( --abds-color-link );
+}
+
+/* Issue list: one card per distinct issue_key, staggered fade-in on
+   arrival (emil-design-eng pass) — the same abds-seo-fade-in keyframe the
+   bento cards already use, applied to these list items with their own
+   stagger group since they're not direct .abds-seo-bento-card children. */
+.abds-seo-issue-list {
+	display: flex;
+	flex-direction: column;
+	gap: var( --abds-space-3 );
+}
+
+.abds-seo-issue-card {
+	display: grid;
+	grid-template-columns: 4px 1fr auto;
+	gap: var( --abds-space-4 );
+	align-items: center;
+	background: var( --abds-color-surface );
+	border: 1px solid var( --abds-color-border );
+	border-radius: var( --abds-radius-lg );
+	overflow: hidden;
+	animation: abds-seo-fade-in var( --abds-duration-base ) var( --abds-ease-out ) both;
+}
+
+.abds-seo-issue-card:nth-child( 2 ) {
+	animation-delay: 40ms;
+}
+
+.abds-seo-issue-card:nth-child( 3 ) {
+	animation-delay: 80ms;
+}
+
+.abds-seo-issue-card:nth-child( 4 ) {
+	animation-delay: 120ms;
+}
+
+.abds-seo-issue-card:nth-child( n+5 ) {
+	animation-delay: 160ms;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.abds-seo-issue-card {
+		animation: none;
+	}
+}
+
+.abds-seo-issue-card__stripe {
+	align-self: stretch;
+	background: var( --abds-color-poor-text );
+}
+
+.abds-seo-issue-card--warning .abds-seo-issue-card__stripe {
+	background: var( --abds-color-ok-text );
+}
+
+.abds-seo-issue-card--info .abds-seo-issue-card__stripe {
+	background: var( --abds-color-link );
+}
+
+.abds-seo-issue-card__body {
+	padding: var( --abds-space-3 ) 0;
+	min-width: 0;
+}
+
+.abds-seo-issue-card__body h3 {
+	margin: var( --abds-space-1 ) 0 0;
+	font-size: var( --abds-font-size-base );
+	font-weight: var( --abds-font-weight-semibold );
+}
+
+.abds-seo-issue-card__count {
+	padding-right: var( --abds-space-4 );
+	font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+	font-variant-numeric: tabular-nums;
+	font-size: var( --abds-font-size-sm );
+	color: var( --abds-color-text-muted );
+	white-space: nowrap;
+}
+
+/* Severity badge: the real 5-level value (D1's explicit addition — the
+   3-tile summary above must not hide it). critical/high share the "poor"
+   tone, medium/low share "ok," notice is neutral text-muted — 5 labels
+   over 3 colour weights, since the label text itself carries the specific
+   level, colour is only a rough visual anchor. */
+.abds-seo-severity-badge {
+	display: inline-block;
+	font-size: 11px;
+	font-weight: var( --abds-font-weight-semibold );
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	padding: 2px var( --abds-space-2 );
+	border-radius: var( --abds-radius );
+}
+
+.abds-seo-severity-badge--critical,
+.abds-seo-severity-badge--high {
+	background: var( --abds-color-poor-bg );
+	color: var( --abds-color-poor-text );
+}
+
+.abds-seo-severity-badge--medium,
+.abds-seo-severity-badge--low {
+	background: var( --abds-color-ok-bg );
+	color: var( --abds-color-ok-text );
+}
+
+.abds-seo-severity-badge--notice {
+	background: var( --abds-color-bg );
+	color: var( --abds-color-text-muted );
+}

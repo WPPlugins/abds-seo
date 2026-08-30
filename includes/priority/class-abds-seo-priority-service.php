@@ -130,18 +130,32 @@ class ABDS_SEO_Priority_Service {
 		// page render.
 		$decay = $this->decay_map( $allow_fetch );
 
+		// R3: when candidates came from a completed audit run, each row
+		// carries audit_url_id instead of issues_json (see
+		// fetch_candidates_from_audit_run()) — its issues are looked up
+		// from one batched query below rather than per-row, the same
+		// "gather once, look up in the loop" shape traffic/decay already use.
+		$audit_url_ids       = array_filter( wp_list_pluck( $candidates, 'audit_url_id' ) );
+		$issues_by_audit_url = array() !== $audit_url_ids
+			? $this->issues_by_audit_url_id( array_map( 'intval', $audit_url_ids ) )
+			: array();
+
 		$pages = array();
 
 		foreach ( $candidates as $row ) {
 			$post_id  = (int) $row->ID;
 			$analysis = $decay[ $post_id ] ?? array();
 
+			$issues = isset( $row->audit_url_id )
+				? ABDS_SEO_Priority_Scorer::issues_from_audit_rows( $issues_by_audit_url[ (int) $row->audit_url_id ] ?? array() )
+				: ABDS_SEO_Priority_Scorer::issues_from_blob( $row->issues_json );
+
 			$pages[] = array(
 				'post_id'          => $post_id,
 				'title'            => (string) $row->post_title,
 				'edit_link'        => get_edit_post_link( $post_id, 'raw' ),
 				'permalink'        => get_permalink( $post_id ),
-				'issues'           => ABDS_SEO_Priority_Scorer::issues_from_blob( $row->issues_json ),
+				'issues'           => $issues,
 				'content_score'    => null !== $row->content_score ? (int) round( (float) $row->content_score ) : null,
 				'decay_trend'      => (string) ( $analysis['trend'] ?? '' ),
 				'decay_confidence' => (float) ( $analysis['confidence'] ?? 0 ),
@@ -169,14 +183,97 @@ class ABDS_SEO_Priority_Service {
 	}
 
 	/**
-	 * Fetches scanned, published pages of public post types in one query —
-	 * looping the scanner per post would be an N+1 (see ABDS_SEO_Reports
-	 * for the same reasoning). Only pages with a page_scores row are
-	 * candidates: a never-scanned page has no signal to rank on.
+	 * Fetches ranking candidates — from the latest completed R3 audit run
+	 * when one exists (richer, normalized per-issue data), falling back to
+	 * the legacy page_scores-based query otherwise. The fallback matters:
+	 * a site that has only ever run the pre-R3 scanner (never a real
+	 * Site Audit) must not see "Pages that need attention" go empty the
+	 * day this ships — the coordinator's own explicit requirement (D3
+	 * planning note, 28Aug26).
+	 *
+	 * @return array<int,object> Raw rows — each either legacy-shaped
+	 *                           (issues_json) or audit-shaped (audit_url_id),
+	 *                           never both; get_attention_list() tells them
+	 *                           apart with isset($row->audit_url_id).
+	 */
+	protected function fetch_candidates(): array {
+		$run_id = $this->latest_completed_audit_run_id();
+
+		return null !== $run_id
+			? $this->fetch_candidates_from_audit_run( $run_id )
+			: $this->fetch_candidates_from_page_scores();
+	}
+
+	/**
+	 * The most recent completed wp_abds_seo_audit_runs row, or null if the
+	 * site has never finished one (never run a Step-2 Site Audit, or one is
+	 * still in progress — a running/failed run's own audit_urls rows aren't
+	 * a stable candidate set to rank on).
+	 *
+	 * @return ?int
+	 */
+	protected function latest_completed_audit_run_id(): ?int {
+		global $wpdb;
+		$runs_table = $wpdb->prefix . 'abds_seo_audit_runs';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- $runs_table is built only from $wpdb->prefix plus a hardcoded literal, never user input. Admin-only read, not a hot path.
+		$id = $wpdb->get_var( "SELECT id FROM {$runs_table} WHERE status = 'completed' ORDER BY id DESC LIMIT 1" );
+
+		return $id ? (int) $id : null;
+	}
+
+	/**
+	 * R3 candidate query: published pages of public post types that the
+	 * given audit run actually checked, content_score still sourced from
+	 * page_scores (LEFT JOIN — unchanged meaning, "average content
+	 * placement/readability score," which audit_urls.score doesn't
+	 * represent on its own since it blends every registered check
+	 * together) while issues come from the richer normalized audit data
+	 * (looked up separately, see get_attention_list()).
+	 *
+	 * @param int $run_id wp_abds_seo_audit_runs row ID.
+	 * @return array<int,object>
+	 */
+	protected function fetch_candidates_from_audit_run( int $run_id ): array {
+		global $wpdb;
+
+		$post_types        = array_values( get_post_types( array( 'public' => true ) ) );
+		$placeholders      = implode( ', ', array_fill( 0, count( $post_types ), '%s' ) );
+		$posts_table       = $wpdb->posts;
+		$audit_urls_table  = $wpdb->prefix . 'abds_seo_audit_urls';
+		$page_scores_table = $wpdb->prefix . 'abds_seo_page_scores';
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- tables are $wpdb->posts / $wpdb->prefix plus hardcoded literals, never user input; $placeholders is a generated %s list whose values are all passed through $wpdb->prepare() (phpcs's static placeholder counter cannot see into a variable-built string). Admin-only read.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT p.ID, p.post_title, ps.content_score, au.id AS audit_url_id
+				FROM {$posts_table} p
+				INNER JOIN {$audit_urls_table} au ON au.object_type = 'post' AND au.object_id = p.ID AND au.run_id = %d AND au.status = 'completed'
+				LEFT JOIN {$page_scores_table} ps ON ps.post_id = p.ID
+				WHERE p.post_status = %s AND p.post_type IN ({$placeholders})
+				LIMIT %d",
+				array_merge( array( $run_id, 'publish' ), $post_types, array( self::MAX_CANDIDATES ) )
+			)
+		);
+		// phpcs:enable
+
+		if ( $rows ) {
+			_prime_post_caches( wp_list_pluck( $rows, 'ID' ), false, false );
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * Legacy candidate query (pre-R3): scanned, published pages of public
+	 * post types, one query — looping the scanner per post would be an N+1
+	 * (see ABDS_SEO_Reports for the same reasoning). Only pages with a
+	 * page_scores row are candidates: a never-scanned page has no signal
+	 * to rank on.
 	 *
 	 * @return array<int,object> Raw rows.
 	 */
-	protected function fetch_candidates(): array {
+	protected function fetch_candidates_from_page_scores(): array {
 		global $wpdb;
 
 		$post_types   = array_values( get_post_types( array( 'public' => true ) ) );
@@ -206,6 +303,36 @@ class ABDS_SEO_Priority_Service {
 		}
 
 		return $rows;
+	}
+
+	/**
+	 * Batched wp_abds_seo_audit_issues lookup for a set of audit_url_ids —
+	 * one query for the whole candidate list, not one per page (the same
+	 * "gather once" shape traffic_map()/decay_map() already use).
+	 *
+	 * @param int[] $audit_url_ids wp_abds_seo_audit_urls row IDs to fetch issues for.
+	 * @return array<int,array<int,object>> audit_url_id => its raw issue rows.
+	 */
+	protected function issues_by_audit_url_id( array $audit_url_ids ): array {
+		if ( array() === $audit_url_ids ) {
+			return array();
+		}
+
+		global $wpdb;
+		$issues_table = $wpdb->prefix . 'abds_seo_audit_issues';
+		$placeholders = implode( ', ', array_fill( 0, count( $audit_url_ids ), '%d' ) );
+
+		$sql = "SELECT audit_url_id, issue_key, severity, message FROM {$issues_table} WHERE audit_url_id IN ({$placeholders})";
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- $issues_table is built only from $wpdb->prefix plus a hardcoded literal, never user input; $sql is a fixed literal built just above (no runtime input in it), $placeholders is a generated %d list whose values are all passed through $wpdb->prepare(). Admin-only read.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $audit_url_ids ) );
+
+		$grouped = array();
+		foreach ( $rows as $row ) {
+			$grouped[ (int) $row->audit_url_id ][] = $row;
+		}
+
+		return $grouped;
 	}
 
 	/**

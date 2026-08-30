@@ -21,13 +21,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 class ABDS_SEO_Priority_Scorer {
 
 	/**
-	 * Problem weight per issue severity, as produced by
-	 * ABDS_SEO_Site_Scanner::scan_post().
+	 * Problem weight per issue severity. Two vocabularies share this table:
+	 * the legacy 3-level one ABDS_SEO_Site_Scanner::scan_post() produces
+	 * (still the issues_from_blob() fallback path's shape) and R3's 5-level
+	 * wp_abds_seo_audit_issues one (issues_from_audit_url() path). Weights
+	 * for the new levels follow D2's own conservative-mapping principle:
+	 * medium/notice reuse the exact weight their legacy counterpart
+	 * (warning/info) already had, high sits between critical and medium
+	 * rather than inventing a new scale, low is a notch under medium.
 	 */
 	const SEVERITY_WEIGHTS = array(
+		// Legacy (Site_Scanner / page_scores.issues_json).
 		'critical' => 25,
 		'warning'  => 10,
 		'info'     => 2,
+		// R3 (audit_issues).
+		'high'     => 18,
+		'medium'   => 10,
+		'low'      => 5,
+		'notice'   => 2,
 	);
 
 	/**
@@ -234,6 +246,30 @@ class ABDS_SEO_Priority_Scorer {
 	}
 
 	/**
+	 * Normalizes a set of wp_abds_seo_audit_issues rows (as fetched by
+	 * ABDS_SEO_Priority_Service, which owns the actual query — this class
+	 * stays pure/WP-free per its own docblock) into the same
+	 * {code, severity, message} shape issues_from_blob() produces, so
+	 * score_page() and count_severities() don't need to know which source a
+	 * page's issues came from.
+	 *
+	 * @param array<int,object{issue_key:string, severity:string, message:?string}> $rows Raw audit_issues rows for one page.
+	 * @return array<int,array{code:string, severity:string, message:string}>
+	 */
+	public static function issues_from_audit_rows( array $rows ): array {
+		return array_map(
+			function ( $row ): array {
+				return array(
+					'code'     => (string) $row->issue_key,
+					'severity' => (string) $row->severity,
+					'message'  => (string) ( $row->message ?? '' ),
+				);
+			},
+			$rows
+		);
+	}
+
+	/**
 	 * Counts issues per known severity, ignoring unknown severities rather
 	 * than guessing a weight for them.
 	 *
@@ -277,6 +313,18 @@ class ABDS_SEO_Priority_Scorer {
 			case 'issues_info':
 				/* translators: %d: number of minor notes. */
 				return sprintf( _n( 'Minor note: %d', 'Minor notes: %d', $count, 'abds-seo' ), $count );
+			case 'issues_high':
+				/* translators: %d: number of high-severity issues. */
+				return sprintf( _n( 'High-severity issue: %d', 'High-severity issues: %d', $count, 'abds-seo' ), $count );
+			case 'issues_medium':
+				/* translators: %d: number of medium-severity issues. */
+				return sprintf( _n( 'Medium-severity issue: %d', 'Medium-severity issues: %d', $count, 'abds-seo' ), $count );
+			case 'issues_low':
+				/* translators: %d: number of low-severity issues. */
+				return sprintf( _n( 'Low-severity issue: %d', 'Low-severity issues: %d', $count, 'abds-seo' ), $count );
+			case 'issues_notice':
+				/* translators: %d: number of notices. */
+				return sprintf( _n( 'Notice: %d', 'Notices: %d', $count, 'abds-seo' ), $count );
 			case 'low_content_score':
 				/* translators: %d: content score, 0-100. */
 				return sprintf( __( 'Low content score: %d', 'abds-seo' ), $count );

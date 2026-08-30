@@ -49,6 +49,17 @@ abstract class ABDS_SEO_REST_Base {
 	}
 
 	/**
+	 * Permission callback: current user holds the plugin's audit capability
+	 * — same gate as the Dashboard/SEO Audit/Monthly report admin pages
+	 * (F1.5), used by R3's Audit screen routes.
+	 *
+	 * @return bool
+	 */
+	public function can_audit() {
+		return current_user_can( ABDS_SEO_Activator::AUDIT_CAPABILITY );
+	}
+
+	/**
 	 * Permission callback for the one route that deactivates another plugin
 	 * (POST /migration/deactivate-source). Requires BOTH the plugin's own
 	 * management capability AND WordPress's core `activate_plugins` capability.

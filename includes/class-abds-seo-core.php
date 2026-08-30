@@ -33,6 +33,7 @@ class ABDS_SEO_Core {
 		$this->define_core_hooks();
 		$this->define_migration_hooks();
 		$this->define_scanner_hooks();
+		$this->define_audit_hooks();
 		$this->define_content_score_cache_hooks();
 		$this->define_history_hooks();
 		$this->define_api_hooks();
@@ -61,6 +62,15 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-block-recommendations.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-content-analyzer.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-content-score-cache.php';
+
+		// R3 (Audit 2.0): a normalized-per-issue background audit, independent
+		// of the scanner/content-analysis pair above (which it wraps as checks,
+		// see each adapter's own docblock) — requires those two blocks loaded first.
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/interface-abds-seo-audit-check.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-check-technical.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-check-content.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-engine.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-scheduler.php';
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/history/class-abds-seo-changes-log.php';
 
@@ -132,6 +142,7 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-rest-controller.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-search-appearance-rest-controller.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-indexing-rest-controller.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-audit-rest-controller.php';
 
 		if ( is_admin() ) {
 			require_once ABDS_SEO_PLUGIN_DIR . 'admin/class-abds-seo-admin.php';
@@ -207,6 +218,17 @@ class ABDS_SEO_Core {
 	}
 
 	/**
+	 * Queues the R3 (Audit 2.0) background audit's Action Scheduler batch
+	 * hook — its own dedicated method (not folded into
+	 * define_scanner_hooks(), the pre-R3 scanner it's independent from) so
+	 * the two on-demand pipelines stay easy to tell apart at a glance.
+	 */
+	protected function define_audit_hooks(): void {
+		$audit_scheduler = new ABDS_SEO_Audit_Scheduler();
+		$audit_scheduler->register_hooks( $this->loader );
+	}
+
+	/**
 	 * Queues the save_post -> Action Scheduler content_score caching hooks.
 	 */
 	protected function define_content_score_cache_hooks(): void {
@@ -258,6 +280,9 @@ class ABDS_SEO_Core {
 
 		$indexing_rest = new ABDS_SEO_Indexing_Rest_Controller();
 		$indexing_rest->register_hooks( $this->loader );
+
+		$audit_rest = new ABDS_SEO_Audit_Rest_Controller();
+		$audit_rest->register_hooks( $this->loader );
 
 		$onboarding = new ABDS_SEO_Onboarding();
 		$onboarding->register_hooks( $this->loader );

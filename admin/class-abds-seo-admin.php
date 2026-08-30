@@ -68,6 +68,15 @@ class ABDS_SEO_Admin {
 	protected $indexing_page_hook = '';
 
 	/**
+	 * Hook suffix of the R3 "Аудит сайту" page, same reason as
+	 * $search_appearance_page_hook — its own dedicated JS bundle
+	 * (build/audit.js) loads only here.
+	 *
+	 * @var string
+	 */
+	protected $audit_page_hook = '';
+
+	/**
 	 * Registers this class's action hooks with the plugin's hook loader.
 	 *
 	 * @param ABDS_SEO_Loader $loader Hook loader.
@@ -85,6 +94,7 @@ class ABDS_SEO_Admin {
 		$loader->add_action( 'admin_post_abds_seo_gsc_connect', $this, 'handle_gsc_connect' );
 		$loader->add_action( 'admin_post_abds_seo_gsc_callback', $this, 'handle_gsc_callback' );
 		$loader->add_action( 'admin_post_abds_seo_run_first_scan', $this, 'handle_run_first_scan' );
+		$loader->add_action( 'admin_post_abds_seo_run_audit', $this, 'handle_run_audit' );
 		$loader->add_action( 'admin_init', $this, 'maybe_activation_redirect' );
 		$loader->add_action( 'admin_notices', $this, 'render_activation_notice' );
 		$loader->add_action( 'wp_ajax_abds_seo_dismiss_activation_notice', $this, 'handle_dismiss_activation_notice' );
@@ -206,6 +216,28 @@ class ABDS_SEO_Admin {
 		do_action( 'abds_seo_run_site_scan' );
 
 		wp_safe_redirect( add_query_arg( 'abds-seo-scan-started', '1', admin_url( 'admin.php?page=' . self::MENU_SLUG ) ) );
+		exit;
+	}
+
+	/**
+	 * R3 (Audit 2.0): non-JS fallback for starting a background audit run —
+	 * the Audit screen's own "Запустити аудит" button normally calls
+	 * POST /audit/runs directly and starts polling its live progress (D4),
+	 * this admin-post route is what a plain form submit (JS disabled, or the
+	 * very first paint before the bundle finishes loading) falls back to.
+	 * Gated on AUDIT_CAPABILITY, matching the new "Аудит сайту" menu item
+	 * (D3) rather than the general CAPABILITY other admin-post handlers on
+	 * this page use.
+	 */
+	public function handle_run_audit(): void {
+		if ( ! current_user_can( ABDS_SEO_Activator::AUDIT_CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'abds-seo' ) );
+		}
+		check_admin_referer( 'abds_seo_run_audit' );
+
+		( new ABDS_SEO_Audit_Scheduler() )->start_audit_run( 'manual', get_current_user_id() );
+
+		wp_safe_redirect( add_query_arg( 'abds-seo-audit-started', '1', admin_url( 'admin.php?page=abds-seo-audit' ) ) );
 		exit;
 	}
 
@@ -453,10 +485,28 @@ class ABDS_SEO_Admin {
 			array( $this, 'render_dashboard_page' )
 		);
 
+		// R3 (Audit 2.0): a live, on-demand full-site audit — placed
+		// immediately after Dashboard (D3, coordinator decision 28Aug26).
+		// The pre-existing "SEO Audit" page below is a filtered/exportable
+		// content-score REPORT (ABDS_SEO_Reports::query(), CSV export), a
+		// different mental model than "run this and watch it happen" — so
+		// it's relabeled "Reports" (its slug/callback are unchanged) rather
+		// than merged with this new screen, avoiding two menu items that
+		// both say "audit".
+		$this->audit_page_hook  = add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Site Audit', 'abds-seo' ),
+			__( 'Site Audit', 'abds-seo' ),
+			ABDS_SEO_Activator::AUDIT_CAPABILITY,
+			self::MENU_SLUG . '-audit',
+			array( $this, 'render_audit_page' )
+		);
+		$this->own_page_hooks[] = $this->audit_page_hook;
+
 		$this->own_page_hooks[] = add_submenu_page(
 			self::MENU_SLUG,
-			__( 'SEO Audit', 'abds-seo' ),
-			__( 'SEO Audit', 'abds-seo' ),
+			__( 'Reports', 'abds-seo' ),
+			__( 'Reports', 'abds-seo' ),
 			ABDS_SEO_Activator::AUDIT_CAPABILITY,
 			self::MENU_SLUG . '-reports',
 			array( $this, 'render_reports_page' )
@@ -773,6 +823,34 @@ class ABDS_SEO_Admin {
 				);
 			}
 		}
+
+		// R3 (Audit 2.0) — same dedicated-bundle reasoning as Search
+		// Appearance/Indexing above.
+		if ( $hook_suffix === $this->audit_page_hook ) {
+			$audit_asset_file = ABDS_SEO_PLUGIN_DIR . 'build/audit.asset.php';
+			if ( file_exists( $audit_asset_file ) ) {
+				$audit_asset = require $audit_asset_file;
+
+				wp_enqueue_script(
+					'abds-seo-audit',
+					ABDS_SEO_PLUGIN_URL . 'build/audit.js',
+					$audit_asset['dependencies'],
+					$audit_asset['version'],
+					true
+				);
+
+				wp_set_script_translations( 'abds-seo-audit', 'abds-seo', ABDS_SEO_PLUGIN_DIR . 'languages' );
+
+				wp_localize_script(
+					'abds-seo-audit',
+					'abdsSeoAudit',
+					array(
+						'restUrl' => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 ) ),
+						'nonce'   => wp_create_nonce( 'wp_rest' ),
+					)
+				);
+			}
+		}
 	}
 
 	/**
@@ -887,6 +965,17 @@ class ABDS_SEO_Admin {
 			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
 		}
 		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/indexing-page.php';
+	}
+
+	/**
+	 * Renders the R3 "Site Audit" page. Gated on AUDIT_CAPABILITY, matching
+	 * add_menu_pages()'s registration (D3).
+	 */
+	public function render_audit_page(): void {
+		if ( ! current_user_can( ABDS_SEO_Activator::AUDIT_CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to view this page.', 'abds-seo' ) );
+		}
+		require ABDS_SEO_PLUGIN_DIR . 'admin/partials/audit-page.php';
 	}
 
 	/**
