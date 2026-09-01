@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.12.0
+Stable tag: 0.12.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,11 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 
 == Changelog ==
 
+= 0.12.1 =
+* Fixed: updating the plugin in place (without deactivating and reactivating it) could leave a site with no XML sitemap at all — `/sitemap.xml` returned a 404, and WordPress's own built-in sitemap stayed switched off because this plugin had already told it to stand down. The sitemap now repairs itself automatically the next time an admin opens any wp-admin page, and WordPress's own sitemap is never switched off unless this plugin's sitemap is confirmed to actually be working — a site should never end up with no sitemap at all.
+* Fixed: `robots.txt` didn't declare where the sitemap lives. It now does, once the sitemap above is confirmed working.
+* Fixed: the Dashboard's "needs attention" list could print a string of technical PHP warnings on sites that hadn't run a Site Audit yet. Beyond just looking wrong on screen, these warnings could also land inside the plugin's own REST responses and quietly break the admin screens that read them.
+
 = 0.12.0 =
 * New "Site Audit" screen (right after Dashboard): one button runs every technical and content check against every published page and shows results live as they come in, instead of a silent wait — a status line ("Queued, starting…", then "N of M pages checked…") updates every couple of seconds and a severity summary plus a per-issue list with real severity badges (Critical/High/Medium/Low/Notice) fill in as pages finish.
 * The audit always finishes, even on pages that can't be fetched (firewall, basic auth, a slow or blocked connection): a failed fetch now gets its own "Could not fetch the page" notice-level entry and the run moves on, instead of appearing to hang indefinitely.
@@ -151,6 +156,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
+
+= 0.12.1 =
+Fixes a bug where updating in place (without reactivating) could leave a site with no XML sitemap at all. Update now — the sitemap repairs itself automatically on your next admin visit, no action needed.
 
 = 0.12.0 =
 New "Site Audit" screen with live progress: run every check on every page at once and watch results fill in. Always finishes, even on pages that fail to load. "SEO Audit" is renamed "Reports" (same data).

@@ -61,6 +61,7 @@ class ABDS_SEO_Sitemap_Controller {
 		// here the same way (curl -i showing the unwanted 301).
 		$loader->add_action( 'template_redirect', $this, 'maybe_serve_sitemap', 5 );
 		$loader->add_filter( 'wp_sitemaps_enabled', $this, 'maybe_disable_core_sitemap' );
+		$loader->add_filter( 'robots_txt', $this, 'add_sitemap_line', 10, 1 );
 
 		foreach ( array( 'save_post', 'deleted_post', 'trashed_post', 'saved_term', 'deleted_term' ) as $hook ) {
 			$loader->add_action( $hook, $this, 'invalidate_cache' );
@@ -93,9 +94,21 @@ class ABDS_SEO_Sitemap_Controller {
 
 	/**
 	 * Disables WordPress core's own /wp-sitemap.xml while this plugin's own
-	 * sitemap is active, so a site never carries two. Left alone (returns
-	 * the incoming value untouched) when suppressed — a competitor's own
-	 * sitemap handling should not be second-guessed here.
+	 * sitemap is ACTUALLY live, so a site never carries two — but never at
+	 * the cost of a site having zero sitemaps. Confirmed live bug
+	 * (neborak.com.ua): the rewrite rule this depends on only takes effect
+	 * after a flush, and on a site that updates in place the flush could
+	 * silently stop firing (see ABDS_SEO_Rewrite_Flush's docblock for the
+	 * exact mechanism) — this filter used to disable core's sitemap
+	 * unconditionally whenever a competitor wasn't detected, regardless of
+	 * whether the plugin's own rule had actually taken effect, leaving the
+	 * site with no working sitemap at all. Now checks the real,
+	 * live rewrite rules for the plugin's own pattern before disabling
+	 * core's; if it isn't there, core's sitemap stays enabled as a
+	 * fallback — a site should never be worse off for having this plugin
+	 * installed than for not having it. Left alone (returns the incoming
+	 * value untouched) when suppressed by a competitor — its own sitemap
+	 * handling should not be second-guessed here.
 	 *
 	 * @param bool $enabled Whether wp-sitemap.xml is currently enabled.
 	 * @return bool
@@ -105,7 +118,42 @@ class ABDS_SEO_Sitemap_Controller {
 			return $enabled;
 		}
 
-		return false;
+		return $this->own_rewrite_rule_is_live() ? false : $enabled;
+	}
+
+	/**
+	 * Whether the plugin's own /sitemap.xml rewrite rule is actually
+	 * registered in WordPress's compiled rewrite rules right now — the
+	 * ground truth for whether a request to /sitemap.xml will really reach
+	 * maybe_serve_sitemap(), not just whether add_rewrite_rule() was CALLED
+	 * this request (WordPress only picks up a newly added rule after a
+	 * flush persists it to the rewrite_rules option).
+	 *
+	 * @return bool
+	 */
+	protected function own_rewrite_rule_is_live(): bool {
+		$rules = get_option( 'rewrite_rules' );
+
+		return is_array( $rules ) && array_key_exists( '^sitemap\.xml$', $rules );
+	}
+
+	/**
+	 * Adds a Sitemap: line to the virtual robots.txt so search engines can
+	 * discover /sitemap.xml without waiting to find a link to it — confirmed
+	 * missing entirely (neborak.com.ua had no Sitemap: line at all). Only
+	 * when the plugin's own sitemap is actually live, same ground-truth
+	 * check as maybe_disable_core_sitemap() — never advertises a URL that
+	 * would 404.
+	 *
+	 * @param string $output Existing robots.txt content.
+	 * @return string
+	 */
+	public function add_sitemap_line( $output ) {
+		if ( $this->is_suppressed() || ! $this->own_rewrite_rule_is_live() ) {
+			return $output;
+		}
+
+		return rtrim( (string) $output ) . "\nSitemap: " . home_url( '/sitemap.xml' ) . "\n";
 	}
 
 	/**

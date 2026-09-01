@@ -135,7 +135,21 @@ class ABDS_SEO_Priority_Service {
 		// fetch_candidates_from_audit_run()) — its issues are looked up
 		// from one batched query below rather than per-row, the same
 		// "gather once, look up in the loop" shape traffic/decay already use.
-		$audit_url_ids       = array_filter( wp_list_pluck( $candidates, 'audit_url_id' ) );
+		// audit_url_id is genuinely optional (fetch_candidates_from_page_scores()'s
+		// rows never carry it at all — confirmed real bug, neborak.com.ua: on
+		// any site that hasn't completed an R3 Site Audit yet, EVERY row took
+		// this path and wp_list_pluck() emitted an undefined-property warning
+		// for each one). The null-coalesce below reads it the same way the
+		// isset() check just below already does, instead of wp_list_pluck()
+		// accessing the property directly.
+		$audit_url_ids       = array_filter(
+			array_map(
+				static function ( $row ) {
+					return $row->audit_url_id ?? null;
+				},
+				$candidates
+			)
+		);
 		$issues_by_audit_url = array() !== $audit_url_ids
 			? $this->issues_by_audit_url_id( array_map( 'intval', $audit_url_ids ) )
 			: array();

@@ -115,6 +115,7 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-generator.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-controller.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-robots-txt-checker.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-rewrite-flush.php';
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-status-names.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-response.php';
@@ -167,6 +168,7 @@ class ABDS_SEO_Core {
 		$this->loader->add_action( 'plugins_loaded', 'ABDS_SEO_Activator', 'maybe_upgrade_caps' );
 		$this->loader->add_action( 'plugins_loaded', 'ABDS_SEO_Settings_Installer', 'maybe_upgrade' );
 		$this->loader->add_action( 'plugins_loaded', 'ABDS_SEO_Noindex_Activation', 'maybe_flag_pending_activation' );
+		$this->loader->add_action( 'admin_init', 'ABDS_SEO_Rewrite_Flush', 'maybe_flush' );
 		$this->loader->add_action( 'init', $this, 'register_meta_fields' );
 	}
 
