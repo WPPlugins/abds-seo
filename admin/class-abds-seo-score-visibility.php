@@ -87,15 +87,7 @@ class ABDS_SEO_Score_Visibility {
 	 * @param WP_Post $post      Post being edited.
 	 */
 	public function maybe_add_classic_meta_box( string $post_type, $post ): void {
-		if ( ! ( $post instanceof WP_Post ) || ! in_array( $post_type, get_post_types( array( 'public' => true ) ), true ) ) {
-			return;
-		}
-
-		if ( ! current_user_can( ABDS_SEO_Activator::CONTENT_CAPABILITY ) || ! current_user_can( 'edit_post', $post->ID ) ) {
-			return;
-		}
-
-		if ( use_block_editor_for_post( $post ) ) {
+		if ( ! $this->classic_meta_box_applies( $post_type, $post instanceof WP_Post ? $post : null ) ) {
 			return;
 		}
 
@@ -107,6 +99,34 @@ class ABDS_SEO_Score_Visibility {
 			'side',
 			'high'
 		);
+	}
+
+	/**
+	 * Single source of truth for whether the classic meta box belongs on
+	 * this post/post-type: public post type, the current user can see and
+	 * edit this specific post, and the screen genuinely isn't using the
+	 * block editor. Both maybe_add_classic_meta_box() (registration) and
+	 * enqueue_classic_meta_box_assets() (its CSS/JS) call this same check —
+	 * confirmed live bug, fixed here: those two used to check different,
+	 * narrower conditions (asset loading skipped the public-post-type and
+	 * capability checks entirely), so on a non-public post type like
+	 * `partner` the meta box correctly never registered while its CSS/JS
+	 * loaded anyway, for every visitor regardless of capability.
+	 *
+	 * @param string       $post_type Post type of the current screen.
+	 * @param WP_Post|null $post      Post being edited, or null when there isn't one yet.
+	 * @return bool
+	 */
+	protected function classic_meta_box_applies( string $post_type, ?WP_Post $post ): bool {
+		if ( ! ( $post instanceof WP_Post ) || ! in_array( $post_type, get_post_types( array( 'public' => true ) ), true ) ) {
+			return false;
+		}
+
+		if ( ! current_user_can( ABDS_SEO_Activator::CONTENT_CAPABILITY ) || ! current_user_can( 'edit_post', $post->ID ) ) {
+			return false;
+		}
+
+		return ! use_block_editor_for_post( $post );
 	}
 
 	/**
@@ -176,8 +196,9 @@ class ABDS_SEO_Score_Visibility {
 				esc_html__( 'Set a focus keyword to get a live SEO score and recommendations.', 'abds-seo' )
 			);
 		} else {
-			$result = ( new ABDS_SEO_Content_Analyzer() )->analyze( $post->ID, $keyword );
-			$this->render_live_result_markup( $result );
+			$result            = ( new ABDS_SEO_Content_Analyzer() )->analyze( $post->ID, $keyword );
+			$breakdown_is_open = (bool) ( new ABDS_SEO_UI_Preferences() )->get( get_current_user_id(), 'score_breakdown_open' );
+			$this->render_live_result_markup( $result, $breakdown_is_open );
 		}
 
 		echo '</div>';
@@ -194,9 +215,10 @@ class ABDS_SEO_Score_Visibility {
 	 * to update text/classes/attributes inside it, never rebuild structure
 	 * that could drift from what PHP renders on first load.
 	 *
-	 * @param array $result analyze()/preview() result array.
+	 * @param array $result           analyze()/preview() result array.
+	 * @param bool  $breakdown_is_open Whether the score-breakdown disclosure should render open.
 	 */
-	protected function render_live_result_markup( array $result ): void {
+	protected function render_live_result_markup( array $result, bool $breakdown_is_open ): void {
 		$score  = (int) $result['content_score'];
 		$status = ABDS_SEO_Content_Analyzer::categorize_score( $result['content_score'] );
 
@@ -233,7 +255,7 @@ class ABDS_SEO_Score_Visibility {
 			esc_attr( $gradient_id )
 		);
 
-		$this->render_score_breakdown_markup( $result['score_breakdown'] ?? array() );
+		$this->render_score_breakdown_markup( $result['score_breakdown'] ?? array(), $breakdown_is_open );
 
 		echo '<ul class="abds-seo-classic-recommendations" data-abds-seo-recommendations>';
 		if ( empty( $result['recommendations'] ) ) {
@@ -259,14 +281,22 @@ class ABDS_SEO_Score_Visibility {
 	 * A plain <details>/<summary>, matching sidebar.js's choice not to pull
 	 * in a JS disclosure widget for this.
 	 *
+	 * Confirmed live measurement (SEO-TZ 1.2): closed by default, this
+	 * reads as an empty 17px line directly under the score ring in the
+	 * 280px column — indistinguishable from broken. Now takes the caller's
+	 * per-user preference instead of always starting closed; see
+	 * ABDS_SEO_UI_Preferences for the default (open, key
+	 * 'score_breakdown_open') and how a user's own toggle is remembered.
+	 *
 	 * @param array<int, array{key:string, label:string, points:int, max_points:int}> $breakdown Rows from score_breakdown.
+	 * @param bool                                                                    $is_open   Whether to render the disclosure already open.
 	 */
-	protected function render_score_breakdown_markup( array $breakdown ): void {
+	protected function render_score_breakdown_markup( array $breakdown, bool $is_open ): void {
 		if ( empty( $breakdown ) ) {
 			return;
 		}
 
-		echo '<details class="abds-seo-score-breakdown" data-abds-seo-score-breakdown>';
+		echo '<details class="abds-seo-score-breakdown" data-abds-seo-score-breakdown' . ( $is_open ? ' open' : '' ) . '>';
 		printf(
 			'<summary class="abds-seo-score-breakdown__summary">%s</summary>',
 			esc_html__( 'What the score is made of', 'abds-seo' )
@@ -348,12 +378,12 @@ class ABDS_SEO_Score_Visibility {
 
 	/**
 	 * Enqueues the classic meta box's own vanilla-JS char-count gauges +
-	 * snippet preview, and its CSS — scoped to the exact same "genuinely not
-	 * using the block editor" check maybe_add_classic_meta_box() uses, so
-	 * this never loads on a Gutenberg screen (where the meta box itself
-	 * isn't even registered). Nothing else on post.php/post-new.php loads
-	 * this plugin's assets today — ABDS_SEO_Admin::enqueue_assets() only
-	 * fires on the plugin's own admin pages.
+	 * snippet preview, and its CSS — scoped to the exact same
+	 * classic_meta_box_applies() check that gates the meta box's own
+	 * registration, so this can never load where the box itself doesn't
+	 * exist. Nothing else on post.php/post-new.php loads this plugin's
+	 * assets today — ABDS_SEO_Admin::enqueue_assets() only fires on the
+	 * plugin's own admin pages.
 	 *
 	 * @param string $hook_suffix Current admin page hook.
 	 */
@@ -363,7 +393,7 @@ class ABDS_SEO_Score_Visibility {
 		}
 
 		global $post;
-		if ( ! ( $post instanceof WP_Post ) || use_block_editor_for_post( $post ) ) {
+		if ( ! $this->classic_meta_box_applies( (string) ( $post->post_type ?? '' ), $post instanceof WP_Post ? $post : null ) ) {
 			return;
 		}
 
@@ -388,6 +418,13 @@ class ABDS_SEO_Score_Visibility {
 				'fixCounterTemplate' => __( 'Fixed %1$d of %2$d', 'abds-seo' ),
 				'previewUrl'         => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 . '/content-analysis-preview' ) ),
 				'restNonce'          => wp_create_nonce( 'wp_rest' ),
+				// SEO-TZ 1.2/1.5: the same per-user preference render_score_breakdown_markup()
+				// uses for the initial server render, so ensureLiveResultSkeleton()'s
+				// JS-built skeleton (built when no keyword was set on page load)
+				// starts in the same state. uiPreferencesUrl is the shared store's
+				// one route (1.5) — the JS sends {key, value}, not a bespoke shape.
+				'breakdownOpen'      => (bool) ( new ABDS_SEO_UI_Preferences() )->get( get_current_user_id(), 'score_breakdown_open' ),
+				'uiPreferencesUrl'   => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 . '/ui-preferences' ) ),
 			)
 		);
 

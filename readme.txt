@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.12.2
+Stable tag: 0.12.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,14 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.12.3 =
+* Fixed: the SEO meta box's visibility rule and its script-and-style loading rule could disagree, so its assets loaded on edit screens where the box itself was never shown. Both now use one shared check.
+* Fixed: collapsing "What the score is made of" could silently revert to open on the next visit. Per-user screen preferences now save through one shared store.
+* Changed: the Indexing screen's sitemap check no longer treats "couldn't reach the sitemap to check it" the same as "checked, and it isn't live" — these are different facts, now shown, cached, and retried differently.
+* Changed: the sitemap check's timeout is now 5 seconds, matching WordPress's own default for this kind of request (previously 3 seconds, stricter than WordPress itself with no particular reason). A timeout specifically (not a refused connection) now gets one retry with a longer timeout before being recorded as failed — always in the background or via a new "Check again" button, never by making an admin wait longer on a screen they're already looking at.
+* New: a quiet check for a broken local translation — if this plugin's own translation is installed for your site's language but isn't actually being used (a known WordPress issue on some hosts), a one-time admin notice says so, without guessing at the cause.
+* Fixed: the Reports page's own heading still said "SEO Audit", left over from when Site Audit and Reports were split into separate screens. It now matches the menu label.
 
 = 0.12.2 =
 * The site-identity self-heal that runs at plugin boot no longer queries the database on every page load once a site is healed — it's now gated by a version flag, matching how every anonymous frontend request is meant to cost nothing extra.

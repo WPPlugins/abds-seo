@@ -37,6 +37,7 @@ import { useSaveStatus } from './shared/use-save-status';
 function SitemapTab() {
 	const [ status, setStatus ] = useState( null );
 	const [ saveStatus, runSave ] = useSaveStatus();
+	const [ checkAgainStatus, runCheckAgain ] = useSaveStatus();
 	const [ notice, setNotice ] = useState( null );
 
 	const load = useCallback( () => {
@@ -74,6 +75,31 @@ function SitemapTab() {
 		}
 	};
 
+	// 1.6: the explicit re-probe action offered on a check_failed result —
+	// distinct from regenerate() above, which only rebuilds the sitemap's
+	// XML content and never re-verifies the loopback check. This is the
+	// one place a user-initiated click is allowed to wait on the longer
+	// retry timeout; nothing here runs on page load.
+	const checkAgain = async () => {
+		setNotice( null );
+		try {
+			const fresh = await runCheckAgain( () =>
+				apiFetch( {
+					path: '/abds-seo/v1/sitemap/check-again',
+					method: 'POST',
+				} )
+			);
+			setStatus( fresh );
+		} catch ( err ) {
+			setNotice( {
+				status: 'error',
+				text:
+					err?.message ||
+					__( 'Could not re-check the sitemap.', 'abds-seo' ),
+			} );
+		}
+	};
+
 	if ( ! status ) {
 		return <Spinner />;
 	}
@@ -97,6 +123,47 @@ function SitemapTab() {
 							"A competing SEO plugin is active — this sitemap is switched off; the other plugin's own sitemap (if any) is in effect instead.",
 							'abds-seo'
 						) }
+					</Notice>
+				) }
+
+				{ 'not_confirmed' === status.status && (
+					<Notice status="warning" isDismissible={ false }>
+						{ __(
+							"This sitemap could not be confirmed live — WordPress's own built-in sitemap is active instead, so the site is not left without one.",
+							'abds-seo'
+						) }
+					</Notice>
+				) }
+
+				{ 'check_failed' === status.status && (
+					<Notice status="warning" isDismissible={ false }>
+						<p>
+							{ status.probe_error
+								? sprintf(
+										/* translators: %s: the underlying connection error. */
+										__(
+											"Could not verify this sitemap right now: %s. This doesn't mean it's broken — some hosts block a site from reaching its own address, or the check simply timed out. WordPress's built-in sitemap remains active as a fallback in the meantime.",
+											'abds-seo'
+										),
+										status.probe_error
+								  )
+								: __(
+										"Could not verify this sitemap right now. This doesn't mean it's broken — some hosts block a site from reaching its own address, or the check simply timed out. WordPress's built-in sitemap remains active as a fallback in the meantime.",
+										'abds-seo'
+								  ) }
+						</p>
+						<p>
+							<Button
+								variant="secondary"
+								isBusy={ 'saving' === checkAgainStatus }
+								disabled={ 'saving' === checkAgainStatus }
+								onClick={ checkAgain }
+							>
+								{ 'saving' === checkAgainStatus
+									? __( 'Checking…', 'abds-seo' )
+									: __( 'Check again', 'abds-seo' ) }
+							</Button>
+						</p>
 					</Notice>
 				) }
 

@@ -54,6 +54,20 @@ class ABDS_SEO_Indexing_Rest_Controller extends ABDS_SEO_REST_Base {
 			)
 		);
 
+		// 1.6: the explicit "Check again" action — a fresh, longer-timeout
+		// re-probe of the loopback verification (distinct from
+		// /sitemap/regenerate above, which only rebuilds the XML content and
+		// never touches the loopback-verified cache).
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/sitemap/check-again',
+			array(
+				'methods'             => WP_REST_Server::EDITABLE,
+				'callback'            => array( $this, 'check_sitemap_again' ),
+				'permission_callback' => array( $this, 'can_manage_plugin' ),
+			)
+		);
+
 		register_rest_route(
 			self::NAMESPACE_V1,
 			'/robots-txt',
@@ -127,6 +141,23 @@ class ABDS_SEO_Indexing_Rest_Controller extends ABDS_SEO_REST_Base {
 	public function regenerate_sitemap(): WP_REST_Response {
 		$controller = new ABDS_SEO_Sitemap_Controller();
 		$controller->regenerate();
+
+		return new WP_REST_Response( $controller->status() );
+	}
+
+	/**
+	 * POST /sitemap/check-again (1.6) — the explicit, user-initiated
+	 * re-probe: bypasses the cache and forces a fresh loopback check using
+	 * the longer retry timeout. See
+	 * ABDS_SEO_Sitemap_Controller::check_again()'s own docblock for why
+	 * this REST action specifically is one of the two contexts allowed to
+	 * run that longer timeout synchronously.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function check_sitemap_again(): WP_REST_Response {
+		$controller = new ABDS_SEO_Sitemap_Controller();
+		$controller->check_again();
 
 		return new WP_REST_Response( $controller->status() );
 	}

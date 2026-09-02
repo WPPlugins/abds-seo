@@ -40,6 +40,14 @@ class ABDS_SEO_Core {
 		$this->define_frontend_hooks();
 		$this->define_sitemap_hooks();
 		$this->define_robots_editor_hooks();
+		// Deferred to 'init' (unlike every other define_*_hooks() call here,
+		// which run directly): as of 2026-09-02 this method resolves real
+		// __() translations while building $canary_translations, and
+		// ABDS_SEO_Core's own constructor runs before 'plugins_loaded' even
+		// fires -- calling __() that early trips WordPress's own "translation
+		// loading triggered too early" _doing_it_wrong() notice (added 6.7),
+		// confirmed live. 'init' is WordPress's own stated minimum safe point.
+		$this->loader->add_action( 'init', $this, 'define_translation_canary_hooks' );
 		$this->define_admin_hooks();
 	}
 
@@ -141,6 +149,8 @@ class ABDS_SEO_Core {
 		// loader when the site holds an Agency licence.
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/onboarding/class-abds-seo-onboarding.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-ui-preferences.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-translation-canary.php';
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-rest-base.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-rest-controller.php';
@@ -305,6 +315,9 @@ class ABDS_SEO_Core {
 
 		$onboarding = new ABDS_SEO_Onboarding();
 		$onboarding->register_hooks( $this->loader );
+
+		$ui_preferences = new ABDS_SEO_UI_Preferences();
+		$ui_preferences->register_hooks( $this->loader );
 	}
 
 	/**
@@ -343,6 +356,97 @@ class ABDS_SEO_Core {
 	protected function define_robots_editor_hooks(): void {
 		$robots_editor = new ABDS_SEO_Robots_Editor();
 		$robots_editor->register_hooks( $this->loader );
+	}
+
+	/**
+	 * This plugin's own eight canary strings for ABDS_Translation_Canary
+	 * (SEO-TZ 1.5), rebuilt 2026-09-03 to the current selection rule —
+	 * see ABDS_Translation_Canary::$canary_translations for the rule and
+	 * why it requires a full sentence (roughly six words or more) for
+	 * every entry now, not "at least half". The original list ("Settings",
+	 * "Reports", "SEO title", "Meta description", "Focus keyword", "Run
+	 * again", "What the score is made of") was mostly short terms and
+	 * menu labels; on a real site running this plugin alongside ABDS SEO
+	 * Pro, a genuine translation-loading bug left 5 of these 8 strings
+	 * truly untranslated, but the 3 short SEO terms ("SEO title", "Meta
+	 * description", "Focus keyword") still happened to translate anyway
+	 * because Pro's own, unrelated translation file separately contained
+	 * the same terms — so the canary's "none translated" threshold never
+	 * fired on a bug it was specifically built to catch. Every entry
+	 * below is a real sentence instead, each independently confirmed
+	 * (2026-09-03) to correctly go untranslated in that same reproduced
+	 * scenario. Spans several different source files so a narrow,
+	 * single-file issue isn't mistaken for total breakage; each is a
+	 * genuinely free-plugin-specific claim, not upsell/teaser copy that
+	 * describes what a paid add-on does (that copy is exactly the kind
+	 * of text a same-family add-on is likely to phrase similarly).
+	 *
+	 * Single source of truth for both the live check and
+	 * tests/TranslationCanaryPotTest.php, which confirms every entry here
+	 * is still a real msgid in the generated .pot — a string getting
+	 * rephrased without updating this list fails a test immediately
+	 * instead of silently degrading the check on real sites.
+	 */
+	const TRANSLATION_CANARY_STRINGS = array(
+		'Average of the technical and content scores across analyzed pages.',
+		'Average content score across analyzed pages.',
+		'Leave blank to use the Global title template.',
+		'Enter a focus keyword to see block-level recommendations.',
+		'Add the focus keyword to the page title.',
+		'Mention the keyword in the first 100 words of the text.',
+		'This page is under %d words — consider expanding it.',
+		'The title exceeds the recommended length (60 characters).',
+	);
+
+	/**
+	 * Queues the shared translation-canary detector's hooks — unconditionally,
+	 * like the sitemap/robots-editor hooks above: admin_notices and
+	 * admin_post fire on real requests regardless of is_admin() timing
+	 * here, and upgrader_process_complete can originate from any context.
+	 * Registers its own hooks directly (not via $this->loader) since this
+	 * class is shared verbatim with ABDS Connect and can't depend on this
+	 * plugin's own Loader.
+	 *
+	 * ABDS_Translation_Canary translates nothing itself (fixed 2026-09-02
+	 * — see that class's own docblock): every string below is a literal
+	 * __() call in THIS file, with this plugin's own literal 'abds-seo'
+	 * domain, so `wp i18n make-pot` can see and extract it. The eight
+	 * calls building $canary_translations are deliberately written out
+	 * one by one, matching self::TRANSLATION_CANARY_STRINGS exactly,
+	 * rather than looping over that constant — a loop's msgid argument
+	 * would be a variable, which make-pot cannot extract, defeating the
+	 * fix for the same reason a dynamic domain did.
+	 *
+	 * Public, and itself called via $this->loader on 'init' rather than
+	 * directly from the constructor like every other define_*_hooks()
+	 * method here — see the constructor's own comment at that call site
+	 * for why the __() calls below need that deferral.
+	 */
+	public function define_translation_canary_hooks(): void {
+		$canary_translations = array(
+			'Average of the technical and content scores across analyzed pages.' => __( 'Average of the technical and content scores across analyzed pages.', 'abds-seo' ),
+			'Average content score across analyzed pages.' => __( 'Average content score across analyzed pages.', 'abds-seo' ),
+			'Leave blank to use the Global title template.' => __( 'Leave blank to use the Global title template.', 'abds-seo' ),
+			'Enter a focus keyword to see block-level recommendations.' => __( 'Enter a focus keyword to see block-level recommendations.', 'abds-seo' ),
+			'Add the focus keyword to the page title.'     => __( 'Add the focus keyword to the page title.', 'abds-seo' ),
+			'Mention the keyword in the first 100 words of the text.' => __( 'Mention the keyword in the first 100 words of the text.', 'abds-seo' ),
+			/* translators: %d: word count -- this is only a canary lookup by exact msgid, never actually rendered with a real count. */
+			'This page is under %d words — consider expanding it.' => __( 'This page is under %d words — consider expanding it.', 'abds-seo' ),
+			'The title exceeds the recommended length (60 characters).' => __( 'The title exceeds the recommended length (60 characters).', 'abds-seo' ),
+		);
+
+		$canary = new ABDS_Translation_Canary(
+			'abds-seo',
+			ABDS_SEO_VERSION,
+			$canary_translations,
+			array(
+				'notice_message'    => __( "This plugin's translation for your site's language appears to be installed, but some screens are still showing in English. Try re-downloading translations (Dashboard → Updates → \"Update translations\") to see if that resolves it.", 'abds-seo' ),
+				'dismiss_label'     => __( 'Got it, dismiss', 'abds-seo' ),
+				'permission_denied' => __( 'You do not have permission to perform this action.', 'abds-seo' ),
+			),
+			ABDS_SEO_Activator::CAPABILITY
+		);
+		$canary->register_hooks();
 	}
 
 	/**

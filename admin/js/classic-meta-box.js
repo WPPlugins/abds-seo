@@ -32,6 +32,11 @@
 	const RING_RADIUS = 26;
 	const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 	const RING_ANIMATION_MS = 600;
+	// 1.5: the toggle event fires on every open AND close, so a fast
+	// double-toggle (or a user idly clicking it) must not queue one
+	// request per event -- only the LAST state within this window is
+	// ever sent.
+	const PREFERENCE_SAVE_DEBOUNCE_MS = 800;
 
 	const L10N = window.abdsSeoClassicMeta || {
 		noTitle: '(No title)',
@@ -42,6 +47,8 @@
 		fixCounterTemplate: 'Fixed %1$d of %2$d',
 		previewUrl: '',
 		restNonce: '',
+		breakdownOpen: true,
+		uiPreferencesUrl: '',
 	};
 
 	let measureCtx = null;
@@ -234,7 +241,9 @@
 			'<span class="abds-seo-fix-counter" data-abds-seo-fix-counter></span>' +
 			'</span>' +
 			'</div>' +
-			'<details class="abds-seo-score-breakdown" data-abds-seo-score-breakdown>' +
+			'<details class="abds-seo-score-breakdown" data-abds-seo-score-breakdown' +
+			( L10N.breakdownOpen ? ' open' : '' ) +
+			'>' +
 			'<summary class="abds-seo-score-breakdown__summary">' +
 			L10N.breakdownLabel +
 			'</summary>' +
@@ -749,6 +758,99 @@
 		} );
 	}
 
+	/**
+	 * Saves one named UI preference through the shared store (1.5) —
+	 * debounced per key, so rapid toggling of the same control (the
+	 * 'toggle' event fires on every open AND close) queues at most one
+	 * request, carrying only the LATEST value once things settle, not one
+	 * request per event. A failed save is neither thrown (this is a UI
+	 * preference, not something worth breaking the page over) nor
+	 * silently swallowed (console.warn leaves a real trace instead of a
+	 * rejected promise nobody ever sees).
+	 *
+	 * @param {string}  key   Preference name (must be a name ABDS_SEO_UI_Preferences::DEFAULTS knows).
+	 * @param {*}       value New value.
+	 */
+	const saveUiPreference = ( function () {
+		const timers = {};
+
+		return function ( key, value ) {
+			if ( ! L10N.uiPreferencesUrl ) {
+				return;
+			}
+
+			if ( timers[ key ] ) {
+				window.clearTimeout( timers[ key ] );
+			}
+
+			timers[ key ] = window.setTimeout( function () {
+				delete timers[ key ];
+
+				fetch( L10N.uiPreferencesUrl, {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'X-WP-Nonce': L10N.restNonce,
+					},
+					credentials: 'same-origin',
+					body: JSON.stringify( { key: key, value: value } ),
+				} )
+					.then( function ( response ) {
+						if ( ! response.ok ) {
+							// eslint-disable-next-line no-console
+							console.warn(
+								'ABDS SEO: could not save the "' +
+									key +
+									'" preference (HTTP ' +
+									response.status +
+									').'
+							);
+						}
+					} )
+					.catch( function ( error ) {
+						// eslint-disable-next-line no-console
+						console.warn(
+							'ABDS SEO: could not save the "' + key + '" preference.',
+							error
+						);
+					} );
+			}, PREFERENCE_SAVE_DEBOUNCE_MS );
+		};
+	} )();
+
+	/**
+	 * Persists the user's own open/closed choice for the score-breakdown
+	 * disclosure (SEO-TZ 1.2/1.5) — the native <details> element already
+	 * reflects the new state instantly on its own; this only needs to
+	 * survive a reload. Listens once on the container (event delegation)
+	 * rather than per-element, since ensureLiveResultSkeleton() can
+	 * (re)build the <details> node after the page first loads.
+	 *
+	 * @param {ParentNode} root Search root (document, matching setupLiveRecalculation()).
+	 */
+	function setupBreakdownTogglePersistence( root ) {
+		if ( ! L10N.uiPreferencesUrl ) {
+			return;
+		}
+
+		root.addEventListener(
+			'toggle',
+			function ( event ) {
+				const details = event.target;
+				if (
+					! details ||
+					! details.matches ||
+					! details.matches( '[data-abds-seo-score-breakdown]' )
+				) {
+					return;
+				}
+
+				saveUiPreference( 'score_breakdown_open', details.open );
+			},
+			true // Capture: 'toggle' does not bubble.
+		);
+	}
+
 	document.addEventListener( 'DOMContentLoaded', function () {
 		const root = document.querySelector( '[data-abds-seo-snippet]' );
 		if ( root ) {
@@ -777,5 +879,7 @@
 		if ( document.querySelector( '[data-abds-seo-live-result]' ) ) {
 			setupLiveRecalculation( document );
 		}
+
+		setupBreakdownTogglePersistence( document );
 	} );
 } )();
