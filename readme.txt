@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.12.1
+Stable tag: 0.12.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,13 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 
 == Changelog ==
 
+= 0.12.2 =
+* The site-identity self-heal that runs at plugin boot no longer queries the database on every page load once a site is healed — it's now gated by a version flag, matching how every anonymous frontend request is meant to cost nothing extra.
+* No longer calls the ABDS SEO Pro add-on by a hardcoded function name when reconciling a shared site identity; fires a plain internal event instead, so any installed add-on (not just one specific one) can react.
+* The 0.12.1 sitemap self-repair now confirms the sitemap URL itself actually returns a 200 response with XML content before switching off WordPress's own built-in sitemap or adding the `Sitemap:` line to `robots.txt` — previously it trusted that the address was registered, which was usually but not always the same thing as the address working. This does not check that the sitemap's contents are complete, only that the address itself responds correctly.
+* New: a robots.txt editor in the admin (free) — edit and save custom content right from the Indexing screen, or revert to WordPress's default output. Never creates or changes a physical robots.txt file: if one already exists in the site root, WordPress serves that file directly, and the editor tells you so instead of silently doing nothing.
+* Fixed: saving custom robots.txt content no longer loses the Sitemap line WordPress itself had added.
+
 = 0.12.1 =
 * Fixed: updating the plugin in place (without deactivating and reactivating it) could leave a site with no XML sitemap at all — `/sitemap.xml` returned a 404, and WordPress's own built-in sitemap stayed switched off because this plugin had already told it to stand down. The sitemap now repairs itself automatically the next time an admin opens any wp-admin page, and WordPress's own sitemap is never switched off unless this plugin's sitemap is confirmed to actually be working — a site should never end up with no sitemap at all.
 * Fixed: `robots.txt` didn't declare where the sitemap lives. It now does, once the sitemap above is confirmed working.
@@ -156,9 +163,6 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
-
-= 0.12.1 =
-Fixes a bug where updating in place (without reactivating) could leave a site with no XML sitemap at all. Update now — the sitemap repairs itself automatically on your next admin visit, no action needed.
 
 = 0.12.0 =
 New "Site Audit" screen with live progress: run every check on every page at once and watch results fill in. Always finishes, even on pages that fail to load. "SEO Audit" is renamed "Reports" (same data).

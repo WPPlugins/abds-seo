@@ -39,6 +39,7 @@ class ABDS_SEO_Core {
 		$this->define_api_hooks();
 		$this->define_frontend_hooks();
 		$this->define_sitemap_hooks();
+		$this->define_robots_editor_hooks();
 		$this->define_admin_hooks();
 	}
 
@@ -115,8 +116,10 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-generator.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-controller.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-robots-txt-checker.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-robots-editor.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-rewrite-flush.php';
 
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-site-identity.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-status-names.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-response.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/license/class-abds-seo-license-store.php';
@@ -240,6 +243,20 @@ class ABDS_SEO_Core {
 		$priority = new ABDS_SEO_Priority_Service();
 		$priority->register_hooks( $this->loader );
 
+		// Self-heals a site stuck in the pre-ABDS_Site_Identity broken state
+		// as of this plugin's very next boot after updating -- not whenever
+		// the daily license-check cron next happens to fire, which could be
+		// most of a day away. Gated by an autoloaded version flag (same
+		// idiom as CAPS_VERSION_OPTION/maybe_upgrade_caps() elsewhere in
+		// this codebase), NOT run unconditionally on every boot: the
+		// earlier reasoning here ("a single get_option() that returns
+		// immediately" is cheap) missed that ABDS_Site_Identity::OPTION is
+		// deliberately non-autoloaded, so that "single get_option()" was a
+		// real extra DB query on every request -- including anonymous
+		// frontend hits, which readme.txt promises this plugin never slows
+		// down. See ABDS_SEO_License_Store::maybe_heal_instance_hash().
+		$this->loader->add_action( 'plugins_loaded', 'ABDS_SEO_License_Store', 'maybe_heal_instance_hash' );
+
 		$license_scheduler = new ABDS_SEO_License_Scheduler();
 		$license_scheduler->register_hooks( $this->loader );
 
@@ -316,6 +333,16 @@ class ABDS_SEO_Core {
 	protected function define_sitemap_hooks(): void {
 		$sitemap = new ABDS_SEO_Sitemap_Controller();
 		$sitemap->register_hooks( $this->loader );
+	}
+
+	/**
+	 * Queues the robots.txt editor's `robots_txt` filter — unconditionally,
+	 * same reasoning as define_sitemap_hooks(): a robots.txt request can
+	 * arrive on the front end at any time, not just from wp-admin.
+	 */
+	protected function define_robots_editor_hooks(): void {
+		$robots_editor = new ABDS_SEO_Robots_Editor();
+		$robots_editor->register_hooks( $this->loader );
 	}
 
 	/**

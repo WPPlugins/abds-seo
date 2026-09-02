@@ -3,7 +3,7 @@
         'name' => 'abds-seo/abds-seo',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '454b121f42ef30dd524b38751dbc9697aae90e12',
+        'reference' => '1e1c623438db73aad7b6df91ae3cc33e3dd0a549',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'abds-seo/abds-seo' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '454b121f42ef30dd524b38751dbc9697aae90e12',
+            'reference' => '1e1c623438db73aad7b6df91ae3cc33e3dd0a549',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

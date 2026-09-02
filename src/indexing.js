@@ -14,8 +14,15 @@ import {
 	useEffect,
 	useState,
 } from '@wordpress/element';
-import { Notice, Spinner, TabPanel } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import {
+	Button,
+	Modal,
+	Notice,
+	Spinner,
+	TabPanel,
+	TextareaControl,
+} from '@wordpress/components';
+import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { BentoCard } from './shared/bento-card';
 import { SaveButton } from './shared/save-button';
@@ -137,25 +144,95 @@ function SitemapTab() {
 }
 
 /**
- * The Robots.txt tab: view-only (F2.7 free tier is read-only at the API
- * level too, not just the UI) — the live file's content plus three pure
- * checks (sitemap declared, /wp-admin/ blocked, no site-wide blanket
- * disallow), and the same competitor-conflict warning the Sitemap tab
- * shows.
+ * The Robots.txt tab: the live file's content plus three pure checks
+ * (sitemap declared, /wp-admin/ blocked, no site-wide blanket disallow),
+ * the same competitor-conflict warning the Sitemap tab shows, and — new —
+ * an editor for the plugin's own virtual robots.txt. A physical robots.txt
+ * file in the site root always wins the editor argument: WordPress serves
+ * that file directly and never calls the `robots_txt` filter this editor
+ * relies on, so the field is replaced with an honest warning instead of a
+ * form that would silently do nothing.
  *
  * @return {JSX.Element} The tab.
  */
 function RobotsTxtTab() {
 	const [ data, setData ] = useState( null );
 	const [ loadError, setLoadError ] = useState( null );
+	const [ draft, setDraft ] = useState( '' );
+	const [ saveStatus, runSave ] = useSaveStatus();
+	const [ notice, setNotice ] = useState( null );
+	const [ pendingConfirm, setPendingConfirm ] = useState( null );
+
+	const load = useCallback( () => {
+		return apiFetch( { path: '/abds-seo/v1/robots-txt' } )
+			.then( ( fresh ) => {
+				setData( fresh );
+				setDraft( fresh.editor.content );
+				return fresh;
+			} )
+			.catch( () => {
+				setLoadError(
+					__( 'Could not load robots.txt.', 'abds-seo' )
+				);
+			} );
+	}, [] );
 
 	useEffect( () => {
-		apiFetch( { path: '/abds-seo/v1/robots-txt' } )
-			.then( setData )
-			.catch( () =>
-				setLoadError( __( 'Could not load robots.txt.', 'abds-seo' ) )
+		load();
+	}, [ load ] );
+
+	const submit = async ( confirmDisallowAll ) => {
+		setNotice( null );
+		try {
+			const result = await runSave( () =>
+				apiFetch( {
+					path: '/abds-seo/v1/robots-txt',
+					method: 'POST',
+					data: {
+						content: draft,
+						confirm_disallow_all: confirmDisallowAll,
+					},
+				} )
 			);
-	}, [] );
+
+			if ( result.needs_confirmation ) {
+				setPendingConfirm( result );
+				return;
+			}
+
+			setPendingConfirm( null );
+			setData( result );
+			setDraft( result.editor.content );
+		} catch ( err ) {
+			setNotice( {
+				status: 'error',
+				text:
+					err?.message ||
+					__( 'Could not save robots.txt.', 'abds-seo' ),
+			} );
+		}
+	};
+
+	const restoreDefault = async () => {
+		setNotice( null );
+		try {
+			const result = await runSave( () =>
+				apiFetch( {
+					path: '/abds-seo/v1/robots-txt/restore-default',
+					method: 'POST',
+				} )
+			);
+			setData( result );
+			setDraft( result.editor.content );
+		} catch ( err ) {
+			setNotice( {
+				status: 'error',
+				text:
+					err?.message ||
+					__( 'Could not restore the default.', 'abds-seo' ),
+			} );
+		}
+	};
 
 	if ( loadError ) {
 		return (
@@ -224,20 +301,111 @@ function RobotsTxtTab() {
 								{ __( 'Live content', 'abds-seo' ) }
 							</strong>
 						</p>
-						<pre
-							style={ {
-								background: 'var(--abds-color-bg)',
-								border: '1px solid var(--abds-color-border)',
-								borderRadius: 'var(--abds-radius-card)',
-								padding: 'var(--abds-space-4)',
-								overflow: 'auto',
-							} }
-						>
+						<pre className="abds-seo-robots-preview">
 							{ data.content || __( '(empty file)', 'abds-seo' ) }
 						</pre>
 					</>
 				) }
 			</BentoCard>
+
+			<BentoCard span="full" className="abds-seo-bento-card--form">
+				<h2>{ __( 'Edit robots.txt', 'abds-seo' ) }</h2>
+
+				{ notice && (
+					<Notice
+						status={ notice.status }
+						isDismissible
+						onRemove={ () => setNotice( null ) }
+					>
+						{ notice.text }
+					</Notice>
+				) }
+
+				{ data.editor.has_physical_file ? (
+					<Notice status="warning" isDismissible={ false }>
+						{ sprintf(
+							/* translators: %s: absolute filesystem path to the physical robots.txt file. */
+							__(
+								'A physical robots.txt file exists at %s — WordPress serves that file directly, so changes made here would never take effect. Remove or rename that file to use this editor.',
+								'abds-seo'
+							),
+							data.editor.physical_file_path
+						) }
+					</Notice>
+				) : (
+					<>
+						<p className="description">
+							{ __(
+								'A Sitemap: line pointing at this site’s own sitemap is added automatically and is not part of the text below — it can’t be edited away by accident.',
+								'abds-seo'
+							) }
+						</p>
+
+						<TextareaControl
+							label={ __( 'robots.txt content', 'abds-seo' ) }
+							value={ draft }
+							onChange={ setDraft }
+							rows={ 12 }
+							className="abds-seo-robots-textarea"
+							__nextHasNoMarginBottom
+						/>
+
+						{ data.editor.hints.length > 0 && (
+							<ul className="abds-seo-robots-hints">
+								{ data.editor.hints.map( ( hint ) => (
+									<li key={ hint }>💡 { hint }</li>
+								) ) }
+							</ul>
+						) }
+
+						<p className="abds-seo-robots-actions">
+							<SaveButton
+								status={ saveStatus }
+								onClick={ () => submit( false ) }
+								idleLabel={ __( 'Save changes', 'abds-seo' ) }
+								savingLabel={ __( 'Saving…', 'abds-seo' ) }
+								savedLabel={ __( 'Saved', 'abds-seo' ) }
+							/>{ ' ' }
+							<Button
+								variant="tertiary"
+								disabled={ ! data.editor.has_custom_content }
+								onClick={ restoreDefault }
+							>
+								{ __( 'Restore default', 'abds-seo' ) }
+							</Button>
+						</p>
+					</>
+				) }
+			</BentoCard>
+
+			{ pendingConfirm && (
+				<Modal
+					title={ __( 'This blocks the entire site from crawling', 'abds-seo' ) }
+					onRequestClose={ () => setPendingConfirm( null ) }
+				>
+					<p>
+						{ __(
+							'This robots.txt contains "Disallow: /" under "User-agent: *", which tells every search engine to stop crawling the whole site. This is sometimes intentional — for a staging site, for example — but it will remove the site from search results if it isn’t.',
+							'abds-seo'
+						) }
+					</p>
+					<p className="abds-seo-wizard__actions">
+						<Button
+							variant="tertiary"
+							onClick={ () => setPendingConfirm( null ) }
+						>
+							{ __( 'Cancel', 'abds-seo' ) }
+						</Button>
+						<Button
+							variant="primary"
+							isDestructive
+							onClick={ () => submit( true ) }
+						>
+							{ __( 'Save anyway', 'abds-seo' ) }
+						</Button>
+					</p>
+				</Modal>
+			) }
 		</div>
 	);
 }

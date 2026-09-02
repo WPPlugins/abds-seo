@@ -29,6 +29,25 @@ class ABDS_SEO_Sitemap_Controller {
 	const LAST_GENERATED_OPTION = 'abds_seo_sitemap_last_generated';
 
 	/**
+	 * Caches the real, loopback-verified answer to "does /sitemap.xml
+	 * actually serve XML right now" — same TTL class as
+	 * ABDS_SEO_Robots_Txt_Checker's own loopback cache, so a real
+	 * regression (something starts intercepting the URL) is never
+	 * invisible for longer than an hour, and a healthy site isn't hit
+	 * with a live HTTP request on every page load.
+	 */
+	const VERIFIED_TRANSIENT_KEY = 'abds_seo_sitemap_verified';
+	const VERIFIED_TRANSIENT_TTL = HOUR_IN_SECONDS;
+
+	/**
+	 * Query arg stamped on the plugin's own loopback verification request
+	 * so that request can recognize itself and skip re-verifying (which
+	 * would otherwise recurse: wp_sitemaps_enabled fires on every
+	 * request's init, including the loopback request itself).
+	 */
+	const PROBE_QUERY_ARG = 'abds_seo_sitemap_probe';
+
+	/**
 	 * Competitor detector; consulted on every hook invocation, same as
 	 * ABDS_SEO_Frontend_Output.
 	 *
@@ -67,6 +86,15 @@ class ABDS_SEO_Sitemap_Controller {
 			$loader->add_action( $hook, $this, 'invalidate_cache' );
 		}
 		$loader->add_action( 'update_option_abds_seo_settings', $this, 'invalidate_cache' );
+
+		// permalink_structure_changed fires when an admin re-saves Permalinks
+		// in wp-admin — exactly the action already tried, by hand, on
+		// neborak.com.ua. Forcing a fresh verification right then (instead
+		// of waiting out VERIFIED_TRANSIENT_TTL) means that if whatever's
+		// intercepting /sitemap.xml there ever gets resolved, the very next
+		// permalinks save is enough to bring core's sitemap and the
+		// robots.txt line back in sync with reality, not up to an hour later.
+		$loader->add_action( 'permalink_structure_changed', $this, 'invalidate_verified_cache' );
 	}
 
 	/**
@@ -95,61 +123,131 @@ class ABDS_SEO_Sitemap_Controller {
 	/**
 	 * Disables WordPress core's own /wp-sitemap.xml while this plugin's own
 	 * sitemap is ACTUALLY live, so a site never carries two — but never at
-	 * the cost of a site having zero sitemaps. Confirmed live bug
-	 * (neborak.com.ua): the rewrite rule this depends on only takes effect
-	 * after a flush, and on a site that updates in place the flush could
-	 * silently stop firing (see ABDS_SEO_Rewrite_Flush's docblock for the
-	 * exact mechanism) — this filter used to disable core's sitemap
-	 * unconditionally whenever a competitor wasn't detected, regardless of
-	 * whether the plugin's own rule had actually taken effect, leaving the
-	 * site with no working sitemap at all. Now checks the real,
-	 * live rewrite rules for the plugin's own pattern before disabling
-	 * core's; if it isn't there, core's sitemap stays enabled as a
-	 * fallback — a site should never be worse off for having this plugin
-	 * installed than for not having it. Left alone (returns the incoming
-	 * value untouched) when suppressed by a competitor — its own sitemap
-	 * handling should not be second-guessed here.
+	 * the cost of a site having zero sitemaps.
+	 *
+	 * Confirmed live bug (neborak.com.ua), and worse than first understood:
+	 * checking that the rewrite rule merely EXISTS in the rewrite_rules
+	 * option (the previous version of this check) is not the same claim as
+	 * "a request to /sitemap.xml actually gets XML back" — on that site
+	 * something ahead of this plugin (candidates: Polylang, iDance Site
+	 * Builder, the theme — under investigation) intercepts /sitemap.xml and
+	 * sends it to /wp-sitemap.xml before this plugin's handler ever runs,
+	 * while the rule itself stays present in the option the whole time. The
+	 * old check would see the key and confidently disable core's sitemap
+	 * anyway, leaving the site with neither. Now asks the one question that
+	 * actually matters — own_sitemap_is_actually_serving() — a real,
+	 * cached loopback request to the plugin's own /sitemap.xml, same
+	 * pattern ABDS_SEO_Robots_Txt_Checker already uses for /robots.txt.
+	 * Left alone (returns the incoming value untouched) when suppressed by
+	 * a competitor — its own sitemap handling should not be second-guessed
+	 * here.
 	 *
 	 * @param bool $enabled Whether wp-sitemap.xml is currently enabled.
 	 * @return bool
 	 */
 	public function maybe_disable_core_sitemap( $enabled ) {
-		if ( $this->is_suppressed() ) {
+		if ( $this->is_suppressed() || $this->is_probe_request() ) {
 			return $enabled;
 		}
 
-		return $this->own_rewrite_rule_is_live() ? false : $enabled;
+		return $this->own_sitemap_is_actually_serving() ? false : $enabled;
 	}
 
 	/**
-	 * Whether the plugin's own /sitemap.xml rewrite rule is actually
-	 * registered in WordPress's compiled rewrite rules right now — the
-	 * ground truth for whether a request to /sitemap.xml will really reach
-	 * maybe_serve_sitemap(), not just whether add_rewrite_rule() was CALLED
-	 * this request (WordPress only picks up a newly added rule after a
-	 * flush persists it to the rewrite_rules option).
+	 * Whether a request to /sitemap.xml actually gets a real sitemap back
+	 * right now — the ground truth for both maybe_disable_core_sitemap()
+	 * and add_sitemap_line(), replacing the old array_key_exists() check on
+	 * the rewrite_rules option (see maybe_disable_core_sitemap()'s docblock
+	 * for why that check lied on neborak.com.ua: the key can be present
+	 * while something else still intercepts the actual request). Cached —
+	 * a live HTTP round trip on every page load would be its own
+	 * regression.
 	 *
 	 * @return bool
 	 */
-	protected function own_rewrite_rule_is_live(): bool {
-		$rules = get_option( 'rewrite_rules' );
+	protected function own_sitemap_is_actually_serving(): bool {
+		$cached = get_transient( self::VERIFIED_TRANSIENT_KEY );
+		if ( false !== $cached ) {
+			return '1' === $cached;
+		}
 
-		return is_array( $rules ) && array_key_exists( '^sitemap\.xml$', $rules );
+		$verified = $this->probe_sitemap_response();
+		set_transient( self::VERIFIED_TRANSIENT_KEY, $verified ? '1' : '0', self::VERIFIED_TRANSIENT_TTL );
+
+		return $verified;
+	}
+
+	/**
+	 * The actual loopback request: fetches the site's own /sitemap.xml and
+	 * confirms it is a real 200 XML response, not merely reachable. A 200
+	 * with an HTML body (an interceptor's redirect target, a theme 404
+	 * page that returns 200, a caching layer's error page) is treated as
+	 * NOT live — the point of this check is to catch exactly that kind of
+	 * false positive, not just any 200.
+	 *
+	 * Deliberate scope boundary, not an oversight: this catches bug class
+	 * #1 -- something ahead of the plugin intercepts the request entirely,
+	 * so the response is wrong at the transport level (wrong code, wrong
+	 * content-type, an HTML body). It does NOT and cannot catch bug class
+	 * #2 -- a response that is genuinely 200 and genuinely valid XML, but
+	 * incomplete (e.g. missing a language's URLs under Polylang, see the
+	 * planned 0.13.0 language-aware generator). Nothing here should be
+	 * read as covering that second class; it needs the sitemap's actual
+	 * contents inspected, which this transport-level check never does.
+	 *
+	 * Stamped with PROBE_QUERY_ARG so the request this triggers can
+	 * recognize itself via is_probe_request() and skip re-verifying —
+	 * without that, wp_sitemaps_enabled firing on the loopback request's
+	 * own init hook would recurse into another loopback request,
+	 * indefinitely.
+	 *
+	 * @return bool
+	 */
+	protected function probe_sitemap_response(): bool {
+		$url = add_query_arg( self::PROBE_QUERY_ARG, '1', home_url( '/sitemap.xml' ) );
+
+		$response = wp_remote_get( $url, array( 'timeout' => 3 ) );
+
+		if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			return false;
+		}
+
+		$content_type = (string) wp_remote_retrieve_header( $response, 'content-type' );
+		if ( false === stripos( $content_type, 'xml' ) ) {
+			return false;
+		}
+
+		$body = ltrim( (string) wp_remote_retrieve_body( $response ) );
+
+		return 0 === stripos( $body, '<?xml' );
+	}
+
+	/**
+	 * Whether the current request is the plugin's own loopback verification
+	 * probe, not a real visitor or crawler request — see
+	 * probe_sitemap_response()'s docblock for why this guard exists.
+	 *
+	 * @return bool
+	 */
+	protected function is_probe_request(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only recursion guard on the plugin's own outbound loopback request, not user input driving any state change.
+		return isset( $_GET[ self::PROBE_QUERY_ARG ] );
 	}
 
 	/**
 	 * Adds a Sitemap: line to the virtual robots.txt so search engines can
 	 * discover /sitemap.xml without waiting to find a link to it — confirmed
-	 * missing entirely (neborak.com.ua had no Sitemap: line at all). Only
-	 * when the plugin's own sitemap is actually live, same ground-truth
-	 * check as maybe_disable_core_sitemap() — never advertises a URL that
-	 * would 404.
+	 * missing entirely (neborak.com.ua had no Sitemap: line at all, for the
+	 * unrelated reason that the plugin's sitemap was never live there to
+	 * begin with). Only when the plugin's own sitemap is actually live,
+	 * same ground-truth check as maybe_disable_core_sitemap() — never
+	 * advertises a URL that would 404 or silently redirect elsewhere.
 	 *
 	 * @param string $output Existing robots.txt content.
 	 * @return string
 	 */
 	public function add_sitemap_line( $output ) {
-		if ( $this->is_suppressed() || ! $this->own_rewrite_rule_is_live() ) {
+		if ( $this->is_suppressed() || $this->is_probe_request() || ! $this->own_sitemap_is_actually_serving() ) {
 			return $output;
 		}
 
@@ -216,6 +314,17 @@ class ABDS_SEO_Sitemap_Controller {
 	 */
 	public function invalidate_cache(): void {
 		delete_transient( self::TRANSIENT_KEY );
+	}
+
+	/**
+	 * Drops the cached loopback-verification result so the next check
+	 * re-probes /sitemap.xml for real, instead of trusting a result that
+	 * may predate whatever changed. Kept separate from invalidate_cache():
+	 * that one reacts to content changes (the sitemap's own membership),
+	 * this one reacts to routing changes (whether the URL resolves at all).
+	 */
+	public function invalidate_verified_cache(): void {
+		delete_transient( self::VERIFIED_TRANSIENT_KEY );
 	}
 
 	/**

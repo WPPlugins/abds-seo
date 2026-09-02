@@ -1332,3 +1332,24 @@
 	background: var( --abds-color-bg );
 	color: var( --abds-color-text-muted );
 }
+
+.abds-seo-robots-preview {
+	background: var( --abds-color-bg );
+	border: 1px solid var( --abds-color-border );
+	border-radius: var( --abds-radius-card );
+	padding: var( --abds-space-4 );
+	overflow: auto;
+}
+
+.abds-seo-robots-textarea textarea {
+	font-family: Consolas, Monaco, monospace;
+}
+
+.abds-seo-robots-hints {
+	margin: var( --abds-space-3 ) 0 0;
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-robots-actions {
+	margin-top: var( --abds-space-4 );
+}

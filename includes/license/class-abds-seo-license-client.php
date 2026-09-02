@@ -139,11 +139,28 @@ class ABDS_SEO_License_Client {
 			return $this->none();
 		}
 
+		return $this->deactivate_hash( $key, $this->store->instance_hash() );
+	}
+
+	/**
+	 * Deactivates a specific, explicitly given instance hash — unlike
+	 * deactivate(), which always releases the CURRENT hash
+	 * ($this->store->instance_hash()). ABDS_SEO_License_Store's own
+	 * instance-hash migration needs this: it releases a site's now-orphaned
+	 * OLD hash while adopting a different, already-shared one as current,
+	 * so it cannot use instance_hash() to name what to release (that would
+	 * name the hash it's adopting, not the one it's abandoning).
+	 *
+	 * @param string $license_key License key.
+	 * @param string $hash        The exact hash to release.
+	 * @return array
+	 */
+	public function deactivate_hash( string $license_key, string $hash ): array {
 		return $this->post(
 			'deactivate',
 			array(
-				'license_key'        => $key,
-				'site_instance_hash' => $this->store->instance_hash(),
+				'license_key'        => $license_key,
+				'site_instance_hash' => $hash,
 			)
 		);
 	}
