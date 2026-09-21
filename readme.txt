@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.12.4
+Stable tag: 0.12.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.12.5 =
+* Fixed: choosing a post type in SEO → Reports and clicking Filter broke the page with "Cannot load abds-seo-reports" — the filter used a query parameter WordPress reserves for its own admin routing.
 
 = 0.12.4 =
 * New: the Classic Editor meta box now shows the same change history and one-click rollback for the SEO title, meta description, and focus keyword as the Gutenberg sidebar already had.

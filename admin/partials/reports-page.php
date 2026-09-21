@@ -28,7 +28,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	$filters = array(
 		'date_from' => isset( $_GET['date_from'] ) ? sanitize_text_field( wp_unslash( $_GET['date_from'] ) ) : '',
 		'date_to'   => isset( $_GET['date_to'] ) ? sanitize_text_field( wp_unslash( $_GET['date_to'] ) ) : '',
-		'post_type' => isset( $_GET['post_type'] ) ? sanitize_key( wp_unslash( $_GET['post_type'] ) ) : '',
+		// GET key is 'abds_type', not 'post_type': WordPress's own admin
+		// router treats a real post_type GET value as "this is an edit.php
+		// screen for that type" and calls wp_die("Cannot load %s.") because
+		// this settings page isn't registered under that type's parent slug
+		// (confirmed 2026-09-21: choosing a type and clicking Filter broke
+		// the page). Only the URL param name changed -- $filters['post_type']
+		// (this array's own key) and ABDS_SEO_Reports's expected arg name
+		// are unchanged.
+		'post_type' => isset( $_GET['abds_type'] ) ? sanitize_key( wp_unslash( $_GET['abds_type'] ) ) : '',
 		'min_score' => isset( $_GET['min_score'] ) ? sanitize_text_field( wp_unslash( $_GET['min_score'] ) ) : '',
 		'max_score' => isset( $_GET['max_score'] ) ? sanitize_text_field( wp_unslash( $_GET['max_score'] ) ) : '',
 		'orderby'   => isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : 'content_score',
@@ -53,7 +61,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 					array(
 						'date_from' => $filters['date_from'],
 						'date_to'   => $filters['date_to'],
-						'post_type' => $filters['post_type'],
+						// Key here is the URL param the export link carries;
+						// abds_type, not post_type -- see the read side above.
+						'abds_type' => $filters['post_type'],
 						'min_score' => $filters['min_score'],
 						'max_score' => $filters['max_score'],
 						'orderby'   => $filters['orderby'],
@@ -116,7 +126,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 					<label>
 						<?php esc_html_e( 'Post type', 'abds-seo' ); ?>
-						<select name="post_type">
+						<select name="abds_type">
 							<option value=""><?php esc_html_e( 'All', 'abds-seo' ); ?></option>
 							<?php foreach ( get_post_types( array( 'public' => true ) ) as $post_type ) : ?>
 								<option value="<?php echo esc_attr( $post_type ); ?>" <?php selected( $filters['post_type'], $post_type ); ?>>
