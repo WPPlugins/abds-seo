@@ -7,13 +7,13 @@
  * site creates the value; every other plugin — this one on the next request,
  * or a different product's plugin in the same request — just reads it back.
  *
- * This exists because each ABDS_License_Client-based plugin used to mint its
+ * This exists because each ABDS_License_Client_V2-based plugin used to mint its
  * OWN random instance hash independently, so a site running both a free
  * plugin and its Pro add-on consumed TWO activation slots on the license
  * server for ONE physical site — a max_sites=1 licence could never unlock
  * the paid tier at all (found verifying the ABDS SEO Pro 0.9.1 release,
  * 01Sep26). See ABDS_SEO_License_Store::instance_hash() and
- * ABDS_License_Client::instance_hash() for the two call sites this replaces.
+ * ABDS_License_Client_V2::instance_hash() for the two call sites this replaces.
  *
  * Deliberately NOT derived from the site's URL (home_url()/site_url()): a
  * domain change, an http->https migration, or a stand->prod promotion must
@@ -31,7 +31,24 @@
  * plugin that activates a license (abds-seo, abds-seo-pro, abds-connect-pro,
  * and abds-connect if it ever grows its own activation flow) — the same
  * physical-duplication pattern this codebase already uses for
- * ABDS_License_Client itself. Keep every copy identical.
+ * ABDS_License_Client_V2 itself. Keep every copy identical.
+ *
+ * VERSIONING RULE (2026-09-07, preventive — see class-abds-product-updater.php's
+ * own docblock for the incident this rule comes from). This class is NOT
+ * currently version-suffixed, unlike ABDS_Product_Updater_V2 and
+ * ABDS_License_Client_V2 — its public surface is a single zero-argument
+ * static method (get_hash()) that has never changed shape since this file
+ * was created, so there is nothing today for two products' independently
+ * released copies to disagree about. That is a fact about this class's
+ * history, not a permanent exemption: the FIRST incompatible change to its
+ * public contract (a required constructor, a changed method signature,
+ * anything another product's code would call differently) must rename the
+ * class to a version suffix (ABDS_Site_Identity_V2) IN THE SAME RELEASE as
+ * the change, in every product carrying a copy, before any of them ship.
+ * On any site running more than one ABDS plugin, only ONE copy of this file
+ * actually defines the class (class_exists() guard below) — never
+ * necessarily the copy belonging to whichever plugin was updated most
+ * recently.
  *
  * @package ABDS
  */
@@ -44,10 +61,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 // request (e.g. the free plugin's own require alongside this add-on's) --
 // each is a SEPARATE file on disk, so require_once's own dedup (by path)
 // does not stop a second copy from re-declaring the class. Guarded the same
-// way ABDS_License_Client's file already is, for the same reason.
+// way ABDS_License_Client_V2's file already is, for the same reason.
 if ( ! class_exists( 'ABDS_Site_Identity' ) ) :
 
-	// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- deliberately ABDS_, not ABDS_SEO_: shared across every ABDS product, matching ABDS_License_Client's own naming for the same reason.
+	// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- deliberately ABDS_, not ABDS_SEO_: shared across every ABDS product, matching ABDS_License_Client_V2's own naming for the same reason.
 	/**
 	 * Cross-product per-site identity.
 	 */

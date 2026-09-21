@@ -554,6 +554,68 @@
 	margin-top: 0;
 }
 
+/* One connection-status line (a colored dot + text), used both inside each
+   settings card and, as a link, in the "Connected services" summary above
+   the grid (tasks/2026-09-08-seo-pro-vydymist-servisiv.md). The dot's color
+   comes from the existing good/ok/poor/neutral score palette below, not a
+   separate one -- state is the same kind of signal as a score band. */
+.abds-seo-service-state {
+	display: flex;
+	align-items: center;
+	gap: var( --abds-space-2 );
+	margin: 0 0 var( --abds-space-3 );
+	font-size: var( --abds-font-size-base );
+	color: var( --abds-color-text-muted );
+}
+
+a.abds-seo-service-state--link {
+	text-decoration: none;
+	color: inherit;
+}
+
+a.abds-seo-service-state--link:hover span:last-child {
+	text-decoration: underline;
+}
+
+.abds-seo-service-dot {
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	border-radius: var( --abds-radius-pill );
+	background: var( --abds-color-border-strong );
+}
+
+.abds-seo-service-dot.is-good {
+	background: var( --abds-color-good-text );
+}
+
+.abds-seo-service-dot.is-caution {
+	background: var( --abds-color-ok-text );
+}
+
+.abds-seo-service-dot.is-poor {
+	background: var( --abds-color-poor-text );
+}
+
+.abds-seo-service-dot.is-neutral {
+	background: var( --abds-color-border-strong );
+}
+
+/* The summary card itself is a normal .abds-seo-bento-card (see Card in
+   admin-shared.js) -- only its list needs its own rules. */
+.abds-seo-connected-services__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 220px, 1fr ) );
+	gap: var( --abds-space-1 ) var( --abds-space-6 );
+}
+
+.abds-seo-connected-services__list .abds-seo-service-state {
+	margin: 0;
+}
+
 /* A vertical list of toggle / checkbox rows (the CRO card's switches, the popup
    card's post-type checkboxes). @wordpress/components reset every control's own
    margin to 0, so without an owner the row gap collapses — and any row that

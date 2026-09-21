@@ -341,3 +341,43 @@
 		animation: none;
 	}
 }
+
+/*
+ * Priority 4.2 (2026-09-07): the change-history list, same class names and
+ * visual language as src/style.css's Gutenberg-sidebar version
+ * (.abds-seo-history-*) so the two surfaces read as one feature, not two.
+ */
+.abds-seo-history-entry {
+	border-bottom: 1px solid var( --abds-color-border, #dcdcde );
+	padding: 8px 0;
+}
+
+.abds-seo-history-entry:last-child {
+	border-bottom: none;
+}
+
+.abds-seo-history-meta {
+	color: var( --abds-color-text-muted, #50575e );
+	font-size: 12px;
+	margin-bottom: 4px;
+}
+
+.abds-seo-history-values {
+	font-size: 13px;
+	margin-bottom: 6px;
+	overflow-wrap: break-word;
+}
+
+.abds-seo-history-before {
+	color: var( --abds-color-poor-text, #b32d2e );
+	text-decoration: line-through;
+}
+
+.abds-seo-history-after {
+	color: var( --abds-color-good-text, #007017 );
+}
+
+.abds-seo-history-empty {
+	color: var( --abds-color-text-muted, #50575e );
+	font-style: italic;
+}

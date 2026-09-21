@@ -44,6 +44,7 @@
 		noIssues: 'No issues found for this focus keyword.',
 		scoreLabel: 'SEO score',
 		breakdownLabel: 'What the score is made of',
+		breakdownLabelTemplate: 'What the score is made of (%1$d of %2$d points)',
 		fixCounterTemplate: 'Fixed %1$d of %2$d',
 		previewUrl: '',
 		restNonce: '',
@@ -253,6 +254,32 @@
 	}
 
 	/**
+	 * Replaces the live-result container's content with the "couldn't
+	 * analyze this page" notice — the JS-side counterpart of
+	 * ABDS_SEO_Score_Visibility::render_live_result_markup()'s own null
+	 * branch, using the exact same L10N.unavailableMessage string so PHP's
+	 * initial render and this live update never show different wording.
+	 * Emptying liveRoot means ensureLiveResultSkeleton() correctly rebuilds
+	 * the normal ring/breakdown structure from scratch the next time a
+	 * fetch DOES come back with a real score — its own no-op guard only
+	 * skips rebuilding when a ring element is already present.
+	 *
+	 * @param {HTMLElement} liveRoot The live-result container.
+	 */
+	function renderUnavailableNotice( liveRoot ) {
+		const notice = document.createElement( 'div' );
+		notice.className = 'notice notice-warning inline';
+		notice.setAttribute( 'data-abds-seo-unavailable-notice', '' );
+
+		const message = document.createElement( 'p' );
+		message.textContent = L10N.unavailableMessage || '';
+		notice.appendChild( message );
+
+		liveRoot.innerHTML = '';
+		liveRoot.appendChild( notice );
+	}
+
+	/**
 	 * One-time, explicit-achievement-only confetti burst — the Classic
 	 * Editor counterpart of sidebar.js's useAchievementConfetti(). Same
 	 * rationale: fires only on the actual transition into the 'good' band,
@@ -346,15 +373,36 @@
 	 * class-abds-seo-score-visibility.php so both the initial server render
 	 * and every subsequent live update use the exact same icon/state rules.
 	 *
+	 * points/max (P3, 2026-09-05) are content_score_points/content_score_max
+	 * from the API response — the RAW earned/possible totals these rows sum
+	 * to, deliberately shown in the summary rather than the normalized
+	 * content_score the ring shows (the two no longer match when a check is
+	 * excluded) — see render_score_breakdown_markup()'s own docblock.
+	 *
 	 * @param {HTMLElement} liveRoot  The live-result container.
 	 * @param {Object[]}    breakdown score_breakdown rows from the API response.
+	 * @param {?number}     points    content_score_points, or null/undefined to
+	 *                                fall back to the plain (non-templated) label.
+	 * @param {?number}     max       content_score_max.
 	 */
-	function renderScoreBreakdown( liveRoot, breakdown ) {
+	function renderScoreBreakdown( liveRoot, breakdown, points, max ) {
 		const list = liveRoot.querySelector(
 			'[data-abds-seo-score-breakdown-list]'
 		);
 		if ( ! list || ! breakdown ) {
 			return;
+		}
+
+		const summary = liveRoot.querySelector(
+			'[data-abds-seo-score-breakdown] > summary'
+		);
+		if ( summary ) {
+			summary.textContent =
+				'number' === typeof points && 'number' === typeof max
+					? L10N.breakdownLabelTemplate
+							.replace( '%1$d', String( points ) )
+							.replace( '%2$d', String( max ) )
+					: L10N.breakdownLabel;
 		}
 
 		list.innerHTML = '';
@@ -408,7 +456,15 @@
 	 * confetti, under prefers-reduced-motion.
 	 *
 	 * @param {HTMLElement} liveRoot The [data-abds-seo-live-result] container.
-	 * @param {number}      score    New 0-100 score.
+	 * @param {number}      score    New score — ALWAYS 0-100 (P3, 2026-09-05):
+	 *                               ABDS_SEO_Content_Analyzer normalizes at the
+	 *                               point the score is born, specifically so
+	 *                               this ring (and every other consumer) never
+	 *                               has to know that a post lacking images/
+	 *                               links scores against a smaller raw
+	 *                               denominator internally. See
+	 *                               renderScoreBreakdown() for the raw "N of M
+	 *                               points" figure that DOES vary.
 	 * @param {?number}     postId   Current post ID (confetti dedup scope).
 	 */
 	function animateScoreRing( liveRoot, score, postId ) {
@@ -697,6 +753,16 @@
 						return;
 					}
 
+					// P3 (2026-09-04): content_score === null means the
+					// analysis genuinely couldn't read the page's content —
+					// show the "couldn't analyze" notice instead of a ring
+					// silently showing "0" and an empty, falsely-reassuring
+					// recommendations list.
+					if ( null === result.content_score ) {
+						renderUnavailableNotice( liveRoot );
+						return;
+					}
+
 					ensureLiveResultSkeleton( liveRoot );
 
 					const nextRecommendations = result.recommendations || [];
@@ -722,7 +788,12 @@
 						nextRecommendations
 					);
 					animateScoreRing( liveRoot, result.content_score, postId );
-					renderScoreBreakdown( liveRoot, result.score_breakdown );
+					renderScoreBreakdown(
+						liveRoot,
+						result.score_breakdown,
+						result.content_score_points,
+						result.content_score_max
+					);
 
 					newlyResolved.forEach( function ( entry ) {
 						window.setTimeout( function () {
@@ -851,6 +922,183 @@
 		);
 	}
 
+	/**
+	 * Priority 4.2 (2026-09-07): Classic Editor counterpart of sidebar.js's
+	 * ChangesLog panel. Mirrors CHANGE_TYPE_META_KEY there, but maps to
+	 * this file's own [data-abds-seo-field] attribute values (see
+	 * CHANGE_TYPE_FIELD below), not a meta key -- rollback here writes a
+	 * visible DOM field, not post meta directly (the server already wrote
+	 * post meta before this response came back; see undo_change() /
+	 * render_classic_history_markup()'s own docblock).
+	 *
+	 * Rendered with plain DOM calls (formatHistoryDate/renderChangesLogEntry/
+	 * setupChangesLog below), not as a React component, and NOT because this
+	 * file "already is" vanilla JS elsewhere -- that consistency argument
+	 * proves nothing on its own. The actual reason: this classic-editor
+	 * screen loads zero React today (this whole file has none). A React root
+	 * just for this one small list would mean pulling React onto every
+	 * classic-editor page load, for every site, whether or not Pro's own
+	 * React-based panels (abds-seo-pro/src/classic-panels.js, gated on Pro
+	 * being active) are even present on that screen.
+	 *
+	 * @param {string} mysqlDatetime A 'Y-m-d H:i:s' string.
+	 * @return {string} A locale-formatted date, or the input unchanged.
+	 */
+	function formatHistoryDate( mysqlDatetime ) {
+		const date = new Date( String( mysqlDatetime ).replace( ' ', 'T' ) );
+		return isNaN( date.getTime() ) ? mysqlDatetime : date.toLocaleString();
+	}
+
+	// Mirrors sidebar.js's CHANGE_TYPE_META_KEY, but targets this file's own
+	// [data-abds-seo-field] values instead of a post-meta key -- the two
+	// surfaces restore the SAME field, just through different mechanisms
+	// (editEntityRecord() there, a direct DOM .value assignment here).
+	const CHANGE_TYPE_FIELD = {
+		seo_title: 'title',
+		meta_description: 'description',
+		focus_keyword: 'keyword',
+		ai_applied_meta_description: 'description',
+	};
+
+	/**
+	 * Renders one changes-log entry as a DOM node -- createElement/textContent
+	 * throughout (matching this file's own established pattern elsewhere,
+	 * e.g. renderRecommendation()), never innerHTML with entry field values:
+	 * before_value/after_value/user_name are real, unescaped user/API data.
+	 *
+	 * @param {Object}   entry  One /changes-log list item.
+	 * @param {Function} onUndo Called with entry.id when "Roll back" is clicked.
+	 * @return {HTMLElement} The entry's DOM node.
+	 */
+	function renderChangesLogEntry( entry, onUndo ) {
+		const wrap = document.createElement( 'div' );
+		wrap.className = 'abds-seo-history-entry';
+
+		const meta = document.createElement( 'div' );
+		meta.className = 'abds-seo-history-meta';
+		const labels = L10N.historyChangeTypeLabels || {};
+		let metaText =
+			( labels[ entry.change_type ] || entry.change_type ) +
+			' — ' +
+			formatHistoryDate( entry.created_at );
+		if ( entry.user_name ) {
+			metaText += ' (' + entry.user_name + ')';
+		}
+		meta.textContent = metaText;
+		wrap.appendChild( meta );
+
+		const values = document.createElement( 'div' );
+		values.className = 'abds-seo-history-values';
+		const emptyLabel = L10N.historyEmptyValue || '(empty)';
+
+		const before = document.createElement( 'span' );
+		before.className = 'abds-seo-history-before';
+		before.textContent = entry.before_value || emptyLabel;
+		values.appendChild( before );
+
+		values.appendChild( document.createTextNode( ' → ' ) );
+
+		const after = document.createElement( 'span' );
+		after.className = 'abds-seo-history-after';
+		after.textContent = entry.after_value || emptyLabel;
+		values.appendChild( after );
+
+		wrap.appendChild( values );
+
+		const button = document.createElement( 'button' );
+		button.type = 'button';
+		button.className = 'button button-secondary';
+		button.textContent = L10N.historyRollBack || 'Roll back';
+		button.addEventListener( 'click', function () {
+			button.disabled = true;
+			onUndo( entry.id ).finally( function () {
+				button.disabled = false;
+			} );
+		} );
+		wrap.appendChild( button );
+
+		return wrap;
+	}
+
+	/**
+	 * Wires the change-history <details> panel: fetches the log once on
+	 * load (native <details> stays cheap to have on the page even if the
+	 * user never opens it -- no lazy-fetch-on-toggle here, unlike
+	 * SerpCompetitorsPanel's Gutenberg counterpart, since this list is
+	 * already fetched, not billed per-request against a paid API).
+	 *
+	 * @param {Document} scope Document (or a fragment) to search within.
+	 */
+	function setupChangesLog( scope ) {
+		const container = scope.querySelector( '[data-abds-seo-history]' );
+		const list = container
+			? container.querySelector( '[data-abds-seo-history-list]' )
+			: null;
+
+		if ( ! container || ! list || ! L10N.changesLogUrl ) {
+			return;
+		}
+
+		function renderList( entries ) {
+			list.innerHTML = '';
+			if ( ! entries || 0 === entries.length ) {
+				const empty = document.createElement( 'p' );
+				empty.className = 'abds-seo-history-empty';
+				empty.textContent =
+					L10N.historyEmpty || 'The change history is empty.';
+				list.appendChild( empty );
+				return;
+			}
+			entries.forEach( function ( entry ) {
+				list.appendChild( renderChangesLogEntry( entry, handleUndo ) );
+			} );
+		}
+
+		function fetchLog() {
+			return fetch( L10N.changesLogUrl, {
+				headers: { 'X-WP-Nonce': L10N.restNonce },
+			} )
+				.then( function ( response ) {
+					return response.ok ? response.json() : [];
+				} )
+				.then( renderList )
+				.catch( function () {} );
+		}
+
+		function handleUndo( id ) {
+			return fetch( L10N.changesLogUndoBaseUrl + '/' + id + '/undo', {
+				method: 'POST',
+				headers: { 'X-WP-Nonce': L10N.restNonce },
+			} )
+				.then( function ( response ) {
+					return response.json();
+				} )
+				.then( function ( result ) {
+					const fieldName = CHANGE_TYPE_FIELD[ result.change_type ];
+					const target = fieldName
+						? document.querySelector(
+								'[data-abds-seo-field="' + fieldName + '"]'
+						  )
+						: null;
+					if ( target ) {
+						target.value = result.restored_value || '';
+						// A scripted .value assignment fires no native event
+						// on its own -- this is what setupLiveRecalculation()'s
+						// own 'input' listener (and the char-count/gauge
+						// listener below) are wired to react to, so a
+						// rollback re-triggers the same live recalculation a
+						// manual edit would, through the exact same path.
+						target.dispatchEvent(
+							new Event( 'input', { bubbles: true } )
+						);
+					}
+					return fetchLog();
+				} );
+		}
+
+		fetchLog();
+	}
+
 	document.addEventListener( 'DOMContentLoaded', function () {
 		const root = document.querySelector( '[data-abds-seo-snippet]' );
 		if ( root ) {
@@ -881,5 +1129,6 @@
 		}
 
 		setupBreakdownTogglePersistence( document );
+		setupChangesLog( document );
 	} );
 } )();

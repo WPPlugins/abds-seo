@@ -87,7 +87,15 @@ class ABDS_SEO_Score_Visibility {
 	 * @param WP_Post $post      Post being edited.
 	 */
 	public function maybe_add_classic_meta_box( string $post_type, $post ): void {
-		if ( ! $this->classic_meta_box_applies( $post_type, $post instanceof WP_Post ? $post : null ) ) {
+		if ( ! ( $post instanceof WP_Post ) || ! in_array( $post_type, get_post_types( array( 'public' => true ) ), true ) ) {
+			return;
+		}
+
+		if ( ! current_user_can( ABDS_SEO_Activator::CONTENT_CAPABILITY ) || ! current_user_can( 'edit_post', $post->ID ) ) {
+			return;
+		}
+
+		if ( use_block_editor_for_post( $post ) ) {
 			return;
 		}
 
@@ -99,34 +107,6 @@ class ABDS_SEO_Score_Visibility {
 			'side',
 			'high'
 		);
-	}
-
-	/**
-	 * Single source of truth for whether the classic meta box belongs on
-	 * this post/post-type: public post type, the current user can see and
-	 * edit this specific post, and the screen genuinely isn't using the
-	 * block editor. Both maybe_add_classic_meta_box() (registration) and
-	 * enqueue_classic_meta_box_assets() (its CSS/JS) call this same check —
-	 * confirmed live bug, fixed here: those two used to check different,
-	 * narrower conditions (asset loading skipped the public-post-type and
-	 * capability checks entirely), so on a non-public post type like
-	 * `partner` the meta box correctly never registered while its CSS/JS
-	 * loaded anyway, for every visitor regardless of capability.
-	 *
-	 * @param string       $post_type Post type of the current screen.
-	 * @param WP_Post|null $post      Post being edited, or null when there isn't one yet.
-	 * @return bool
-	 */
-	protected function classic_meta_box_applies( string $post_type, ?WP_Post $post ): bool {
-		if ( ! ( $post instanceof WP_Post ) || ! in_array( $post_type, get_post_types( array( 'public' => true ) ), true ) ) {
-			return false;
-		}
-
-		if ( ! current_user_can( ABDS_SEO_Activator::CONTENT_CAPABILITY ) || ! current_user_can( 'edit_post', $post->ID ) ) {
-			return false;
-		}
-
-		return ! use_block_editor_for_post( $post );
 	}
 
 	/**
@@ -182,6 +162,19 @@ class ABDS_SEO_Score_Visibility {
 
 		echo '</div>';
 
+		// CROSS-PRODUCT CONTRACT (Priority 4.1, 2026-09-07): data-abds-seo-field="keyword"
+		// on this specific input is read directly by ABDS SEO Pro's own classic-editor
+		// panels bundle (abds-seo-pro/src/classic-panels.js) to track the live-typed
+		// keyword and to write a chosen suggestion back in, since Classic Editor has no
+		// wp.data/entity-record layer for Pro to hook into instead — the same "shared
+		// symbol across independently-released products" hazard the 2026-09-07
+		// ABDS_Product_Updater_V2 incident was about, except the shared thing here is a
+		// markup attribute, not a class name. Renaming, removing, or relocating this
+		// attribute (or the element it's on) silently breaks Pro's classic panels on
+		// every site running both, with no shared test to catch it, since the two
+		// plugins are separate repos. Coordinate any change with abds-seo-pro's own
+		// classic-panels.js before shipping it — do not treat this as a purely free-
+		// plugin-internal rename.
 		printf(
 			'<p class="abds-seo-classic-field"><label for="abds-seo-classic-focus-keyword"><strong>%1$s</strong></label><br><input type="text" id="abds-seo-classic-focus-keyword" name="abds_seo_classic_focus_keyword" class="widefat" data-abds-seo-field="keyword" value="%2$s"></p>',
 			esc_html__( 'Focus keyword', 'abds-seo' ),
@@ -203,7 +196,38 @@ class ABDS_SEO_Score_Visibility {
 
 		echo '</div>';
 
+		$this->render_classic_history_markup( $post->ID );
+
 		$this->print_dashboard_link();
+	}
+
+	/**
+	 * Priority 4.2 (2026-09-07): the Classic Editor counterpart of
+	 * sidebar.js's ChangesLog panel — same three tracked fields
+	 * (ABDS_SEO_Changes_Log::TRACKED_META_KEYS), same GET/POST
+	 * /changes-log REST routes, same "Roll back" wording. The one real
+	 * difference is HOW a rollback lands in the visible field: Gutenberg
+	 * calls editEntityRecord() (an entity-record layer Classic Editor
+	 * doesn't have); classic-meta-box.js's own JS instead sets the target
+	 * [data-abds-seo-field] element's .value directly and dispatches a
+	 * real 'input' event, which is what its own debounced live-recalculation
+	 * listener (setupLiveRecalculation()) is already wired to react to —
+	 * a rollback re-triggers the same score refresh a manual edit would,
+	 * with no separate code path.
+	 *
+	 * Server-rendered as an empty, collapsed <details> shell — the list
+	 * itself is always JS-fetched (this meta box's live score/preview are
+	 * already JS-dependent the same way; a no-JS visitor already sees a
+	 * degraded meta box before this).
+	 *
+	 * @param int $post_id Post being edited.
+	 */
+	protected function render_classic_history_markup( int $post_id ): void {
+		printf(
+			'<details class="abds-seo-classic-history" data-abds-seo-history data-abds-seo-history-post-id="%1$d"><summary>%2$s</summary><div data-abds-seo-history-list></div></details>',
+			(int) $post_id,
+			esc_html__( 'Change history', 'abds-seo' )
+		);
 	}
 
 	/**
@@ -219,6 +243,29 @@ class ABDS_SEO_Score_Visibility {
 	 * @param bool  $breakdown_is_open Whether the score-breakdown disclosure should render open.
 	 */
 	protected function render_live_result_markup( array $result, bool $breakdown_is_open ): void {
+		// P3 (2026-09-04): content_score === null means the analysis
+		// genuinely couldn't read the page's content (the content-boundary
+		// fetch found nothing to trust) — casting null to (int) 0 here
+		// would render a ring showing "0" and an empty, falsely-reassuring
+		// "no issues found" list, the exact silent-failure this backlog
+		// item exists to close. See sidebar.js's matching guard for the
+		// Gutenberg side of the same fix.
+		if ( null === $result['content_score'] ) {
+			printf(
+				'<div class="notice notice-warning inline" data-abds-seo-unavailable-notice><p>%s</p></div>',
+				esc_html( self::unavailable_message() )
+			);
+			return;
+		}
+
+		// P3 (2026-09-05): content_score is normalized 0-100 at the point
+		// ABDS_SEO_Content_Analyzer::calculate_score() computes it — this
+		// ring, categorize_score() below, and everything else reading
+		// content_score never need to know that a post lacking images/links
+		// scores against a smaller raw denominator internally. That raw
+		// denominator only surfaces in the breakdown's own "N of M points"
+		// header (render_score_breakdown_markup()), via
+		// content_score_points/content_score_max.
 		$score  = (int) $result['content_score'];
 		$status = ABDS_SEO_Content_Analyzer::categorize_score( $result['content_score'] );
 
@@ -255,7 +302,12 @@ class ABDS_SEO_Score_Visibility {
 			esc_attr( $gradient_id )
 		);
 
-		$this->render_score_breakdown_markup( $result['score_breakdown'] ?? array(), $breakdown_is_open );
+		$this->render_score_breakdown_markup(
+			$result['score_breakdown'] ?? array(),
+			$breakdown_is_open,
+			$result['content_score_points'] ?? null,
+			$result['content_score_max'] ?? null
+		);
 
 		echo '<ul class="abds-seo-classic-recommendations" data-abds-seo-recommendations>';
 		if ( empty( $result['recommendations'] ) ) {
@@ -273,6 +325,24 @@ class ABDS_SEO_Score_Visibility {
 	}
 
 	/**
+	 * The one canonical "content_score is null" message — shared by this
+	 * class's own PHP render AND classic-meta-box.js's live-update render
+	 * (passed through enqueue_classic_meta_box_assets()'s wp_localize_script),
+	 * so the two never drift into slightly different wording and so
+	 * GlotPress only ever sees this string once, not two near-duplicates.
+	 * Same English source as sidebar.js's matching Notice, for the same
+	 * reason.
+	 *
+	 * @return string
+	 */
+	protected static function unavailable_message(): string {
+		return __(
+			"Could not analyze this page's content. The plugin could not read what a visitor actually sees — the page's template or builder may render content outside what a normal fetch can follow. No SEO score for now.",
+			'abds-seo'
+		);
+	}
+
+	/**
 	 * Renders the "what the score is made of" disclosure (Task A6,
 	 * ABDS-SEO-TZ-SCORE-WOW-093.md) — the Classic Editor counterpart of
 	 * sidebar.js's ScoreBreakdown component, built from the exact same
@@ -281,25 +351,46 @@ class ABDS_SEO_Score_Visibility {
 	 * A plain <details>/<summary>, matching sidebar.js's choice not to pull
 	 * in a JS disclosure widget for this.
 	 *
-	 * Confirmed live measurement (SEO-TZ 1.2): closed by default, this
-	 * reads as an empty 17px line directly under the score ring in the
-	 * 280px column — indistinguishable from broken. Now takes the caller's
-	 * per-user preference instead of always starting closed; see
+	 * Confirmed live measurement (SEO-TZ 1.2): closed by default, this reads
+	 * as an empty 17px line directly under the score ring in the 280px
+	 * column — indistinguishable from broken. Takes the caller's per-user
+	 * preference instead of always starting closed; see
 	 * ABDS_SEO_UI_Preferences for the default (open, key
 	 * 'score_breakdown_open') and how a user's own toggle is remembered.
 	 *
+	 * $points/$max (P3, 2026-09-05) are the RAW earned/possible totals these
+	 * rows sum to — analysis.content_score_points/content_score_max, NOT
+	 * the normalized 0-100 content_score the ring above shows. The two
+	 * deliberately no longer match when a check is excluded (zero images/
+	 * links), so the summary spells out "N of M points" explicitly rather
+	 * than leaving a reader to reconcile a smaller raw total against the
+	 * ring's normalized number on their own. Null when the caller has no
+	 * totals to show (shouldn't happen for a non-empty $breakdown in
+	 * practice, but defensive rather than assuming).
+	 *
 	 * @param array<int, array{key:string, label:string, points:int, max_points:int}> $breakdown Rows from score_breakdown.
 	 * @param bool                                                                    $is_open   Whether to render the disclosure already open.
+	 * @param ?int                                                                    $points    Raw points earned (content_score_points).
+	 * @param ?int                                                                    $max       Raw points possible (content_score_max).
 	 */
-	protected function render_score_breakdown_markup( array $breakdown, bool $is_open ): void {
+	protected function render_score_breakdown_markup( array $breakdown, bool $is_open, ?int $points = null, ?int $max = null ): void {
 		if ( empty( $breakdown ) ) {
 			return;
 		}
 
+		$summary_text = ( null !== $points && null !== $max )
+			? sprintf(
+				/* translators: 1: raw points earned, 2: raw points possible. */
+				__( 'What the score is made of (%1$d of %2$d points)', 'abds-seo' ),
+				$points,
+				$max
+			)
+			: __( 'What the score is made of', 'abds-seo' );
+
 		echo '<details class="abds-seo-score-breakdown" data-abds-seo-score-breakdown' . ( $is_open ? ' open' : '' ) . '>';
 		printf(
 			'<summary class="abds-seo-score-breakdown__summary">%s</summary>',
-			esc_html__( 'What the score is made of', 'abds-seo' )
+			esc_html( $summary_text )
 		);
 		echo '<ul class="abds-seo-score-breakdown__list">';
 
@@ -378,12 +469,12 @@ class ABDS_SEO_Score_Visibility {
 
 	/**
 	 * Enqueues the classic meta box's own vanilla-JS char-count gauges +
-	 * snippet preview, and its CSS — scoped to the exact same
-	 * classic_meta_box_applies() check that gates the meta box's own
-	 * registration, so this can never load where the box itself doesn't
-	 * exist. Nothing else on post.php/post-new.php loads this plugin's
-	 * assets today — ABDS_SEO_Admin::enqueue_assets() only fires on the
-	 * plugin's own admin pages.
+	 * snippet preview, and its CSS — scoped to the exact same "genuinely not
+	 * using the block editor" check maybe_add_classic_meta_box() uses, so
+	 * this never loads on a Gutenberg screen (where the meta box itself
+	 * isn't even registered). Nothing else on post.php/post-new.php loads
+	 * this plugin's assets today — ABDS_SEO_Admin::enqueue_assets() only
+	 * fires on the plugin's own admin pages.
 	 *
 	 * @param string $hook_suffix Current admin page hook.
 	 */
@@ -393,7 +484,7 @@ class ABDS_SEO_Score_Visibility {
 		}
 
 		global $post;
-		if ( ! $this->classic_meta_box_applies( (string) ( $post->post_type ?? '' ), $post instanceof WP_Post ? $post : null ) ) {
+		if ( ! ( $post instanceof WP_Post ) || use_block_editor_for_post( $post ) ) {
 			return;
 		}
 
@@ -409,22 +500,52 @@ class ABDS_SEO_Score_Visibility {
 			'abds-seo-classic-meta-box',
 			'abdsSeoClassicMeta',
 			array(
-				'noTitle'            => __( '(No title)', 'abds-seo' ),
-				'noDescription'      => __( '(No description)', 'abds-seo' ),
-				'noIssues'           => __( 'No issues found for this focus keyword.', 'abds-seo' ),
-				'scoreLabel'         => __( 'SEO score', 'abds-seo' ),
-				'breakdownLabel'     => __( 'What the score is made of', 'abds-seo' ),
+				'noTitle'                 => __( '(No title)', 'abds-seo' ),
+				'noDescription'           => __( '(No description)', 'abds-seo' ),
+				'noIssues'                => __( 'No issues found for this focus keyword.', 'abds-seo' ),
+				'scoreLabel'              => __( 'SEO score', 'abds-seo' ),
+				'breakdownLabel'          => __( 'What the score is made of', 'abds-seo' ),
+				// P3 (2026-09-05): used once content_score_points/_max are
+				// known from a live fetch — see renderScoreBreakdown() in
+				// classic-meta-box.js. Same string
+				// render_score_breakdown_markup() builds server-side for
+				// the initial render, so the two never drift.
+				/* translators: 1: raw points earned, 2: raw points possible. */
+				'breakdownLabelTemplate'  => __( 'What the score is made of (%1$d of %2$d points)', 'abds-seo' ),
 				/* translators: 1: recommendations fixed so far, 2: recommendations seen so far. */
-				'fixCounterTemplate' => __( 'Fixed %1$d of %2$d', 'abds-seo' ),
-				'previewUrl'         => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 . '/content-analysis-preview' ) ),
-				'restNonce'          => wp_create_nonce( 'wp_rest' ),
+				'fixCounterTemplate'      => __( 'Fixed %1$d of %2$d', 'abds-seo' ),
+				'previewUrl'              => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 . '/content-analysis-preview' ) ),
+				'restNonce'               => wp_create_nonce( 'wp_rest' ),
 				// SEO-TZ 1.2/1.5: the same per-user preference render_score_breakdown_markup()
 				// uses for the initial server render, so ensureLiveResultSkeleton()'s
 				// JS-built skeleton (built when no keyword was set on page load)
 				// starts in the same state. uiPreferencesUrl is the shared store's
 				// one route (1.5) — the JS sends {key, value}, not a bespoke shape.
-				'breakdownOpen'      => (bool) ( new ABDS_SEO_UI_Preferences() )->get( get_current_user_id(), 'score_breakdown_open' ),
-				'uiPreferencesUrl'   => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 . '/ui-preferences' ) ),
+				'breakdownOpen'           => (bool) ( new ABDS_SEO_UI_Preferences() )->get( get_current_user_id(), 'score_breakdown_open' ),
+				'uiPreferencesUrl'        => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 . '/ui-preferences' ) ),
+				// P3 (2026-09-04): shared with render_live_result_markup()'s
+				// own PHP render of the same message — see unavailable_message().
+				'unavailableMessage'      => self::unavailable_message(),
+				// Priority 4.2 (2026-09-07): changesLogUrl already carries this
+				// post's id in the path (the REST route takes it positionally,
+				// not as a query var); changesLogUndoBaseUrl is the route's own
+				// base with no id, since undo's {id} identifies the LOG ROW,
+				// picked at click time from whichever entry the list rendered,
+				// not known ahead of a fetch.
+				'changesLogUrl'           => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 . '/changes-log/' . $post->ID ) ),
+				'changesLogUndoBaseUrl'   => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 . '/changes-log' ) ),
+				'historyEmpty'            => __( 'The change history is empty.', 'abds-seo' ),
+				'historyRollBack'         => __( 'Roll back', 'abds-seo' ),
+				'historyEmptyValue'       => __( '(empty)', 'abds-seo' ),
+				// Same four keys/labels as sidebar.js's CHANGE_TYPE_LABELS —
+				// same English source strings, so translators see one msgid
+				// each, not a near-duplicate pair per surface.
+				'historyChangeTypeLabels' => array(
+					'seo_title'                   => __( 'SEO title', 'abds-seo' ),
+					'meta_description'            => __( 'Meta description', 'abds-seo' ),
+					'focus_keyword'               => __( 'Focus keyword', 'abds-seo' ),
+					'ai_applied_meta_description' => __( 'Meta description (AI)', 'abds-seo' ),
+				),
 			)
 		);
 

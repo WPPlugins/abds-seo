@@ -68,8 +68,15 @@ class ABDS_SEO_Core {
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-keyword-extractor.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-readability-checker.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-content-ref.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-block-content-adapter.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-content-boundary-detector.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-content-boundary-fetcher.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-rendered-html-content-adapter.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-rules-engine.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-block-recommendations.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-content-analyzer.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-secondary-keywords.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/content-analysis/class-abds-seo-content-score-cache.php';
 
 		// R3 (Audit 2.0): a normalized-per-issue background audit, independent
@@ -212,6 +219,33 @@ class ABDS_SEO_Core {
 					)
 				);
 			}
+
+			// 3.3 (multi-keyword): deliberately a SEPARATE field from
+			// _abds_seo_focus_keyword, not a migration of it into an array.
+			// _abds_seo_focus_keyword stays the single source of the primary
+			// keyword — every existing reader (8 in free, 6 in Pro, including
+			// Pro's raw-SQL covered_keywords()) keeps working unchanged. This
+			// field holds only the SECONDARY keywords, Pro-only, ordered
+			// (index 0 = highest priority among the secondaries), capped at
+			// ABDS_SEO_Content_Analyzer::MAX_SECONDARY_KEYWORDS server-side —
+			// the REST schema itself can't enforce a max array length.
+			register_post_meta(
+				$post_type,
+				'_abds_seo_secondary_keywords',
+				array(
+					'type'              => 'array',
+					'single'            => true,
+					'default'           => array(),
+					'show_in_rest'      => array(
+						'schema' => array(
+							'type'  => 'array',
+							'items' => array( 'type' => 'string' ),
+						),
+					),
+					'auth_callback'     => fn( $allowed, $key, $post_id ) => current_user_can( 'edit_post', $post_id ),
+					'sanitize_callback' => array( 'ABDS_SEO_Secondary_Keywords', 'sanitize' ),
+				)
+			);
 		}
 	}
 
@@ -333,6 +367,14 @@ class ABDS_SEO_Core {
 
 		$frontend = new ABDS_SEO_Frontend_Output();
 		$frontend->register_hooks( $this->loader );
+
+		// P3 (2026-09-02 backlog): the_content marker used only by this
+		// plugin's own content-boundary loopback probe (see that class) —
+		// gated the same way as $frontend above, since the marker only
+		// matters on the real front-end permalink request the probe makes,
+		// never on an admin request.
+		$boundary_fetcher = new ABDS_SEO_Content_Boundary_Fetcher();
+		$boundary_fetcher->register_hooks( $this->loader );
 	}
 
 	/**

@@ -698,7 +698,15 @@ function useCelebrateEnteringGreen( postId, band, burst ) {
  * all animation, including confetti, for prefers-reduced-motion.
  *
  * @param {Object}  props
- * @param {number}  props.score  0-100 content score to display.
+ * @param {number}  props.score  Content score to display — ALWAYS 0-100 (P3,
+ *                               2026-09-05): ABDS_SEO_Content_Analyzer
+ *                               normalizes at the point the score is born
+ *                               (calculate_score()), specifically so this
+ *                               ring (and every other consumer) never has to
+ *                               know that a post lacking images/links scores
+ *                               against a smaller raw denominator internally.
+ *                               See ScoreBreakdown for the raw "N of M
+ *                               points" figure that DOES vary.
  * @param {?number} props.postId Current post ID (confetti dedup scope).
  * @return {JSX.Element} The rendered progress ring.
  */
@@ -820,17 +828,39 @@ function ScoreRing( { score, postId } ) {
  *
  * @param {Object}                                                           props
  * @param {Array<{key:string,label:string,points:number,max_points:number}>} props.items Breakdown rows.
+ * @param {?number}                                                          props.points Raw earned points these
+ *                                 rows sum to (analysis.content_score_points) — NOT the
+ *                                 normalized 0-100 content_score shown in ScoreRing (P3,
+ *                                 2026-09-05): the two numbers deliberately no longer
+ *                                 match when a check is excluded, so the header spells
+ *                                 out "N of M points" explicitly rather than leaving the
+ *                                 reader to reconcile a smaller raw total against the
+ *                                 normalized ring on their own.
+ * @param {?number}                                                          props.max    Points possible
+ *                                 these rows sum to (analysis.content_score_max).
  * @return {?JSX.Element} The disclosure, or null when there's nothing to show yet.
  */
-function ScoreBreakdown( { items } ) {
+function ScoreBreakdown( { items, points, max } ) {
 	if ( ! items || 0 === items.length ) {
 		return null;
 	}
 
+	const hasTotals = 'number' === typeof points && 'number' === typeof max;
+
 	return (
 		<details className="abds-seo-score-breakdown">
 			<summary className="abds-seo-score-breakdown__summary">
-				{ __( 'What the score is made of', 'abds-seo' ) }
+				{ hasTotals
+					? sprintf(
+							/* translators: 1: raw points earned, 2: raw points possible. */
+							__(
+								'What the score is made of (%1$d of %2$d points)',
+								'abds-seo'
+							),
+							points,
+							max
+					  )
+					: __( 'What the score is made of', 'abds-seo' ) }
 			</summary>
 			<ul className="abds-seo-score-breakdown__list">
 				{ items.map( ( item ) => {
@@ -922,8 +952,34 @@ export function PrePublishWarning() {
 		0
 	);
 
+	if ( ! analysis ) {
+		return null;
+	}
+
+	// P3 (2026-09-04): content_score === null means the analysis genuinely
+	// couldn't read the page's content — comparing null to a numeric
+	// threshold (JS coerces null to 0) would show a false "score 0, badly
+	// below threshold" warning here, the exact silent-failure this backlog
+	// item exists to close. Surfaced instead, right before publish — the
+	// highest-visibility moment to say "this couldn't be checked" — rather
+	// than silently letting the page go out unverified.
+	if ( null === analysis.content_score ) {
+		return (
+			<PluginPrePublishPanel
+				title={ __( 'ABDS SEO', 'abds-seo' ) }
+				initialOpen={ true }
+			>
+				<Notice status="warning" isDismissible={ false }>
+					{ __(
+						"Could not analyze this page's content, so its SEO score could not be checked before publishing.",
+						'abds-seo'
+					) }
+				</Notice>
+			</PluginPrePublishPanel>
+		);
+	}
+
 	if (
-		! analysis ||
 		typeof analysis.prepublish_threshold !== 'number' ||
 		analysis.content_score >= analysis.prepublish_threshold
 	) {
@@ -1169,7 +1225,21 @@ export default function AbdsSeoSidebar() {
 					}
 				/>
 				{ isLoading && ! analysis && <Spinner /> }
-				{ analysis && (
+				{ analysis && null === analysis.content_score && (
+					<Notice status="warning" isDismissible={ false }>
+						{ __(
+							"Could not analyze this page's content. The plugin could not read what a visitor actually sees — the page's template or builder may render content outside what a normal fetch can follow. No SEO score for now.",
+							'abds-seo'
+						) }
+						{ isLoading && (
+							<span className="abds-seo-score-row__updating">
+								{ ' ' }
+								{ __( 'Rechecking…', 'abds-seo' ) }
+							</span>
+						) }
+					</Notice>
+				) }
+				{ analysis && null !== analysis.content_score && (
 					<>
 						<PanelRow className="abds-seo-score-row">
 							<ScoreRing
@@ -1198,7 +1268,11 @@ export default function AbdsSeoSidebar() {
 								) }
 							</span>
 						</PanelRow>
-						<ScoreBreakdown items={ analysis.score_breakdown } />
+						<ScoreBreakdown
+							items={ analysis.score_breakdown }
+							points={ analysis.content_score_points }
+							max={ analysis.content_score_max }
+						/>
 						<PanelRow>
 							{ __( 'Keyword density:', 'abds-seo' ) }
 							&nbsp;{ analysis.keyword_density }%

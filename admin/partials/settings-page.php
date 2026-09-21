@@ -5,6 +5,14 @@
  * (from the Pro add-on, when unlocked) AI/SERP/GSC/DataForSEO/digest/cabinet/CRO
  * — otherwise a locked upgrade teaser from the free bundle.
  *
+ * `#abds-seo-services-root`, above the grid, is a plain empty mount added in
+ * 0.12.4 for the Pro add-on's "Connected services" summary
+ * (tasks/2026-09-08-seo-pro-vydymist-servisiv.md). Pro mounts into it via
+ * mountWhenUnlocked(), which is a no-op when the root is missing — a site
+ * whose Pro add-on updates before its free plugin does simply doesn't show
+ * the summary yet, no error, no console warning. That's why the free
+ * plugin's own minimum-required version is not being bumped for this.
+ *
  * @package ABDS_SEO
  */
 
@@ -50,6 +58,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</form>
 
 		<hr />
+
+		<?php
+		// Pro mounts its "Connected services" summary here, above the grid,
+		// when the add-on is active — see the file docblock. Free never
+		// renders anything into this root itself.
+		?>
+		<div id="abds-seo-services-root"></div>
 
 		<?php
 		// The premium settings are React cards in a bento grid, each mounting

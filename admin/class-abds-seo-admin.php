@@ -885,13 +885,25 @@ class ABDS_SEO_Admin {
 			'abds-seo-editor',
 			'abdsSeoEditor',
 			array(
-				'restUrl'     => esc_url_raw( rest_url( ABDS_SEO_Rest_Controller::NAMESPACE_V1 ) ),
-				'nonce'       => wp_create_nonce( 'wp_rest' ),
-				'settingsUrl' => esc_url_raw( admin_url( 'admin.php?page=' . self::MENU_SLUG . '-settings' ) ),
+				'restUrl'              => esc_url_raw( rest_url( ABDS_SEO_Rest_Controller::NAMESPACE_V1 ) ),
+				'nonce'                => wp_create_nonce( 'wp_rest' ),
+				'settingsUrl'          => esc_url_raw( admin_url( 'admin.php?page=' . self::MENU_SLUG . '-settings' ) ),
 				// See abdsSeoLicense.buyUrlBase's comment in enqueue_assets():
 				// same direct-to-buy-page link, localized separately here
 				// because the editor bundle is a distinct script handle.
-				'buyUrlBase'  => 'https://license.abds-seo.com/buy/',
+				'buyUrlBase'           => 'https://license.abds-seo.com/buy/',
+				// 3.3 (multi-keyword): the REAL cap is server-enforced in
+				// ABDS_SEO_Secondary_Keywords::write_cap() regardless of this
+				// value — a stale/tampered client value can't unlock more
+				// than the site is actually licensed for, it can only cause
+				// the UI to attempt (and then have silently capped) a save
+				// it shouldn't have offered. This exists purely so Pro's
+				// FocusKeywordChips can show the right slot count/teaser
+				// instead of letting the user fill in keywords that vanish
+				// on save with no explanation.
+				'maxSecondaryKeywords' => ABDS_SEO_License_Accessor::gate()->allows( ABDS_SEO_Feature_Map::FEATURE_MULTI_KEYWORD )
+					? ABDS_SEO_Content_Analyzer::MAX_SECONDARY_KEYWORDS
+					: 0,
 			)
 		);
 

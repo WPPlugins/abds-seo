@@ -87,6 +87,42 @@ class ABDS_SEO_Rest_Controller extends ABDS_SEO_REST_Base {
 
 		register_rest_route(
 			self::NAMESPACE_V1,
+			'/keyword-scores',
+			array(
+				'methods'             => WP_REST_Server::EDITABLE,
+				'callback'            => array( $this, 'get_keyword_scores' ),
+				'permission_callback' => array( $this, 'can_edit_post' ),
+				'args'                => array(
+					'post_id'     => array(
+						'required'          => true,
+						'validate_callback' => fn( $value ) => is_numeric( $value ),
+					),
+					'keywords'    => array(
+						'required'          => true,
+						'validate_callback' => fn( $value ) => is_array( $value ),
+					),
+					'title'       => array(
+						'required'          => false,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'post_title'  => array(
+						'required'          => false,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'description' => array(
+						'required'          => false,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'content'     => array(
+						'required'          => false,
+						'sanitize_callback' => 'wp_kses_post',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
 			'/technical-audit/(?P<post_id>\d+)',
 			array(
 				'methods'             => WP_REST_Server::EDITABLE,
@@ -332,6 +368,35 @@ class ABDS_SEO_Rest_Controller extends ABDS_SEO_REST_Base {
 		$result['prepublish_threshold'] = (int) apply_filters( 'abds_seo_prepublish_threshold', 60 );
 
 		return rest_ensure_response( $result );
+	}
+
+	/**
+	 * POST /keyword-scores: per-keyword chip scores for 3.3's multi-keyword
+	 * UI (Pro; the free plugin exposes this route regardless — the write
+	 * side, not the read side, is where secondary keywords are gated, per
+	 * ABDS_SEO_Secondary_Keywords). Same draft-field-override shape as
+	 * /content-analysis-preview, plus `keywords`, an array scored against
+	 * the SAME resolved fields in one pass (see
+	 * ABDS_SEO_Content_Analyzer::score_keywords()).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function get_keyword_scores( WP_REST_Request $request ) {
+		$post_id  = (int) $request->get_param( 'post_id' );
+		$keywords = (array) $request->get_param( 'keywords' );
+
+		$overrides = array();
+		foreach ( array( 'title', 'post_title', 'description', 'content' ) as $field ) {
+			$value = $request->get_param( $field );
+			if ( null !== $value ) {
+				$overrides[ $field ] = (string) $value;
+			}
+		}
+
+		$analyzer = new ABDS_SEO_Content_Analyzer();
+
+		return rest_ensure_response( $analyzer->score_keywords( $post_id, $keywords, $overrides ) );
 	}
 
 	/**

@@ -70,7 +70,7 @@ class ABDS_SEO_License_Gate {
 		/**
 		 * Filters the site's effective licence tier. The ABDS SEO Pro add-on
 		 * supplies the real tier here from the shared, product-aware licence client
-		 * (ABDS_License_Client::effective_tier). Without the add-on the free plugin
+		 * (ABDS_License_Client_V2::effective_tier). Without the add-on the free plugin
 		 * computes 'free' from its own (unactivated) store, so the free build gates
 		 * everything to Free without shipping any paid code.
 		 *

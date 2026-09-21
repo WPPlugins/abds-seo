@@ -76,6 +76,10 @@ class ABDS_SEO_Feature_Presentation {
 				'label'   => __( 'Search-results CTR tests', 'abds-seo' ),
 				'benefit' => __( 'Test snippet variants sequentially and compare CTR using GSC data.', 'abds-seo' ),
 			),
+			ABDS_SEO_Feature_Map::FEATURE_MULTI_KEYWORD  => array(
+				'label'   => __( 'Multiple keywords', 'abds-seo' ),
+				'benefit' => __( 'Score and track up to 5 keywords per page, not just one.', 'abds-seo' ),
+			),
 			ABDS_SEO_Feature_Map::FEATURE_POPUPS         => array(
 				'label'   => __( 'Popup builder', 'abds-seo' ),
 				'benefit' => __( 'Collect leads with popups that have safeguards against SEO harm.', 'abds-seo' ),

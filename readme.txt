@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.12.3
+Stable tag: 0.12.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,10 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.12.4 =
+* New: the Classic Editor meta box now shows the same change history and one-click rollback for the SEO title, meta description, and focus keyword as the Gutenberg sidebar already had.
+* New: an empty `#abds-seo-services-root` mount point above the Settings screen's bento grid, for a "Connected services" summary the ABDS SEO Pro add-on can render there. Free itself renders nothing into it; on a site without that add-on (or an older one) the root just sits there unused.
 
 = 0.12.3 =
 * Fixed: the SEO meta box's visibility rule and its script-and-style loading rule could disagree, so its assets loaded on edit screens where the box itself was never shown. Both now use one shared check.

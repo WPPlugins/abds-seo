@@ -221,7 +221,7 @@ class ABDS_SEO_License_Store {
 	 * OPTION_INSTANCE hash before this plugin started sharing
 	 * ABDS_Site_Identity's cross-product one.
 	 *
-	 * Symmetric with ABDS_License_Client::maybe_migrate_instance_hash() (the
+	 * Symmetric with ABDS_License_Client_V2::maybe_migrate_instance_hash() (the
 	 * ABDS SEO Pro add-on's own copy) on purpose: WordPress.org staggers
 	 * plugin updates by hours, and the free plugin's own update goes
 	 * through that queue while the Pro add-on's update is delivered

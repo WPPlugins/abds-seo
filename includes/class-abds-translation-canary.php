@@ -32,7 +32,7 @@
  * string this class ever displayed (the canary comparisons, the notice
  * body, the dismiss button, the permission-denied message) was silently
  * invisible to translation tooling in both ABDS SEO and ABDS Connect —
- * and, it turned out, in ABDS_Product_Updater's identical pattern too,
+ * and, it turned out, in ABDS_Product_Updater_V2's identical pattern too,
  * masked there only because its own notice text happened to already be
  * Ukrainian. Caught before this shipped rather than after: fixing it
  * post-release would have meant every string changing msgid a second
@@ -42,8 +42,21 @@
  * Shared verbatim between ABDS SEO and ABDS Connect (see
  * abds-infra/bin/check-shared-files.sh) — parameterized by slug, version
  * and capability rather than hardcoding either product, the same shape as
- * ABDS_Product_Updater. Registers hooks directly (no dependency on either
+ * ABDS_Product_Updater_V2. Registers hooks directly (no dependency on either
  * product's own Loader class), for the same reason.
+ *
+ * VERSIONING RULE (2026-09-07, preventive — see class-abds-product-updater.php's
+ * own docblock, in the Pro add-ons, for the incident this rule comes from;
+ * the same class_exists()-guarded sharing pattern applies here, between the
+ * two FREE plugins instead of the two Pro add-ons). This class is NOT
+ * currently version-suffixed — its constructor signature has been stable
+ * since this file was added (2026-09-05) and has not yet been battle-tested
+ * against a real change, unlike ABDS_License_Client_V2's two prior
+ * additive changes. That is not a guarantee it stays that way. The FIRST
+ * incompatible change to its public contract (constructor signature, or any
+ * method the OTHER free plugin's code calls directly) must rename the
+ * class to a version suffix (ABDS_Translation_Canary_V2) IN THE SAME
+ * RELEASE as the change, in both free plugins at once, before either ships.
  *
  * @package ABDS_Translation_Canary
  */
@@ -54,10 +67,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! class_exists( 'ABDS_Translation_Canary' ) ) :
 
+	// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound -- deliberately ABDS_, not ABDS_SEO_: shared across every ABDS product, matching ABDS_License_Client_V2's own naming for the same reason.
 	/**
 	 * Detects and notifies about a broken local translation.
 	 */
 	class ABDS_Translation_Canary {
+		// phpcs:enable
 
 		/**
 		 * How long a computed "broken or not" answer is trusted before

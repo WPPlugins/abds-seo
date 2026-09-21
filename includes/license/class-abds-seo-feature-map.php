@@ -35,6 +35,7 @@ class ABDS_SEO_Feature_Map {
 	const FEATURE_INTERNAL_LINKS = 'internal_links';
 	const FEATURE_CRO            = 'cro';
 	const FEATURE_CTR_TEST       = 'ctr_test';
+	const FEATURE_MULTI_KEYWORD  = 'multi_keyword';
 
 	/* Business features. */
 	const FEATURE_POPUPS    = 'popups';
@@ -69,6 +70,7 @@ class ABDS_SEO_Feature_Map {
 		self::FEATURE_INTERNAL_LINKS => 'pro',
 		self::FEATURE_CRO            => 'pro',
 		self::FEATURE_CTR_TEST       => 'pro',
+		self::FEATURE_MULTI_KEYWORD  => 'pro',
 		self::FEATURE_POPUPS         => 'business',
 		self::FEATURE_LOCAL_SEO      => 'business',
 		self::FEATURE_WHITE_LABEL    => 'agency',
