@@ -68,6 +68,14 @@ class ABDS_SEO_Feature_Presentation {
 				'label'   => __( 'Internal links', 'abds-seo' ),
 				'benefit' => __( 'Find orphan pages and get internal-link suggestions.', 'abds-seo' ),
 			),
+			ABDS_SEO_Feature_Map::FEATURE_CONTENT_GAPS   => array(
+				'label'   => __( 'Content gaps', 'abds-seo' ),
+				'benefit' => __( 'Find topics competitors cover in search results that your site does not.', 'abds-seo' ),
+			),
+			ABDS_SEO_Feature_Map::FEATURE_MONTHLY_REPORT => array(
+				'label'   => __( 'Monthly report', 'abds-seo' ),
+				'benefit' => __( 'A consolidated monthly report with period-over-period comparison, ready to print or export.', 'abds-seo' ),
+			),
 			ABDS_SEO_Feature_Map::FEATURE_CRO            => array(
 				'label'   => __( 'Behavioral analytics (CRO)', 'abds-seo' ),
 				'benefit' => __( 'Click and scroll heatmaps and rage clicks — without cookies or personal data.', 'abds-seo' ),

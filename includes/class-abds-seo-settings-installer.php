@@ -33,9 +33,10 @@ class ABDS_SEO_Settings_Installer {
 	 * shape ABDS_SEO_Activator::set_default_options() has always created:
 	 * migration_completed, ai_provider, ai_api_key_encrypted,
 	 * keep_data_on_uninstall. '2' is R2's addition of the five
-	 * Search-Appearance-related top-level keys below.
+	 * Search-Appearance-related top-level keys below. '3' is M7 free's
+	 * addition of the 'indexnow' key.
 	 */
-	const SETTINGS_VERSION = '2';
+	const SETTINGS_VERSION = '3';
 
 	/**
 	 * Re-runs the additive backfill once per SETTINGS_VERSION bump.
@@ -45,24 +46,28 @@ class ABDS_SEO_Settings_Installer {
 			return;
 		}
 
-		self::backfill_v2();
+		self::backfill();
 
 		update_option( self::SETTINGS_VERSION_OPTION, self::SETTINGS_VERSION );
 	}
 
 	/**
-	 * Adds the R2 top-level settings keys when they don't already exist —
-	 * additive only, never overwrites a value already present (an install
-	 * that already has any of these from an internal beta build keeps its
-	 * values). Also flushes rewrite rules once: F2.6's sitemap rewrite rule
-	 * only takes effect after a flush, which new installs get for free from
-	 * ABDS_SEO_Activator::activate() but an existing site upgrading in
-	 * place never re-runs.
+	 * Runs every merge_vN_defaults() in sequence, so a site jumping
+	 * straight from '1' (or any earlier stored value) to the current
+	 * SETTINGS_VERSION ends up with the FULL current shape, not just the
+	 * latest increment -- each merge is additive/idempotent (only fills in
+	 * a key that's still missing), so re-running an already-applied one
+	 * costs nothing. Also flushes rewrite rules once: both F2.6's sitemap
+	 * rule and M7's key-file rule only take effect after a flush, which
+	 * new installs get for free from ABDS_SEO_Activator::activate() but an
+	 * existing site upgrading in place never re-runs on its own.
 	 */
-	protected static function backfill_v2(): void {
+	protected static function backfill(): void {
 		$settings = get_option( 'abds_seo_settings', array() );
+		$settings = self::merge_v2_defaults( $settings );
+		$settings = self::merge_v3_defaults( $settings );
 
-		update_option( 'abds_seo_settings', self::merge_v2_defaults( $settings ) );
+		update_option( 'abds_seo_settings', $settings );
 
 		flush_rewrite_rules();
 	}
@@ -102,6 +107,33 @@ class ABDS_SEO_Settings_Installer {
 			if ( ! array_key_exists( $key, $settings ) ) {
 				$settings[ $key ] = $value;
 			}
+		}
+
+		return $settings;
+	}
+
+	/**
+	 * Adds M7 free's 'indexnow' top-level key when it doesn't already
+	 * exist -- same additive-only rule as merge_v2_defaults(). 'enabled'
+	 * defaults to false (coordinator, 2026-09-23): unlike sitemap/robots.txt,
+	 * a submission here tells a third party (indexnow.org) about every
+	 * publish/update, so an already-live site upgrading in place must not
+	 * start doing that on its own -- the same reasoning
+	 * ABDS_SEO_Noindex_Activation already applies to noindex/nofollow. The
+	 * key itself is generated immediately regardless: it's inert (never
+	 * used for anything) until 'enabled' is turned on, and always having
+	 * one avoids a separate "not generated yet" state anywhere else that
+	 * reads it (the key-file route, the REST status endpoint).
+	 *
+	 * @param array $settings Current abds_seo_settings value.
+	 * @return array The settings array with the indexnow key present.
+	 */
+	public static function merge_v3_defaults( array $settings ): array {
+		if ( ! array_key_exists( 'indexnow', $settings ) ) {
+			$settings['indexnow'] = array(
+				'enabled' => false,
+				'key'     => wp_generate_password( 32, false ),
+			);
 		}
 
 		return $settings;

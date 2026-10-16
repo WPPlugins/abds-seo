@@ -60,6 +60,25 @@ abstract class ABDS_SEO_REST_Base {
 	}
 
 	/**
+	 * M3 2.2: the on-page highlight overlay's own permission callback --
+	 * the same intersection ABDS_SEO_Audit_Frontend_Overlay::can_see_audit_for()
+	 * already gates the admin-bar node and the enqueue itself on, kept in
+	 * one place rather than re-derived here: the plugin's audit capability
+	 * (this is audit data) AND edit rights on the specific post the request
+	 * names (so the "Edit" action the overlay offers actually works for
+	 * them).
+	 *
+	 * @param WP_REST_Request $request REST request.
+	 * @return bool
+	 */
+	public function can_audit_post( WP_REST_Request $request ) {
+		$post_id = (int) $request->get_param( 'post_id' );
+
+		return current_user_can( ABDS_SEO_Activator::AUDIT_CAPABILITY )
+			&& current_user_can( 'edit_post', $post_id );
+	}
+
+	/**
 	 * Permission callback for the one route that deactivates another plugin
 	 * (POST /migration/deactivate-source). Requires BOTH the plugin's own
 	 * management capability AND WordPress's core `activate_plugins` capability.

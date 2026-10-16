@@ -39,6 +39,7 @@ class ABDS_SEO_Core {
 		$this->define_api_hooks();
 		$this->define_frontend_hooks();
 		$this->define_sitemap_hooks();
+		$this->define_indexnow_hooks();
 		$this->define_robots_editor_hooks();
 		// Deferred to 'init' (unlike every other define_*_hooks() call here,
 		// which run directly): as of 2026-09-02 this method resolves real
@@ -87,6 +88,9 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-check-content.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-engine.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-scheduler.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-issue-catalog.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-frontend-overlay.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-highlight-overlay.php';
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/history/class-abds-seo-changes-log.php';
 
@@ -130,6 +134,8 @@ class ABDS_SEO_Core {
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-generator.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-controller.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/indexnow/class-abds-seo-indexnow-key.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/indexnow/class-abds-seo-indexnow-submitter.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-robots-txt-checker.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-robots-editor.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-rewrite-flush.php';
@@ -275,6 +281,12 @@ class ABDS_SEO_Core {
 	protected function define_audit_hooks(): void {
 		$audit_scheduler = new ABDS_SEO_Audit_Scheduler();
 		$audit_scheduler->register_hooks( $this->loader );
+
+		$frontend_overlay = new ABDS_SEO_Audit_Frontend_Overlay( $audit_scheduler );
+		$frontend_overlay->register_hooks( $this->loader );
+
+		$highlight_overlay = new ABDS_SEO_Audit_Highlight_Overlay();
+		$highlight_overlay->register_hooks( $this->loader );
 	}
 
 	/**
@@ -388,6 +400,21 @@ class ABDS_SEO_Core {
 	protected function define_sitemap_hooks(): void {
 		$sitemap = new ABDS_SEO_Sitemap_Controller();
 		$sitemap->register_hooks( $this->loader );
+	}
+
+	/**
+	 * Queues M7 free (IndexNow)'s two independent concerns: the key file
+	 * (unconditional, same "add_rewrite_rule() every init" reasoning as
+	 * define_sitemap_hooks() above) and the submit-on-publish trigger
+	 * (gated on the settings toggle inside its own maybe_schedule(), not
+	 * here — see ABDS_SEO_Indexnow_Submitter's own docblock).
+	 */
+	protected function define_indexnow_hooks(): void {
+		$key = new ABDS_SEO_Indexnow_Key();
+		$key->register_hooks( $this->loader );
+
+		$submitter = new ABDS_SEO_Indexnow_Submitter();
+		$submitter->register_hooks( $this->loader );
 	}
 
 	/**

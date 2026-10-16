@@ -33,6 +33,8 @@ class ABDS_SEO_Feature_Map {
 	const FEATURE_DATAFORSEO     = 'dataforseo';
 	const FEATURE_CONTENT_DECAY  = 'content_decay';
 	const FEATURE_INTERNAL_LINKS = 'internal_links';
+	const FEATURE_CONTENT_GAPS   = 'content_gaps';
+	const FEATURE_MONTHLY_REPORT = 'monthly_report';
 	const FEATURE_CRO            = 'cro';
 	const FEATURE_CTR_TEST       = 'ctr_test';
 	const FEATURE_MULTI_KEYWORD  = 'multi_keyword';
@@ -68,6 +70,8 @@ class ABDS_SEO_Feature_Map {
 		self::FEATURE_DATAFORSEO     => 'pro',
 		self::FEATURE_CONTENT_DECAY  => 'pro',
 		self::FEATURE_INTERNAL_LINKS => 'pro',
+		self::FEATURE_CONTENT_GAPS   => 'pro',
+		self::FEATURE_MONTHLY_REPORT => 'pro',
 		self::FEATURE_CRO            => 'pro',
 		self::FEATURE_CTR_TEST       => 'pro',
 		self::FEATURE_MULTI_KEYWORD  => 'pro',

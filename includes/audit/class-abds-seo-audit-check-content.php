@@ -95,9 +95,18 @@ class ABDS_SEO_Audit_Check_Content implements ABDS_SEO_Audit_Check {
 					'category'  => self::CATEGORY,
 					'severity'  => self::SEVERITY_MAP[ $recommendation['action'] ] ?? 'notice',
 					'message'   => $recommendation['message'],
+					// M2 2.3: block_position was already computed by the
+					// analyzer (for h1/subheading/first_paragraph/image_alt
+					// targets — null for the rest) and previously discarded
+					// here before reaching details_json; now kept, it's the
+					// content-analyzer side's own element locator (an index
+					// into the page's ContentUnit stream, not a DOM
+					// selector, but enough for M3 to scroll to/highlight the
+					// right block).
 					'details'   => array(
-						'action' => $recommendation['action'],
-						'target' => $recommendation['target'],
+						'action'         => $recommendation['action'],
+						'target'         => $recommendation['target'],
+						'block_position' => $recommendation['block_position'] ?? null,
 					),
 				);
 			},

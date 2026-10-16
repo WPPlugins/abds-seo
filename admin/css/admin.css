@@ -1243,6 +1243,42 @@ a.abds-seo-service-state--link:hover span:last-child {
 	color: var( --abds-color-text-muted );
 }
 
+/* UI/UX review P1.2: the score headline -- the single number a site owner
+   actually acts on, so it leads over the tiles instead of hiding in small
+   print. Same good/ok/poor palette scoreBand() everywhere else in the
+   plugin already uses. */
+.abds-seo-audit-score-headline {
+	display: flex;
+	align-items: baseline;
+	gap: var( --abds-space-3 );
+	margin: var( --abds-space-2 ) 0 var( --abds-space-4 );
+}
+
+.abds-seo-audit-score-headline__n {
+	font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+	font-variant-numeric: tabular-nums;
+	font-weight: var( --abds-font-weight-bold );
+	font-size: 40px;
+	line-height: 1;
+}
+
+.abds-seo-audit-score-headline__n--good {
+	color: var( --abds-color-good-text );
+}
+
+.abds-seo-audit-score-headline__n--ok {
+	color: var( --abds-color-ok-text );
+}
+
+.abds-seo-audit-score-headline__n--poor {
+	color: var( --abds-color-poor-text );
+}
+
+.abds-seo-audit-score-headline__meta {
+	color: var( --abds-color-text-muted );
+	font-size: var( --abds-font-size-base );
+}
+
 /* Severity summary: 3 tiles (D1's collapse of the 5-level audit_issues
    vocabulary for display) — same colour roles the rest of the plugin
    already uses for poor/ok/neutral, no new palette introduced. */
@@ -1252,12 +1288,41 @@ a.abds-seo-service-state--link:hover span:last-child {
 	flex-wrap: wrap;
 }
 
+/* UI/UX review P1.3: tiles are now filter buttons, not static divs --
+   reset the button defaults, add a pressed/selected treatment and a
+   hover/focus affordance so they read as clickable. */
 .abds-seo-sev-tile {
 	flex: 1 1 160px;
 	background: var( --abds-color-surface );
 	border: 1px solid var( --abds-color-border );
 	border-radius: var( --abds-radius-card );
 	padding: var( --abds-space-4 );
+	text-align: left;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	transition: border-color var( --abds-duration-base ) var( --abds-ease-out ),
+		box-shadow var( --abds-duration-base ) var( --abds-ease-out );
+}
+
+.abds-seo-sev-tile:hover {
+	border-color: var( --abds-color-border-strong );
+}
+
+.abds-seo-sev-tile:focus-visible {
+	outline: 2px solid var( --abds-color-link );
+	outline-offset: 1px;
+}
+
+.abds-seo-sev-tile--selected {
+	border-color: var( --abds-color-link );
+	box-shadow: 0 0 0 1px var( --abds-color-link );
+}
+
+.abds-seo-severity-summary__hint {
+	margin: var( --abds-space-2 ) 0 0;
+	font-size: var( --abds-font-size-sm );
+	color: var( --abds-color-text-muted );
 }
 
 .abds-seo-sev-tile__n {
@@ -1297,10 +1362,7 @@ a.abds-seo-service-state--link:hover span:last-child {
 }
 
 .abds-seo-issue-card {
-	display: grid;
-	grid-template-columns: 4px 1fr auto;
-	gap: var( --abds-space-4 );
-	align-items: center;
+	position: relative;
 	background: var( --abds-color-surface );
 	border: 1px solid var( --abds-color-border );
 	border-radius: var( --abds-radius-lg );
@@ -1331,7 +1393,11 @@ a.abds-seo-service-state--link:hover span:last-child {
 }
 
 .abds-seo-issue-card__stripe {
-	align-self: stretch;
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 4px;
 	background: var( --abds-color-poor-text );
 }
 
@@ -1344,23 +1410,439 @@ a.abds-seo-service-state--link:hover span:last-child {
 }
 
 .abds-seo-issue-card__body {
-	padding: var( --abds-space-3 ) 0;
+	flex: 1 1 auto;
 	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: var( --abds-space-2 );
 }
 
 .abds-seo-issue-card__body h3 {
-	margin: var( --abds-space-1 ) 0 0;
+	margin: 0;
+	flex: 1 1 auto;
+	min-width: 0;
 	font-size: var( --abds-font-size-base );
 	font-weight: var( --abds-font-weight-semibold );
+	/* M2 visual acceptance (2026-09-22): every collapsed card must be the
+	   same height regardless of how long its title is, so the list reads
+	   as one even rhythm -- one line, clipped, full text still reachable
+	   via the native title-attribute tooltip. Same technique
+	   .abds-seo-bento-card__title already uses. Badge and title now sit on
+	   one flex row (UI/UX review P1.11) instead of stacked, so every
+	   collapsed card is exactly one line tall regardless of content. */
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .abds-seo-issue-card__count {
-	padding-right: var( --abds-space-4 );
 	font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 	font-variant-numeric: tabular-nums;
 	font-size: var( --abds-font-size-sm );
 	color: var( --abds-color-text-muted );
 	white-space: nowrap;
+}
+
+/* UI/UX review P1.8: the "By pages" view was missing the one number that
+   decides what to fix first -- the page's own score, shown as a small
+   colour-banded pill next to its title. */
+.abds-seo-page-score {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 28px;
+	padding: 2px var( --abds-space-1 );
+	border-radius: var( --abds-radius );
+	font-family: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+	font-variant-numeric: tabular-nums;
+	font-weight: var( --abds-font-weight-bold );
+	font-size: var( --abds-font-size-sm );
+}
+
+.abds-seo-page-score--good {
+	background: var( --abds-color-good-bg );
+	color: var( --abds-color-good-text );
+}
+
+.abds-seo-page-score--ok {
+	background: var( --abds-color-ok-bg );
+	color: var( --abds-color-ok-text );
+}
+
+.abds-seo-page-score--poor {
+	background: var( --abds-color-poor-bg );
+	color: var( --abds-color-poor-text );
+}
+
+/* M2 1.3/1.4: the accordion header is a real <button> (keyboard/AT
+   accessible expand toggle), laid out as the old card's body+count row
+   used to be, now inside one flex row instead of two grid columns since
+   the stripe moved to position:absolute above to make room for the
+   full-width panel below. */
+.abds-seo-issue-card__header {
+	display: flex;
+	align-items: center;
+	gap: var( --abds-space-4 );
+	width: 100%;
+	padding: var( --abds-space-3 ) var( --abds-space-4 ) var( --abds-space-3 ) calc( 4px + var( --abds-space-4 ) );
+	background: none;
+	border: 0;
+	cursor: pointer;
+	text-align: left;
+	font: inherit;
+	color: inherit;
+}
+
+.abds-seo-issue-card__header:focus-visible {
+	outline: 2px solid var( --abds-color-link );
+	outline-offset: -2px;
+}
+
+/* UI/UX review P1.5: the card must look clickable beyond just the cursor --
+   a chevron that flips on expand, same affordance any native disclosure
+   widget gives. Drawn with borders (no icon font/SVG dependency here). */
+.abds-seo-issue-card__chevron {
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	border-right: 2px solid var( --abds-color-text-muted );
+	border-bottom: 2px solid var( --abds-color-text-muted );
+	transform: rotate( -45deg );
+	transition: transform var( --abds-duration-base ) var( --abds-ease-out );
+}
+
+/* P2 defect (coordinator, 2026-09-22): the "By pages" view's per-issue
+   rows (PageIssueRow) reuse this same chevron but sit inside their own
+   .abds-seo-page-issue__header button, not .abds-seo-issue-card__header --
+   this selector missed that second button entirely, so those chevrons sat
+   frozen in their collapsed angle forever, never flipping on expand. Both
+   header classes are listed explicitly now instead of a single assumed one. */
+.abds-seo-issue-card__header[aria-expanded="true"] .abds-seo-issue-card__chevron,
+.abds-seo-page-issue__header[aria-expanded="true"] .abds-seo-issue-card__chevron {
+	transform: rotate( 45deg );
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.abds-seo-issue-card__chevron {
+		transition: none;
+	}
+}
+
+.abds-seo-issue-card__environment-notice {
+	margin: 0;
+	padding: var( --abds-space-3 );
+	background: var( --abds-color-bg );
+	border-radius: var( --abds-radius );
+	font-size: var( --abds-font-size-sm );
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-issue-card__panel {
+	padding: 0 var( --abds-space-4 ) var( --abds-space-4 ) calc( 4px + var( --abds-space-4 ) );
+	border-top: 1px solid var( --abds-color-border );
+	padding-top: var( --abds-space-3 );
+	display: flex;
+	flex-direction: column;
+	gap: var( --abds-space-2 );
+}
+
+.abds-seo-issue-card__why,
+.abds-seo-issue-card__how {
+	margin: 0;
+	font-size: var( --abds-font-size-sm );
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-issue-card__settings-link {
+	font-size: var( --abds-font-size-sm );
+}
+
+.abds-seo-issues-section-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var( --abds-space-3 );
+	margin-bottom: var( --abds-space-3 );
+}
+
+/* UI/UX review P2.12: a subheading over a same-severity run of cards,
+   shown only when IssueAccordionList/PageAccordionList actually found
+   more than one severity group present -- see groupBySeverity()'s own
+   docblock in audit.js. */
+.abds-seo-severity-group + .abds-seo-severity-group {
+	margin-top: var( --abds-space-4 );
+}
+
+.abds-seo-severity-group__heading {
+	margin: 0 0 var( --abds-space-2 );
+	font-size: var( --abds-font-size-sm );
+	font-weight: var( --abds-font-weight-semibold );
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: var( --abds-color-text-muted );
+}
+
+/* UI/UX review P2.13: Edit/Open rendered as real button-links (icon +
+   label), not bare text -- both to look clickable and, since every use
+   here opens in a new tab, to visibly signal that before the click. */
+.abds-seo-action-link {
+	display: inline-flex;
+	align-items: center;
+	gap: var( --abds-space-1 );
+	padding: var( --abds-space-1 ) var( --abds-space-2 );
+	background: var( --abds-color-surface );
+	border: 1px solid var( --abds-color-border );
+	border-radius: var( --abds-radius );
+	font-size: var( --abds-font-size-sm );
+	color: var( --abds-color-link );
+	text-decoration: none;
+	line-height: 1;
+}
+
+.abds-seo-action-link:hover {
+	border-color: var( --abds-color-border-strong );
+	text-decoration: underline;
+}
+
+.abds-seo-action-link:focus-visible {
+	outline: 2px solid var( --abds-color-link );
+	outline-offset: 1px;
+}
+
+.abds-seo-action-link .dashicons {
+	width: 16px;
+	height: 16px;
+	font-size: 16px;
+}
+
+/* UI/UX review P2.16: a genuinely clean audit gets a distinct, celebratory
+   treatment -- the same good/success tokens ScoreHeadline's own "good"
+   band already uses, so no new colour is introduced. */
+.abds-seo-no-issues-celebration {
+	display: flex;
+	align-items: flex-start;
+	gap: var( --abds-space-3 );
+	padding: var( --abds-space-4 );
+	background: var( --abds-color-good-bg );
+	border-radius: var( --abds-radius-card );
+	color: var( --abds-color-good-text );
+}
+
+.abds-seo-no-issues-celebration .dashicons {
+	flex: 0 0 auto;
+	width: 28px;
+	height: 28px;
+	font-size: 28px;
+}
+
+.abds-seo-no-issues-celebration__title {
+	margin: 0 0 var( --abds-space-1 );
+	font-weight: var( --abds-font-weight-bold );
+	font-size: var( --abds-font-size-lg );
+}
+
+.abds-seo-no-issues-celebration__desc {
+	margin: 0;
+	color: var( --abds-color-good-text );
+}
+
+/* UI/UX review P2.15: narrow screens. The issue-card header keeps its
+   single-line ellipsis title at normal widths (M2 visual acceptance,
+   2026-09-22); below this width the title gets the full row to itself and
+   the count/chevron move to their own row underneath, instead of the
+   title being squeezed to a sliver next to a count that never shrinks.
+   The view-mode toggle drops below the section title and stretches full
+   width instead of wrapping awkwardly beside it. */
+@media ( max-width: 480px ) {
+	.abds-seo-issue-card__header {
+		flex-wrap: wrap;
+	}
+
+	.abds-seo-issue-card__body {
+		flex-basis: 100%;
+	}
+
+	.abds-seo-issue-card__body h3 {
+		white-space: normal;
+		overflow: visible;
+		text-overflow: clip;
+	}
+
+	.abds-seo-issues-section-header {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.abds-seo-view-mode-toggle {
+		display: flex;
+	}
+
+	.abds-seo-view-mode-toggle button {
+		flex: 1 1 50%;
+		text-align: center;
+	}
+}
+
+.abds-seo-view-mode-toggle {
+	display: inline-flex;
+	border: 1px solid var( --abds-color-border );
+	border-radius: var( --abds-radius );
+	overflow: hidden;
+}
+
+.abds-seo-view-mode-toggle button {
+	padding: var( --abds-space-1 ) var( --abds-space-3 );
+	background: var( --abds-color-surface );
+	border: 0;
+	cursor: pointer;
+	font-size: var( --abds-font-size-sm );
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-view-mode-toggle button + button {
+	border-left: 1px solid var( --abds-color-border );
+}
+
+.abds-seo-view-mode-toggle button.is-active {
+	background: var( --abds-color-link );
+	color: #fff;
+}
+
+.abds-seo-view-mode-toggle button:focus-visible {
+	outline: 2px solid var( --abds-color-link );
+	outline-offset: -2px;
+}
+
+.abds-seo-affected-pages,
+.abds-seo-page-issues {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var( --abds-space-2 );
+}
+
+.abds-seo-affected-page {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var( --abds-space-3 );
+	padding: var( --abds-space-2 ) 0;
+	border-bottom: 1px solid var( --abds-color-border );
+	font-size: var( --abds-font-size-sm );
+}
+
+.abds-seo-affected-page:last-child {
+	border-bottom: 0;
+}
+
+.abds-seo-affected-page__text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.abds-seo-affected-page__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* This page's own instance of the issue's message -- may carry a detail
+   (a count, a percentage) the group card's own title never does; see
+   ABDS_SEO_Audit_Scheduler::format_affected_page()'s docblock for why the
+   two are deliberately different fields. */
+.abds-seo-affected-page__message {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var( --abds-color-text-muted );
+	font-size: var( --abds-font-size-sm );
+}
+
+.abds-seo-affected-page__actions {
+	display: flex;
+	gap: var( --abds-space-3 );
+	white-space: nowrap;
+}
+
+.abds-seo-page-issue {
+	border-bottom: 1px solid var( --abds-color-border );
+	font-size: var( --abds-font-size-sm );
+}
+
+.abds-seo-page-issue:last-child {
+	border-bottom: 0;
+}
+
+/* UI/UX review P1.9: each issue row is its own small accordion -- one line
+   collapsed (badge + message), how_to_fix only on click, same "closed by
+   default" discipline the "By issues" cards already follow. Own button
+   reset, same pattern .abds-seo-issue-card__header already uses. */
+.abds-seo-page-issue__header {
+	display: flex;
+	align-items: center;
+	gap: var( --abds-space-2 );
+	width: 100%;
+	padding: var( --abds-space-2 ) 0;
+	background: none;
+	border: 0;
+	cursor: pointer;
+	text-align: left;
+	font: inherit;
+	color: inherit;
+}
+
+.abds-seo-page-issue__header:focus-visible {
+	outline: 2px solid var( --abds-color-link );
+	outline-offset: -2px;
+}
+
+.abds-seo-page-issue__message {
+	flex: 1 1 auto;
+	min-width: 0;
+	font-weight: var( --abds-font-weight-semibold );
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.abds-seo-page-issue__panel {
+	padding: 0 0 var( --abds-space-2 );
+}
+
+.abds-seo-page-issue__how {
+	margin: 0 0 var( --abds-space-1 );
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-simple-pager {
+	display: flex;
+	align-items: center;
+	gap: var( --abds-space-3 );
+	font-size: var( --abds-font-size-sm );
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-simple-pager button {
+	padding: var( --abds-space-1 ) var( --abds-space-2 );
+	background: var( --abds-color-surface );
+	border: 1px solid var( --abds-color-border );
+	border-radius: var( --abds-radius );
+	cursor: pointer;
+}
+
+.abds-seo-simple-pager button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.abds-seo-simple-pager__show-all {
+	margin-left: auto;
 }
 
 /* Severity badge: the real 5-level value (D1's explicit addition — the
@@ -1370,6 +1852,7 @@ a.abds-seo-service-state--link:hover span:last-child {
    level, colour is only a rough visual anchor. */
 .abds-seo-severity-badge {
 	display: inline-block;
+	flex: 0 0 auto;
 	font-size: 11px;
 	font-weight: var( --abds-font-weight-semibold );
 	text-transform: uppercase;
@@ -1414,4 +1897,12 @@ a.abds-seo-service-state--link:hover span:last-child {
 
 .abds-seo-robots-actions {
 	margin-top: var( --abds-space-4 );
+}
+
+/* M7 free: a skipped-attempt row (non-public-host gate) reads as a
+   distinct, neutral state -- not the same warning colour a real failed
+   submission gets, since nothing actually went wrong here. */
+.abds-seo-indexnow-log__note {
+	color: var( --abds-color-text-muted );
+	cursor: help;
 }

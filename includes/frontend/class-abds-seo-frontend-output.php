@@ -209,11 +209,25 @@ class ABDS_SEO_Frontend_Output {
 
 	/**
 	 * Prints description, canonical, OG, Twitter Card, and JSON-LD for a
-	 * singular view; does nothing when suppressed or off a singular view.
-	 * Hooked to wp_head.
+	 * singular view; does nothing when suppressed. Off a singular view it
+	 * prints only the licensed LocalBusiness node, and only on the front
+	 * page. Hooked to wp_head.
 	 */
 	public function render_head(): void {
-		if ( $this->is_suppressed() || ! is_singular() ) {
+		if ( $this->is_suppressed() ) {
+			return;
+		}
+
+		// A front page that is not a single post (the latest-posts index) has
+		// no post to describe, but the business's LocalBusiness markup still
+		// belongs on it -- and only that, nothing post-specific.
+		if ( ! is_singular() ) {
+			$local_node = $this->local_business_node();
+			if ( null !== $local_node ) {
+				echo "\n<!-- ABDS SEO -->\n";
+				$this->print_json_ld_node( $local_node );
+				echo "<!-- /ABDS SEO -->\n";
+			}
 			return;
 		}
 
@@ -371,23 +385,53 @@ class ABDS_SEO_Frontend_Output {
 	protected function print_json_ld( array $context ): void {
 		$nodes = array( ABDS_SEO_Meta_Builder::build_article_schema( $context ) );
 
-		// LocalBusiness JSON-LD draws its NAP from the Local SEO scanner, which
-		// ships in the Pro add-on; without it there is simply no LocalBusiness
-		// node to emit (the Article schema above is unaffected).
-		if ( is_front_page() && class_exists( 'ABDS_SEO_Local_SEO_Scanner' ) ) {
-			$nap        = ( new ABDS_SEO_Local_SEO_Scanner() )->get_reference_nap();
-			$local_node = ABDS_SEO_Meta_Builder::build_local_business_schema( $nap, home_url( '/' ) );
-			if ( null !== $local_node ) {
-				$nodes[] = $local_node;
-			}
+		$local_node = $this->local_business_node();
+		if ( null !== $local_node ) {
+			$nodes[] = $local_node;
 		}
 
 		foreach ( $nodes as $node ) {
-			printf(
-				'<script type="application/ld+json">%s</script>' . "\n",
-				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_json_encode is the correct escaper for a JSON-LD script body; it escapes forward slashes by default, so a value containing "</script>" cannot break out of the tag.
-				wp_json_encode( $node )
-			);
+			$this->print_json_ld_node( $node );
 		}
+	}
+
+	/**
+	 * The LocalBusiness node for this request, or null. Needs the Pro
+	 * add-on (it owns the profile) AND a licence that covers Local SEO;
+	 * without either nothing is printed, and the saved profile stays in
+	 * place for when the licence returns.
+	 *
+	 * @return array|null
+	 */
+	protected function local_business_node(): ?array {
+		if ( ! is_front_page() || ! class_exists( 'ABDS_SEO_Local_SEO_Scanner' ) ) {
+			return null;
+		}
+
+		$licensed = ABDS_SEO_License_Accessor::gate()->allows( ABDS_SEO_Feature_Map::FEATURE_LOCAL_SEO );
+		if ( ! $licensed ) {
+			return null;
+		}
+
+		return ABDS_SEO_Meta_Builder::local_business_head_node(
+			( new ABDS_SEO_Local_SEO_Scanner() )->get_reference_nap(),
+			home_url( '/' ),
+			$licensed,
+			is_front_page(),
+			is_paged()
+		);
+	}
+
+	/**
+	 * Prints one JSON-LD script block.
+	 *
+	 * @param array $node JSON-LD node.
+	 */
+	protected function print_json_ld_node( array $node ): void {
+		printf(
+			'<script type="application/ld+json">%s</script>' . "\n",
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_json_encode is the correct escaper for a JSON-LD script body; it escapes forward slashes by default and the content is the plugin's own structured data.
+			wp_json_encode( $node )
+		);
 	}
 }

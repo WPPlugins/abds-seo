@@ -112,6 +112,37 @@ class ABDS_SEO_Indexing_Rest_Controller extends ABDS_SEO_REST_Base {
 				'permission_callback' => array( $this, 'can_manage_options' ),
 			)
 		);
+
+		// M7 free: same permission level as /sitemap/regenerate above --
+		// this toggle only starts/stops telling a third party (indexnow.org)
+		// about publishes, not a site-wide crawl-blocking action the way
+		// robots.txt writes are, so it stays on can_manage_plugin() rather
+		// than the stricter manage_options robots.txt uses.
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/indexnow/status',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'get_indexnow_status' ),
+				'permission_callback' => array( $this, 'can_manage_plugin' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/indexnow/settings',
+			array(
+				'methods'             => WP_REST_Server::EDITABLE,
+				'callback'            => array( $this, 'save_indexnow_settings' ),
+				'permission_callback' => array( $this, 'can_manage_plugin' ),
+				'args'                => array(
+					'enabled' => array(
+						'required' => true,
+						'type'     => 'boolean',
+					),
+				),
+			)
+		);
 	}
 
 	/**
@@ -251,6 +282,46 @@ class ABDS_SEO_Indexing_Rest_Controller extends ABDS_SEO_REST_Base {
 				array( 'saved' => true ),
 				$this->robots_txt_payload( $fetched, $sitemap_url )
 			)
+		);
+	}
+
+	/**
+	 * GET /indexnow/status — the toggle state, the key file's public URL,
+	 * and the recent-submissions log (ABDS_SEO_Indexnow_Submitter::LOG_OPTION,
+	 * already newest-first and capped).
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function get_indexnow_status(): WP_REST_Response {
+		return new WP_REST_Response( $this->indexnow_payload() );
+	}
+
+	/**
+	 * POST /indexnow/settings — flips the submission toggle. The key
+	 * itself is never editable here (no rotation in this build, see
+	 * ABDS_SEO_Indexnow_Key's own docblock).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public function save_indexnow_settings( WP_REST_Request $request ): WP_REST_Response {
+		$settings                        = get_option( 'abds_seo_settings', array() );
+		$settings['indexnow']['enabled'] = (bool) $request->get_param( 'enabled' );
+		update_option( 'abds_seo_settings', $settings );
+
+		return new WP_REST_Response( $this->indexnow_payload() );
+	}
+
+	/**
+	 * Builds the shared GET/POST IndexNow response payload.
+	 *
+	 * @return array
+	 */
+	protected function indexnow_payload(): array {
+		return array(
+			'enabled' => ABDS_SEO_Indexnow_Submitter::is_enabled(),
+			'key_url' => ABDS_SEO_Indexnow_Key::key_url(),
+			'log'     => get_option( ABDS_SEO_Indexnow_Submitter::LOG_OPTION, array() ),
 		);
 	}
 

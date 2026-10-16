@@ -555,6 +555,13 @@ class ABDS_SEO_Content_Analyzer {
 	 * when it's the active editor — see this method's docblock note in
 	 * compute()).
 	 *
+	 * M6 (abds-seo-pro, 2026-09-23): also called cross-plugin, from Pro's
+	 * link-suggestion service, which needs this exact same ContentUnit
+	 * stream for its own on-demand AI request rather than re-deriving it.
+	 * Widened from protected to public for that -- a pure visibility
+	 * widening, so every existing internal call site (analyze()/preview()/
+	 * score_keywords()) keeps behaving identically.
+	 *
 	 * @param int    $post_id Post ID (0/non-existent means "can't fetch").
 	 * @param string $content Raw post_content.
 	 * @return array{units:array<int,array{kind:string,level:?int,html:string,text:string,ref:string,source_type:string}>, boundary_method:string}
@@ -564,7 +571,7 @@ class ABDS_SEO_Content_Analyzer {
 	 *         attempted, found nothing to score against — checks that need
 	 *         it correctly fail rather than scoring against the wrong page).
 	 */
-	protected function resolve_content_units( int $post_id, string $content ): array {
+	public function resolve_content_units( int $post_id, string $content ): array {
 		$raw_units = ABDS_SEO_Rendered_HTML_Content_Adapter::units_from_html( $content );
 		if ( self::units_have_real_text( $raw_units ) ) {
 			return array(

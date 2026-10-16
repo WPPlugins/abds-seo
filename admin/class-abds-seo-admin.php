@@ -818,7 +818,7 @@ class ABDS_SEO_Admin {
 						'nonce'   => wp_create_nonce( 'wp_rest' ),
 						// Same §104-enforcing growing list as
 						// abdsSeoSearchAppearance.tabs.
-						'tabs'    => array( 'sitemap', 'robots_txt' ),
+						'tabs'    => array( 'sitemap', 'robots_txt', 'indexnow' ),
 					)
 				);
 			}
@@ -845,8 +845,9 @@ class ABDS_SEO_Admin {
 					'abds-seo-audit',
 					'abdsSeoAudit',
 					array(
-						'restUrl' => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 ) ),
-						'nonce'   => wp_create_nonce( 'wp_rest' ),
+						'restUrl'     => esc_url_raw( rest_url( ABDS_SEO_REST_Base::NAMESPACE_V1 ) ),
+						'nonce'       => wp_create_nonce( 'wp_rest' ),
+						'settingsUrl' => admin_url( 'admin.php?page=' . self::MENU_SLUG . '-settings' ),
 					)
 				);
 			}
@@ -904,6 +905,26 @@ class ABDS_SEO_Admin {
 				'maxSecondaryKeywords' => ABDS_SEO_License_Accessor::gate()->allows( ABDS_SEO_Feature_Map::FEATURE_MULTI_KEYWORD )
 					? ABDS_SEO_Content_Analyzer::MAX_SECONDARY_KEYWORDS
 					: 0,
+			)
+		);
+
+		// Same tier/feature data as the admin bundle's own 'abdsSeoLicense'
+		// localize call above -- added 2026-09-23 after a real gap: the Pro
+		// editor bundle used to publish its sidebar sections
+		// (window.abdsSeoProSidebar) unconditionally the moment it loaded,
+		// with no way to tell whether the site's tier actually allows each
+		// feature, so an unlicensed/free-tier site got the real, working
+		// panel instead of the free bundle's own teaser fallback. Pro's
+		// editor.js now reads this the same way admin.js already does via
+		// findFeature().
+		$editor_gate = ABDS_SEO_License_Accessor::gate();
+		$editor_tier = $editor_gate->effective_tier();
+		wp_localize_script(
+			'abds-seo-editor',
+			'abdsSeoLicense',
+			array(
+				'tier'     => $editor_tier,
+				'features' => ABDS_SEO_Feature_Presentation::describe( $editor_tier ),
 			)
 		);
 
@@ -1059,10 +1080,22 @@ class ABDS_SEO_Admin {
 			exit;
 		}
 
-		( new ABDS_SEO_Content_Gaps() )->schedule();
-
 		$referer      = wp_get_referer();
 		$redirect_url = $referer ? $referer : admin_url( 'admin.php?page=' . self::MENU_SLUG . '-reports' );
+
+		// The reports-page form only renders when $gaps_available is true (the
+		// real license gate, since 2026-09-23), but schedule() itself is the
+		// actual enforcement point -- reachable directly via admin-post.php
+		// regardless of what the form rendered, the same class of bypass this
+		// whole audit exists to close. A licensing WP_Error here must not be
+		// treated as success (it used to be -- schedule()'s return value was
+		// simply discarded).
+		$scheduled = ( new ABDS_SEO_Content_Gaps() )->schedule();
+
+		if ( is_wp_error( $scheduled ) ) {
+			wp_safe_redirect( add_query_arg( 'abds-seo-gaps-error', rawurlencode( $scheduled->get_error_message() ), $redirect_url ) );
+			exit;
+		}
 
 		wp_safe_redirect( add_query_arg( 'abds-seo-gaps-queued', '1', $redirect_url ) );
 		exit;
@@ -1083,7 +1116,7 @@ class ABDS_SEO_Admin {
 		// The monthly report is a Pro feature (ABDS SEO Pro add-on). Without it
 		// the builder classes are absent, so show a teaser instead of loading the
 		// partial that would instantiate them.
-		if ( ! class_exists( 'ABDS_SEO_Monthly_Report' ) ) {
+		if ( ! class_exists( 'ABDS_SEO_Monthly_Report' ) || ! ABDS_SEO_License_Accessor::gate()->allows( ABDS_SEO_Feature_Map::FEATURE_MONTHLY_REPORT ) ) {
 			echo '<div class="wrap abds-seo-wrap"><h1>' . esc_html__( 'ABDS SEO — Monthly report', 'abds-seo' ) . '</h1>';
 			echo '<p>' . esc_html__( 'The white-label monthly report is available on a paid plan.', 'abds-seo' ) . '</p></div>';
 			return;
@@ -1106,7 +1139,7 @@ class ABDS_SEO_Admin {
 
 		// Monthly report is a Pro feature; without the add-on the builder classes
 		// are absent, so bail rather than fatally instantiating them.
-		if ( ! class_exists( 'ABDS_SEO_Monthly_Report' ) ) {
+		if ( ! class_exists( 'ABDS_SEO_Monthly_Report' ) || ! ABDS_SEO_License_Accessor::gate()->allows( ABDS_SEO_Feature_Map::FEATURE_MONTHLY_REPORT ) ) {
 			wp_safe_redirect( admin_url( 'admin.php?page=' . self::MENU_SLUG . '-reports' ) );
 			exit;
 		}

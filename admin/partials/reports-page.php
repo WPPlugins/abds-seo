@@ -79,8 +79,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	// Content-gap analysis is a Pro feature (shipped by the ABDS SEO Pro add-on).
 	// When the add-on is absent its classes aren't loaded, so guard every use and
-	// fall back to a locked teaser rather than fatally instantiating them.
-	$gaps_available = class_exists( 'ABDS_SEO_Content_Gaps' );
+	// fall back to a locked teaser rather than fatally instantiating them. The
+	// license check (2026-09-23 fix) matters just as much as the class_exists()
+	// one: without it, an unlicensed site with the add-on merely INSTALLED saw
+	// the real form instead of the blurred teaser -- the functional leak (the
+	// form's own submit handler actually running the analysis for free) is now
+	// closed at its source (ABDS_SEO_Content_Gaps::schedule()), but this gate
+	// keeps the VISIBLE state honest too, matching what the REST/admin-post
+	// layer will actually do when submitted.
+	$gaps_available = class_exists( 'ABDS_SEO_Content_Gaps' )
+		&& ABDS_SEO_License_Accessor::gate()->allows( ABDS_SEO_Feature_Map::FEATURE_CONTENT_GAPS );
 	if ( $gaps_available ) {
 		$gaps        = new ABDS_SEO_Content_Gaps();
 		$gaps_status = $gaps->get_status();
@@ -225,6 +233,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<p class="abds-seo-bento-card__desc">
 					<?php esc_html_e( 'Topics competitors cover in search results that your site does not. The analysis runs in the background and needs a configured AI provider; without a SERP key it works in a simplified mode (related topics without search-results data).', 'abds-seo' ); ?>
 				</p>
+
+				<?php
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only flash flag, not used for any state change.
+				if ( isset( $_GET['abds-seo-gaps-error'] ) ) :
+					?>
+					<div class="notice notice-error inline">
+						<p><?php echo esc_html( rawurldecode( wp_unslash( $_GET['abds-seo-gaps-error'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- read-only flash message rendered as plain escaped text, not used for any state change; the value only ever comes from our own redirect (ABDS_SEO_License_Accessor's own translated error strings), never directly from a third party. ?></p>
+					</div>
+				<?php endif; ?>
 
 				<?php if ( ! $gaps_available ) : ?>
 					<div class="abds-seo-blur-preview">

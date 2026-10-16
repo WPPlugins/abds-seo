@@ -21,7 +21,10 @@ class ABDS_SEO_LocalBusiness_Validator {
 	/**
 	 * Common LocalBusiness subtypes accepted as the target node. Schema.org
 	 * defines dozens; these cover the overwhelming majority of small-site
-	 * usage, and plain "LocalBusiness" always matches.
+	 * usage, and plain "LocalBusiness" always matches. This list is also the
+	 * set of business types the Pro add-on's profile form offers (and the JSON-LD
+	 * builder will emit), so a node the owner configured is always one this
+	 * validator recognises when the scan reads it back.
 	 */
 	const LOCAL_BUSINESS_TYPES = array(
 		'LocalBusiness',
@@ -37,6 +40,33 @@ class ABDS_SEO_LocalBusiness_Validator {
 		'FoodEstablishment',
 		'CafeOrCoffeeShop',
 		'HomeAndConstructionBusiness',
+		'HairSalon',
+		'NailSalon',
+		'DaySpa',
+		'HealthClub',
+		'ExerciseGym',
+		'Bakery',
+		'BarOrPub',
+		'Hotel',
+		'LodgingBusiness',
+		'AutomotiveBusiness',
+		'AutoDealer',
+		'AccountingService',
+		'FinancialService',
+		'InsuranceAgency',
+		'Plumber',
+		'Electrician',
+		'Locksmith',
+		'MovingCompany',
+		'RoofingContractor',
+		'GeneralContractor',
+		'Physician',
+		'Pharmacy',
+		'VeterinaryCare',
+		'TravelAgency',
+		'ChildCare',
+		'DryCleaningOrLaundry',
+		'Florist',
 	);
 
 	/**

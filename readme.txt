@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.12.5
+Stable tag: 0.13.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,7 +63,7 @@ Nothing is deleted automatically. The plugin offers to import your data via the 
 
 = Does the free version phone home or send my data anywhere? =
 
-Only in one narrow, anonymous way, as of 0.9.0: opening the plugin's own Plans screen (Settings before 0.10.0) fetches the current subscription prices from the ABDS license server, so the upgrade options it shows are accurate. That request carries no license key, no site URL, and nothing else about your site — it's the same public price list anyone could load in a browser — and it's cached, so it doesn't repeat on every visit; if it ever fails, Plans just falls back to the plugin's built-in prices instead of breaking. Every OTHER third-party call — the actual license check — still only happens after you enter a license key. A free install that never opens Plans and never enters a key makes no license-related contact at all. The paid integrations that would send data elsewhere live in the separate ABDS SEO Pro add-on, not here (see "External services").
+Only in one narrow, anonymous way, as of 0.9.0: opening the plugin's own Plans screen (Settings before 0.10.0) fetches the current subscription prices from the ABDS license server, so the upgrade options it shows are accurate. That request carries no license key, no site URL, and nothing else about your site — it's the same public price list anyone could load in a browser — and it's cached, so it doesn't repeat on every visit; if it ever fails, Plans just falls back to the plugin's built-in prices instead of breaking. Every OTHER third-party call — the actual license check — still only happens after you enter a license key. A free install that never opens Plans and never enters a key makes no license-related contact at all. The one other outside call is IndexNow, which is off by default and described under "External services". The paid integrations that would send data elsewhere live in the separate ABDS SEO Pro add-on, not here (see "External services").
 
 = How are paid features unlocked and updated? =
 
@@ -71,9 +71,11 @@ Buy a plan, then install the separate ABDS SEO Pro add-on (downloaded from your 
 
 == External services ==
 
-This free plugin contacts exactly one third-party service, and only when you choose to activate a license:
+This free plugin contacts two third-party services, each only when you choose to use the feature that needs it: the ABDS License Server (when you activate a license) and IndexNow (when you switch on IndexNow submission, which is off by default):
 
 * **ABDS License Server** (https://license.abds-seo.com) — contacted in two cases. (1) Opening the plugin's Plans screen (Settings before 0.10.0) fetches the current subscription prices, an anonymous public request that sends no license key, site URL, or any other site-identifying data; the result is cached, so this isn't repeated on every visit, and a failed request just falls back to the plugin's built-in prices. (2) Activating a license key (to validate it), or the ABDS SEO Pro add-on checking your license and fetching its own updates — these send your license key, your site URL, and a random per-install identifier (not derived from any WordPress secret). A free install that never opens Plans and never enters a license key makes no contact at all. Governed by the ABDS Terms of Service (https://abds-seo.com/en/terms) and Privacy Policy (https://abds-seo.com/en/privacy).
+
+* **IndexNow** (https://api.indexnow.org/indexnow) — a protocol that tells participating search engines a page has changed. It is contacted only if you switch on IndexNow in SEO → Indexing yourself: it is off by default and is never switched on by an update. Nothing is sent from a local or staging copy of a site that is not publicly reachable. When you publish or update a published post or page, the plugin sends one request containing exactly: the address of that page (which includes your site's host name), the IndexNow key stored in this plugin, and the address of the key file at your site root (the protocol requires that file to be public so search engines can verify the key). A request that times out or is rate-limited is retried once with the same content. Nothing else is sent: no visitor data, no personal data, no license information. IndexNow's Terms of Use are at https://www.indexnow.org/terms. The service does not publish a separate privacy policy; the privacy section of those terms says the protocol's sponsors (Microsoft Corporation, Yandex N.V. and Seznam.cz) log incoming requests, including the sending server's IP address, and that these logs are kept indefinitely as administrative and research material. Documentation: https://www.indexnow.org/documentation.
 
 Nothing else in this free plugin makes third-party network calls. The technical audit, rule-based content analysis, migration, and snippet preview all run locally, and the scanner only fetches your own site's pages (a same-site loopback request) to inspect their markup.
 
@@ -93,6 +95,14 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.13.0 =
+* New: every Site Audit problem now explains why it matters and how to fix it, with the list of affected pages, an Edit link for each, and a By issues / By pages switch.
+* New: "SEO issues" highlight on the live site — admins can switch on an overlay that outlines the page elements with problems (missing alt text, multiple H1) and lists them in a side panel. Visitors never get any of it.
+* New: IndexNow (off by default) — tells participating search engines when a page is published or updated, with a key file at the site root and a log of recent submissions. Google still finds changes through your sitemap.
+* New: full LocalBusiness structured data, published when the ABDS SEO Pro add-on is active on a Business plan or higher and its local profile is filled in — business type, address parts, opening hours, coordinates, price range, service area, profile links, logo and photo.
+* Changed: business markup is now tied to that licence. Earlier versions printed a basic business node (name, address, phone) from a saved profile even without a valid Pro licence; they no longer do. Nothing saved is deleted — the markup comes back the moment the licence is valid again.
+* Changed: the plugin now offers mount points and extension hooks that the ABDS SEO Pro add-on 0.10.0 uses (index status, issue explanations, editor panels). On their own they render nothing.
 
 = 0.12.5 =
 * Fixed: choosing a post type in SEO → Reports and clicking Filter broke the page with "Cannot load abds-seo-reports" — the filter used a query parameter WordPress reserves for its own admin routing.

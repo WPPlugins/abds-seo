@@ -16,6 +16,7 @@ import {
 } from '@wordpress/element';
 import {
 	Button,
+	CheckboxControl,
 	Modal,
 	Notice,
 	Spinner,
@@ -238,9 +239,7 @@ function RobotsTxtTab() {
 				return fresh;
 			} )
 			.catch( () => {
-				setLoadError(
-					__( 'Could not load robots.txt.', 'abds-seo' )
-				);
+				setLoadError( __( 'Could not load robots.txt.', 'abds-seo' ) );
 			} );
 	}, [] );
 
@@ -447,7 +446,10 @@ function RobotsTxtTab() {
 
 			{ pendingConfirm && (
 				<Modal
-					title={ __( 'This blocks the entire site from crawling', 'abds-seo' ) }
+					title={ __(
+						'This blocks the entire site from crawling',
+						'abds-seo'
+					) }
 					onRequestClose={ () => setPendingConfirm( null ) }
 				>
 					<p>
@@ -478,6 +480,157 @@ function RobotsTxtTab() {
 }
 
 /**
+ * M7 free: the IndexNow tab. A toggle (off by default -- see
+ * ABDS_SEO_Indexnow_Submitter's own docblock for why), the key file's
+ * public URL for reference/troubleshooting, and the recent-submissions
+ * log. Wording deliberately makes no promise about Google: IndexNow is a
+ * Bing/Yandex/etc. protocol, not something Google's crawler consumes.
+ *
+ * @return {JSX.Element} The tab.
+ */
+function IndexNowTab() {
+	const [ status, setStatus ] = useState( null );
+	const [ saveStatus, runSave ] = useSaveStatus();
+	const [ notice, setNotice ] = useState( null );
+
+	const load = useCallback( () => {
+		apiFetch( { path: '/abds-seo/v1/indexnow/status' } )
+			.then( setStatus )
+			.catch( () =>
+				setNotice( {
+					status: 'error',
+					text: __( 'Could not load IndexNow status.', 'abds-seo' ),
+				} )
+			);
+	}, [] );
+
+	useEffect( () => {
+		load();
+	}, [ load ] );
+
+	const toggle = async ( enabled ) => {
+		setNotice( null );
+		try {
+			const fresh = await runSave( () =>
+				apiFetch( {
+					path: '/abds-seo/v1/indexnow/settings',
+					method: 'POST',
+					data: { enabled },
+				} )
+			);
+			setStatus( fresh );
+		} catch ( err ) {
+			setNotice( {
+				status: 'error',
+				text:
+					err?.message ||
+					__( 'Could not save this setting.', 'abds-seo' ),
+			} );
+		}
+	};
+
+	if ( ! status ) {
+		return <Spinner />;
+	}
+
+	return (
+		<div className="abds-seo-bento">
+			<BentoCard span="full" className="abds-seo-bento-card--form">
+				{ notice && (
+					<Notice
+						status={ notice.status }
+						isDismissible
+						onRemove={ () => setNotice( null ) }
+					>
+						{ notice.text }
+					</Notice>
+				) }
+
+				<p className="description">
+					{ __(
+						'IndexNow tells participating search engines (Bing, Yandex, and others that support the protocol) the moment a page is published or updated, instead of waiting for their next crawl. Google discovers pages through this site’s sitemap, not through IndexNow.',
+						'abds-seo'
+					) }
+				</p>
+
+				<CheckboxControl
+					__nextHasNoMarginBottom
+					label={ __(
+						'Notify search engines via IndexNow on publish/update',
+						'abds-seo'
+					) }
+					checked={ status.enabled }
+					disabled={ 'saving' === saveStatus }
+					onChange={ toggle }
+				/>
+
+				<p>
+					<strong>{ __( 'Key file', 'abds-seo' ) }</strong>
+					{ ': ' }
+					<a href={ status.key_url } target="_blank" rel="noreferrer">
+						{ status.key_url }
+					</a>
+				</p>
+			</BentoCard>
+
+			<BentoCard span="full" className="abds-seo-bento-card--form">
+				<h2>{ __( 'Recent submissions', 'abds-seo' ) }</h2>
+
+				{ 0 === status.log.length && (
+					<p className="abds-seo-bento-card__desc">
+						{ __( 'No submissions yet.', 'abds-seo' ) }
+					</p>
+				) }
+
+				{ status.log.length > 0 && (
+					<table className="abds-seo-indexnow-log widefat">
+						<thead>
+							<tr>
+								<th>{ __( 'URL', 'abds-seo' ) }</th>
+								<th>{ __( 'When', 'abds-seo' ) }</th>
+								<th>{ __( 'Result', 'abds-seo' ) }</th>
+							</tr>
+						</thead>
+						<tbody>
+							{ status.log.map( ( entry, index ) => (
+								<tr
+									key={
+										entry.url + entry.submitted_at + index
+									}
+								>
+									<td>{ entry.url }</td>
+									<td>
+										{ new Date(
+											entry.submitted_at * 1000
+										).toLocaleString() }
+									</td>
+									<td>
+										{ entry.note ? (
+											<span
+												className="abds-seo-indexnow-log__note"
+												title={ entry.note }
+											>
+												{ '➖ ' }
+												{ __( 'Skipped', 'abds-seo' ) }
+											</span>
+										) : (
+											<>
+												{ entry.success ? '✅' : '⚠️' }{ ' ' }
+												{ entry.response_code || '—' }
+											</>
+										) }
+									</td>
+								</tr>
+							) ) }
+						</tbody>
+					</table>
+				) }
+			</BentoCard>
+		</div>
+	);
+}
+
+/**
  * The screen shell: renders a TabPanel whose tab list is restricted to
  * abdsSeoIndexing.tabs.
  *
@@ -496,6 +649,11 @@ function IndexingScreen() {
 			name: 'robots_txt',
 			title: __( 'Robots.txt', 'abds-seo' ),
 			render: () => <RobotsTxtTab />,
+		},
+		{
+			name: 'indexnow',
+			title: __( 'IndexNow', 'abds-seo' ),
+			render: () => <IndexNowTab />,
 		},
 	];
 

@@ -827,17 +827,17 @@ function ScoreRing( { score, postId } ) {
  * inside the surrounding PanelBody.
  *
  * @param {Object}                                                           props
- * @param {Array<{key:string,label:string,points:number,max_points:number}>} props.items Breakdown rows.
+ * @param {Array<{key:string,label:string,points:number,max_points:number}>} props.items  Breakdown rows.
  * @param {?number}                                                          props.points Raw earned points these
- *                                 rows sum to (analysis.content_score_points) — NOT the
- *                                 normalized 0-100 content_score shown in ScoreRing (P3,
- *                                 2026-09-05): the two numbers deliberately no longer
- *                                 match when a check is excluded, so the header spells
- *                                 out "N of M points" explicitly rather than leaving the
- *                                 reader to reconcile a smaller raw total against the
- *                                 normalized ring on their own.
+ *                                                                                        rows sum to (analysis.content_score_points) — NOT the
+ *                                                                                        normalized 0-100 content_score shown in ScoreRing (P3,
+ *                                                                                        2026-09-05): the two numbers deliberately no longer
+ *                                                                                        match when a check is excluded, so the header spells
+ *                                                                                        out "N of M points" explicitly rather than leaving the
+ *                                                                                        reader to reconcile a smaller raw total against the
+ *                                                                                        normalized ring on their own.
  * @param {?number}                                                          props.max    Points possible
- *                                 these rows sum to (analysis.content_score_max).
+ *                                                                                        these rows sum to (analysis.content_score_max).
  * @return {?JSX.Element} The disclosure, or null when there's nothing to show yet.
  */
 function ScoreBreakdown( { items, points, max } ) {
@@ -1053,6 +1053,21 @@ function CtrTeaser() {
 	);
 }
 
+function LinkSuggestTeaser() {
+	return (
+		<ProTeaser
+			title={ __( 'Suggest internal links', 'abds-seo' ) }
+			tier="pro"
+			feature="link-suggest"
+		>
+			{ __(
+				'Get AI-suggested internal links for this page, with one click to insert or skip each one.',
+				'abds-seo'
+			) }
+		</ProTeaser>
+	);
+}
+
 export default function AbdsSeoSidebar() {
 	// The Pro editor bundle registers its premium sections on window and fires
 	// 'abds-seo-pro-ready'; re-render on it (Pro can load after this mounts),
@@ -1070,6 +1085,7 @@ export default function AbdsSeoSidebar() {
 	const AiSuggest = Pro.AiSuggest || NoopSection;
 	const SerpCompetitorsPanel = Pro.SerpCompetitorsPanel || SerpTeaser;
 	const CtrTestPanel = Pro.CtrTestPanel || CtrTeaser;
+	const LinkSuggestPanel = Pro.LinkSuggestPanel || LinkSuggestTeaser;
 
 	const postId = useSelect(
 		( select ) => select( editorStore ).getCurrentPostId(),
@@ -1421,6 +1437,8 @@ export default function AbdsSeoSidebar() {
 			<SerpCompetitorsPanel postId={ postId } />
 
 			<CtrTestPanel postId={ postId } />
+
+			<LinkSuggestPanel postId={ postId } />
 
 			<PanelBody
 				title={ __( 'Google search snippet', 'abds-seo' ) }
