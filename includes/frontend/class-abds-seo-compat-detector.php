@@ -90,6 +90,25 @@ class ABDS_SEO_Compat_Detector {
 	}
 
 	/**
+	 * Display name of a competitor slug from COMPETITOR_SIGNALS (brand names,
+	 * not translated).
+	 *
+	 * @param string $slug Slug, e.g. 'yoast'.
+	 * @return string The plugin's name; the slug itself when unknown.
+	 */
+	public static function label( string $slug ): string {
+		$labels = array(
+			'yoast'         => 'Yoast SEO',
+			'rankmath'      => 'Rank Math SEO',
+			'aioseo'        => 'All in One SEO',
+			'seopress'      => 'SEOPress',
+			'seo_framework' => 'The SEO Framework',
+		);
+
+		return $labels[ $slug ] ?? $slug;
+	}
+
+	/**
 	 * Real signal check: the constant is defined, or a class/function of
 	 * that name exists.
 	 *

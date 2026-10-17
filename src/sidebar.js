@@ -26,6 +26,7 @@ import {
 	SNIPPET_DESCRIPTION_MAX_WIDTH_PX,
 	truncateToPixelWidth,
 } from './snippet-width';
+import { pathMatches } from './block-match';
 
 /**
  * Editor localisation (REST root, nonce, settings URL) from the free plugin.
@@ -289,10 +290,7 @@ function findMatchingClientId( flatBlocks, recommendation ) {
 	} = recommendation;
 
 	const byPath = flatBlocks.find(
-		( entry ) =>
-			entry.name === type &&
-			entry.path.length === path.length &&
-			entry.path.every( ( value, i ) => value === path[ i ] )
+		( entry ) => entry.name === type && pathMatches( entry.path, path )
 	);
 	if ( byPath ) {
 		return byPath.clientId;
@@ -1082,6 +1080,7 @@ export default function AbdsSeoSidebar() {
 	}, [] );
 	const Pro = proSidebar();
 	const KeywordMetrics = Pro.KeywordMetrics || NoopSection;
+	const FocusKeywordChips = Pro.FocusKeywordChips || null;
 	const AiSuggest = Pro.AiSuggest || NoopSection;
 	const SerpCompetitorsPanel = Pro.SerpCompetitorsPanel || SerpTeaser;
 	const CtrTestPanel = Pro.CtrTestPanel || CtrTeaser;
@@ -1120,6 +1119,11 @@ export default function AbdsSeoSidebar() {
 	const serializedContent = useMemo( () => serialize( blocks ), [ blocks ] );
 
 	const focusKeyword = meta?._abds_seo_focus_keyword || '';
+	const secondaryKeywords = Array.isArray(
+		meta?._abds_seo_secondary_keywords
+	)
+		? meta._abds_seo_secondary_keywords
+		: [];
 	const seoTitle = meta?._abds_seo_title || '';
 	const seoDescription = meta?._abds_seo_description || '';
 
@@ -1220,19 +1224,44 @@ export default function AbdsSeoSidebar() {
 
 	return (
 		<>
+			{ FocusKeywordChips && (
+				<FocusKeywordChips
+					postId={ postId }
+					primaryKeyword={ focusKeyword }
+					secondaryKeywords={ secondaryKeywords }
+					onChangeKeywords={ ( list ) =>
+						editEntityRecord( 'postType', postType, postId, {
+							meta: {
+								...meta,
+								_abds_seo_focus_keyword: list[ 0 ] || '',
+								_abds_seo_secondary_keywords: list.slice( 1 ),
+							},
+						} )
+					}
+					title={ seoTitle }
+					description={ seoDescription }
+					content={ serializedContent }
+				/>
+			) }
 			<PanelBody
-				title={ __( 'Focus keyword', 'abds-seo' ) }
+				title={
+					FocusKeywordChips
+						? __( 'Keyword analysis', 'abds-seo' )
+						: __( 'Focus keyword', 'abds-seo' )
+				}
 				initialOpen={ true }
 			>
-				<PanelRow>
-					<TextControl
-						label={ __( 'Keyword', 'abds-seo' ) }
-						value={ focusKeyword }
-						onChange={ ( value ) =>
-							updateMeta( '_abds_seo_focus_keyword', value )
-						}
-					/>
-				</PanelRow>
+				{ ! FocusKeywordChips && (
+					<PanelRow>
+						<TextControl
+							label={ __( 'Keyword', 'abds-seo' ) }
+							value={ focusKeyword }
+							onChange={ ( value ) =>
+								updateMeta( '_abds_seo_focus_keyword', value )
+							}
+						/>
+					</PanelRow>
+				) }
 				<KeywordMetrics
 					postId={ postId }
 					keyword={ focusKeyword }

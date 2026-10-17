@@ -50,7 +50,190 @@ class ABDS_SEO_Schema_Validator {
 			'required'    => array( 'itemListElement' ),
 			'recommended' => array(),
 		),
+		// The page types the graph can print (see PAGE_TYPES). Google asks for no
+		// specific field on a plain page, so nothing is required; a name is
+		// recommended. NewsArticle and BlogPosting are not listed on purpose: they
+		// validate as Article (matched_type() maps them), which keeps the stored
+		// schema_invalid_article issue key stable.
+		'WebPage'        => array(
+			'required'    => array(),
+			'recommended' => array( 'name' ),
+		),
+		'AboutPage'      => array(
+			'required'    => array(),
+			'recommended' => array( 'name' ),
+		),
+		'ContactPage'    => array(
+			'required'    => array(),
+			'recommended' => array( 'name' ),
+		),
+		'CollectionPage' => array(
+			'required'    => array(),
+			'recommended' => array( 'name' ),
+		),
+		'ItemPage'       => array(
+			'required'    => array(),
+			'recommended' => array( 'name' ),
+		),
 	);
+
+	/**
+	 * The schema_type values a post type may be set to: the ONE list the
+	 * Search Appearance screen offers, the policy engine accepts and the graph
+	 * prints. Anything else stored is rejected with a fallback to Article and an
+	 * audit finding (see resolve_page_type()).
+	 */
+	const PAGE_TYPES = array( 'Article', 'NewsArticle', 'BlogPosting', 'WebPage', 'AboutPage', 'ContactPage', 'CollectionPage', 'ItemPage' );
+
+	/**
+	 * Node types of which a page should carry exactly one, grouped. Two of a
+	 * group (a theme printing its own Organization next to ours, two Article
+	 * nodes from two plugins) make Google pick one.
+	 */
+	const SINGLE_INSTANCE_GROUPS = array(
+		'WebSite'        => array( 'WebSite' ),
+		'Organization'   => array( 'Organization' ),
+		'WebPage'        => array( 'WebPage', 'AboutPage', 'ContactPage', 'CollectionPage', 'ItemPage' ),
+		'Article'        => array( 'Article', 'NewsArticle', 'BlogPosting' ),
+		'BreadcrumbList' => array( 'BreadcrumbList' ),
+	);
+
+	/**
+	 * Maps a stored schema_type value to the one the graph will print.
+	 * Empty means "never set" and is the normal default, not a problem.
+	 *
+	 * @param string $stored    Stored value (may be empty or unknown).
+	 * @param string $post_type Post type slug; picks the default (see default_page_type()).
+	 * @return array{type:string, valid:bool} type is always one of PAGE_TYPES.
+	 */
+	public static function resolve_page_type( string $stored, string $post_type = '' ): array {
+		$stored  = trim( $stored );
+		$default = self::default_page_type( $post_type );
+
+		if ( '' === $stored ) {
+			return array(
+				'type'  => $default,
+				'valid' => true,
+			);
+		}
+
+		if ( in_array( $stored, self::PAGE_TYPES, true ) ) {
+			return array(
+				'type'  => $stored,
+				'valid' => true,
+			);
+		}
+
+		return array(
+			'type'  => $default,
+			'valid' => false,
+		);
+	}
+
+	/**
+	 * The type printed for a content type nobody configured: WebPage for
+	 * static pages (an Article on a static page is a wrong signal), Article
+	 * for everything else. Mirrored in src/search-appearance.js.
+	 *
+	 * @param string $post_type Post type slug ('' when unknown).
+	 * @return string One of PAGE_TYPES.
+	 */
+	public static function default_page_type( string $post_type ): string {
+		return 'page' === $post_type ? 'WebPage' : 'Article';
+	}
+
+	/**
+	 * Whole-page structured-data findings, independent of any rich-result rule:
+	 * how many nodes the page carries, references that lead nowhere, ids
+	 * defined twice, and node types that should be unique but are not.
+	 *
+	 * A "reference" is an object whose only key is @id; it must be defined (as an
+	 * object with more than @id) somewhere in the SAME JSON-LD block, since
+	 * separate <script> blocks are separate documents. Duplicate ids and
+	 * duplicate single-instance types are counted across the whole page.
+	 *
+	 * @param string $html Rendered page HTML.
+	 * @return array{node_count:int, dangling:list<string>, duplicate_ids:list<string>, duplicate_types:array<string,int>}
+	 */
+	public static function analyze_html( string $html ): array {
+		$blocks = ABDS_SEO_LocalBusiness_Validator::extract_jsonld_blocks( $html );
+
+		$node_count   = 0;
+		$dangling     = array();
+		$id_counts    = array();
+		$group_counts = array();
+
+		foreach ( $blocks as $block ) {
+			$nodes       = array_values( self::candidate_nodes( $block ) );
+			$node_count += count( $nodes );
+
+			$defined = array();
+			$refs    = array();
+			self::collect_ids( $nodes, $defined, $refs );
+
+			foreach ( array_unique( array_diff( $refs, $defined ) ) as $missing ) {
+				$dangling[] = $missing;
+			}
+
+			foreach ( $nodes as $node ) {
+				$id = (string) ( $node['@id'] ?? '' );
+				if ( '' !== $id ) {
+					$id_counts[ $id ] = ( $id_counts[ $id ] ?? 0 ) + 1;
+				}
+
+				$types = self::node_types( $node );
+				foreach ( self::SINGLE_INSTANCE_GROUPS as $group => $members ) {
+					if ( array() !== array_intersect( $types, $members ) || ( 'Organization' === $group && self::is_local_business_type( $types ) ) ) {
+						$group_counts[ $group ] = ( $group_counts[ $group ] ?? 0 ) + 1;
+					}
+				}
+			}
+		}
+
+		return array(
+			'node_count'      => $node_count,
+			'dangling'        => array_values( array_unique( $dangling ) ),
+			'duplicate_ids'   => array_keys( array_filter( $id_counts, static fn( $n ) => $n > 1 ) ),
+			'duplicate_types' => array_filter( $group_counts, static fn( $n ) => $n > 1 ),
+		);
+	}
+
+	/**
+	 * Walks nodes recursively, splitting @id values into definitions (an object
+	 * with more keys than @id) and bare references (an object with only @id).
+	 *
+	 * @param mixed $value   Node, list or scalar.
+	 * @param array $defined Collected defined ids (by reference).
+	 * @param array $refs    Collected referenced ids (by reference).
+	 */
+	protected static function collect_ids( $value, array &$defined, array &$refs ): void {
+		if ( ! is_array( $value ) ) {
+			return;
+		}
+
+		if ( isset( $value['@id'] ) && is_string( $value['@id'] ) && '' !== $value['@id'] ) {
+			if ( 1 === count( $value ) ) {
+				$refs[] = $value['@id'];
+			} else {
+				$defined[] = $value['@id'];
+			}
+		}
+
+		foreach ( $value as $child ) {
+			self::collect_ids( $child, $defined, $refs );
+		}
+	}
+
+	/**
+	 * Whether any of the types is a LocalBusiness-family type (an organization
+	 * for the purpose of the "one organization per page" rule).
+	 *
+	 * @param array $types Node types.
+	 * @return bool
+	 */
+	protected static function is_local_business_type( array $types ): bool {
+		return array() !== array_intersect( $types, ABDS_SEO_LocalBusiness_Validator::LOCAL_BUSINESS_TYPES );
+	}
 
 	/**
 	 * Validates every recognized schema type found in a page's HTML.

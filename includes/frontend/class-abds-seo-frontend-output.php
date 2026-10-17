@@ -208,42 +208,35 @@ class ABDS_SEO_Frontend_Output {
 	}
 
 	/**
-	 * Prints description, canonical, OG, Twitter Card, and JSON-LD for a
-	 * singular view; does nothing when suppressed. Off a singular view it
-	 * prints only the licensed LocalBusiness node, and only on the front
-	 * page. Hooked to wp_head.
+	 * Prints description, canonical, OG and Twitter Card tags on a singular
+	 * view, and the page's ONE JSON-LD graph on every front-end view (what
+	 * the graph contains for a given view is decided in
+	 * ABDS_SEO_Schema_Graph). Does nothing when suppressed. Hooked to wp_head.
 	 */
 	public function render_head(): void {
-		if ( $this->is_suppressed() ) {
+		if ( $this->is_suppressed() || is_embed() ) {
 			return;
 		}
 
-		// A front page that is not a single post (the latest-posts index) has
-		// no post to describe, but the business's LocalBusiness markup still
-		// belongs on it -- and only that, nothing post-specific.
-		if ( ! is_singular() ) {
-			$local_node = $this->local_business_node();
-			if ( null !== $local_node ) {
-				echo "\n<!-- ABDS SEO -->\n";
-				$this->print_json_ld_node( $local_node );
-				echo "<!-- /ABDS SEO -->\n";
+		$context = null;
+
+		if ( is_singular() ) {
+			$post = get_queried_object();
+			if ( ! $post instanceof WP_Post ) {
+				return;
 			}
-			return;
-		}
 
-		$post = get_queried_object();
-		if ( ! $post instanceof WP_Post ) {
-			return;
+			$context = $this->build_context( $post );
 		}
-
-		$context = $this->build_context( $post );
 
 		echo "\n<!-- ABDS SEO -->\n";
-		$this->print_description( $context['description'] );
-		$this->print_canonical( $context['url'] );
-		$this->print_open_graph( $context );
-		$this->print_twitter_card( $context );
-		$this->print_json_ld( $context );
+		if ( null !== $context ) {
+			$this->print_description( $context['description'] );
+			$this->print_canonical( $context['url'] );
+			$this->print_open_graph( $context );
+			$this->print_twitter_card( $context );
+		}
+		$this->print_graph( ABDS_SEO_Schema_Context::build_for_current_request( $context ) );
 		echo "<!-- /ABDS SEO -->\n";
 	}
 
@@ -376,62 +369,20 @@ class ABDS_SEO_Frontend_Output {
 	}
 
 	/**
-	 * Prints the JSON-LD graph: an Article node for the post, plus a
-	 * LocalBusiness node on the front page when a reference NAP is set
-	 * (reusing the data ABDS_SEO_Local_SEO_Scanner already stores).
+	 * Prints the page's single JSON-LD script. The encoding escapes < > and &
+	 * (JSON_HEX_*), so a post title containing "</script>" cannot close the
+	 * script element, while slashes and non-ASCII text stay readable.
 	 *
-	 * @param array $context Resolved context.
+	 * @param array $graph Array with '@context' and '@graph'.
 	 */
-	protected function print_json_ld( array $context ): void {
-		$nodes = array( ABDS_SEO_Meta_Builder::build_article_schema( $context ) );
+	protected function print_graph( array $graph ): void {
+		$json = ABDS_SEO_Schema_Graph::to_json( $graph );
 
-		$local_node = $this->local_business_node();
-		if ( null !== $local_node ) {
-			$nodes[] = $local_node;
+		if ( '' === $json ) {
+			return;
 		}
 
-		foreach ( $nodes as $node ) {
-			$this->print_json_ld_node( $node );
-		}
-	}
-
-	/**
-	 * The LocalBusiness node for this request, or null. Needs the Pro
-	 * add-on (it owns the profile) AND a licence that covers Local SEO;
-	 * without either nothing is printed, and the saved profile stays in
-	 * place for when the licence returns.
-	 *
-	 * @return array|null
-	 */
-	protected function local_business_node(): ?array {
-		if ( ! is_front_page() || ! class_exists( 'ABDS_SEO_Local_SEO_Scanner' ) ) {
-			return null;
-		}
-
-		$licensed = ABDS_SEO_License_Accessor::gate()->allows( ABDS_SEO_Feature_Map::FEATURE_LOCAL_SEO );
-		if ( ! $licensed ) {
-			return null;
-		}
-
-		return ABDS_SEO_Meta_Builder::local_business_head_node(
-			( new ABDS_SEO_Local_SEO_Scanner() )->get_reference_nap(),
-			home_url( '/' ),
-			$licensed,
-			is_front_page(),
-			is_paged()
-		);
-	}
-
-	/**
-	 * Prints one JSON-LD script block.
-	 *
-	 * @param array $node JSON-LD node.
-	 */
-	protected function print_json_ld_node( array $node ): void {
-		printf(
-			'<script type="application/ld+json">%s</script>' . "\n",
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_json_encode is the correct escaper for a JSON-LD script body; it escapes forward slashes by default and the content is the plugin's own structured data.
-			wp_json_encode( $node )
-		);
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ABDS_SEO_Schema_Graph::to_json() escapes < > & (JSON_HEX_*), the correct escaping for a JSON-LD script body; the content is the plugin's own structured data.
+		echo '<script type="application/ld+json">' . $json . "</script>\n";
 	}
 }

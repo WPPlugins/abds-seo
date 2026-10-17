@@ -206,6 +206,44 @@ class ABDS_SEO_Issue_Catalog {
 				'docs_url'     => '',
 			),
 
+			// --- Whole-page structured data (ABDS_SEO_Audit_Check_Schema) ---
+
+			'schema_missing'                => array(
+				'title'        => __( 'No structured data on the page', 'abds-seo' ),
+				'why'          => __( 'Structured data tells search engines what the page and the site are. Without any, the page cannot qualify for rich results and search engines have to guess at the site\'s identity.', 'abds-seo' ),
+				'how_to_fix'   => __( 'ABDS SEO prints structured data automatically. If it is missing, check that no theme or plugin setting turns structured data off, then run the audit again.', 'abds-seo' ),
+				'fix_location' => self::FIX_THEME,
+				'docs_url'     => '',
+			),
+			'schema_graph_broken'           => array(
+				'title'        => __( 'Structured data refers to something it does not describe', 'abds-seo' ),
+				'why'          => __( 'When the markup points at an item that is not described, or describes the same item twice, search engines may drop it or read it wrongly.', 'abds-seo' ),
+				'how_to_fix'   => __( 'This is usually caused by a theme or another plugin adding or changing structured data. If you use the abds_seo_schema_graph filter, make sure every @id stays unique and every reference points at an item that exists; otherwise switch off the other source\'s structured data.', 'abds-seo' ),
+				'fix_location' => self::FIX_THEME,
+				'docs_url'     => '',
+			),
+			'schema_conflict'               => array(
+				'title'        => __( 'Two sources describe the same thing', 'abds-seo' ),
+				'why'          => __( 'When two sources both describe the organization, the website or the page itself, search engines pick one of them and may use the less complete one.', 'abds-seo' ),
+				'how_to_fix'   => __( 'Keep a single source. Switch off structured data in your theme or in the other plugin — those settings live there; ABDS SEO never changes another plugin\'s output.', 'abds-seo' ),
+				'fix_location' => self::FIX_THEME,
+				'docs_url'     => '',
+			),
+			'schema_type_invalid'           => array(
+				'title'        => __( 'Unsupported schema type for this content type', 'abds-seo' ),
+				'why'          => __( 'The saved schema type is not one ABDS SEO can print, so it is ignored and the default type is used instead — which may not describe these pages correctly.', 'abds-seo' ),
+				'how_to_fix'   => __( 'Open ABDS SEO → Search Appearance → Content Types, choose a supported schema type for this content type (Article, NewsArticle, BlogPosting, WebPage, AboutPage, ContactPage, CollectionPage or ItemPage) and save.', 'abds-seo' ),
+				'fix_location' => self::FIX_THEME,
+				'docs_url'     => '',
+			),
+			'schema_other_plugin'           => array(
+				'title'        => __( 'Another SEO plugin controls structured data', 'abds-seo' ),
+				'why'          => __( 'To avoid two competing descriptions of your site, ABDS SEO prints no structured data of its own while another SEO plugin is active. The structured data on this page comes from that plugin, and ABDS SEO\'s own structured-data settings (organization, schema type, breadcrumbs) have no effect.', 'abds-seo' ),
+				'how_to_fix'   => __( 'Keeping one SEO plugin is the safest setup. To use ABDS SEO\'s structured data instead, deactivate the other plugin\'s structured-data output (or the plugin itself). Nothing is switched off automatically.', 'abds-seo' ),
+				'fix_location' => self::FIX_THEME,
+				'docs_url'     => '',
+			),
+
 			// --- Content analyzer (ABDS_SEO_Content_Analyzer via ABDS_SEO_Audit_Check_Content) ---
 
 			'content_title'                 => array(

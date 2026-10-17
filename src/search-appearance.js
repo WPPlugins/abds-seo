@@ -18,30 +18,73 @@ import {
 	useState,
 } from '@wordpress/element';
 import {
+	Button,
 	CheckboxControl,
 	Notice,
 	SelectControl,
 	Spinner,
 	TabPanel,
 	TextControl,
+	TextareaControl,
 } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 import { BentoCard } from './shared/bento-card';
 import { SaveButton } from './shared/save-button';
 import { useSaveStatus } from './shared/use-save-status';
 
 /**
+ * Opens the WordPress media modal and reports the chosen image.
+ *
+ * @param {Function} onSelect Called with { id, url }.
+ */
+function pickImage( onSelect ) {
+	if ( ! window.wp?.media ) {
+		return;
+	}
+	const frame = window.wp.media( {
+		title: __( 'Choose an image', 'abds-seo' ),
+		button: { text: __( 'Use this image', 'abds-seo' ) },
+		library: { type: 'image' },
+		multiple: false,
+	} );
+	frame.on( 'select', () => {
+		const attachment = frame.state().get( 'selection' ).first().toJSON();
+		onSelect( { id: attachment.id, url: attachment.url } );
+	} );
+	frame.open();
+}
+
+/**
+ * The stored profile links (a list) as the one-per-line text the textarea edits.
+ *
+ * @param {Array|string|undefined} profiles Stored value.
+ * @return {string} Text.
+ */
+function profilesToText( profiles ) {
+	return Array.isArray( profiles ) ? profiles.join( '\n' ) : profiles || '';
+}
+
+/**
  * The Global tab: site-wide title separator/templates, default robots,
- * default OG image.
+ * default OG image, and the organization or person the structured data
+ * describes.
  *
  * @param {Object}   props          Props.
  * @param {Object}   props.settings The 'global' slice of the settings snapshot.
+ * @param {Object}   props.defaults What empty organization fields fall back to (site name, theme logo).
  * @param {Function} props.onSaved  Called with the fresh full snapshot after a successful save.
  * @return {JSX.Element} The tab.
  */
-function GlobalTab( { settings, onSaved } ) {
-	const [ form, setForm ] = useState( settings );
+function GlobalTab( { settings, defaults, onSaved } ) {
+	const [ form, setForm ] = useState( {
+		...settings,
+		schema_entity: settings.schema_entity || 'organization',
+		org_name: settings.org_name || '',
+		org_logo: settings.org_logo || 0,
+		org_profiles: profilesToText( settings.org_profiles ),
+	} );
+	const [ logoUrl, setLogoUrl ] = useState( defaults?.logo_url || '' );
 	const [ status, runSave ] = useSaveStatus();
 	const [ notice, setNotice ] = useState( null );
 
@@ -140,6 +183,110 @@ function GlobalTab( { settings, onSaved } ) {
 					onChange={ field( 'default_robots' ) }
 				/>
 
+				<h3>{ __( 'Organization or person', 'abds-seo' ) }</h3>
+				<p className="description">
+					{ __(
+						'Who stands behind the site in your structured data. One entity per site, shared by every page.',
+						'abds-seo'
+					) }
+				</p>
+
+				<SelectControl
+					label={ __( 'This site represents', 'abds-seo' ) }
+					value={ form.schema_entity }
+					options={ [
+						{
+							label: __( 'An organization', 'abds-seo' ),
+							value: 'organization',
+						},
+						{
+							label: __( 'A person', 'abds-seo' ),
+							value: 'person',
+						},
+					] }
+					onChange={ field( 'schema_entity' ) }
+				/>
+
+				<TextControl
+					label={ __( 'Name', 'abds-seo' ) }
+					help={ sprintf(
+						/* translators: %s: the site name used when this field is empty. */
+						__(
+							'Leave blank to use the site name (%s).',
+							'abds-seo'
+						),
+						defaults?.site_name || ''
+					) }
+					value={ form.org_name }
+					onChange={ field( 'org_name' ) }
+				/>
+
+				<div
+					className="abds-seo-schema-logo"
+					style={ { margin: '16px 0' } }
+				>
+					<strong>
+						{ 'person' === form.schema_entity
+							? __( 'Photo', 'abds-seo' )
+							: __( 'Logo', 'abds-seo' ) }
+					</strong>
+					<div>
+						{ ( logoUrl ||
+							( ! form.org_logo &&
+								defaults?.theme_logo_url ) ) && (
+							<img
+								src={ logoUrl || defaults.theme_logo_url }
+								alt=""
+								style={ { maxWidth: 160, maxHeight: 80 } }
+							/>
+						) }
+					</div>
+					{ ! form.org_logo && defaults?.theme_logo_url && (
+						<p className="description">
+							{ __(
+								"No image chosen — the theme's logo is used.",
+								'abds-seo'
+							) }
+						</p>
+					) }
+					<Button
+						variant="secondary"
+						disabled={ ! window.wp?.media }
+						onClick={ () =>
+							pickImage( ( picked ) => {
+								setLogoUrl( picked.url );
+								field( 'org_logo' )( picked.id );
+							} )
+						}
+					>
+						{ form.org_logo
+							? __( 'Change image', 'abds-seo' )
+							: __( 'Choose image', 'abds-seo' ) }
+					</Button>
+					{ !! form.org_logo && (
+						<Button
+							variant="tertiary"
+							onClick={ () => {
+								setLogoUrl( '' );
+								field( 'org_logo' )( 0 );
+							} }
+						>
+							{ __( 'Remove', 'abds-seo' ) }
+						</Button>
+					) }
+				</div>
+
+				<TextareaControl
+					label={ __( 'Profile links', 'abds-seo' ) }
+					help={ __(
+						'One address per line: social profiles, Wikipedia, Google Business Profile. Only http(s) addresses are kept.',
+						'abds-seo'
+					) }
+					rows={ 4 }
+					value={ form.org_profiles }
+					onChange={ field( 'org_profiles' ) }
+				/>
+
 				<p>
 					<SaveButton
 						status={ status }
@@ -154,11 +301,48 @@ function GlobalTab( { settings, onSaved } ) {
 	);
 }
 
-const SCHEMA_TYPE_OPTIONS = [
-	{ label: __( 'Article (default)', 'abds-seo' ), value: '' },
-	{ label: __( 'WebPage', 'abds-seo' ), value: 'WebPage' },
-	{ label: __( 'Product', 'abds-seo' ), value: 'Product' },
-];
+// Mirrors ABDS_SEO_Schema_Validator::default_page_type(): a static page is a
+// WebPage unless chosen otherwise, everything else an Article.
+const defaultSchemaType = ( postType ) =>
+	'page' === postType ? 'WebPage' : 'Article';
+
+const SCHEMA_TYPE_LABELS = {
+	Article: __( 'Article', 'abds-seo' ),
+	NewsArticle: __( 'News article', 'abds-seo' ),
+	BlogPosting: __( 'Blog posting', 'abds-seo' ),
+	WebPage: __( 'Web page', 'abds-seo' ),
+	AboutPage: __( 'About page', 'abds-seo' ),
+	ContactPage: __( 'Contact page', 'abds-seo' ),
+	CollectionPage: __( 'Collection page', 'abds-seo' ),
+	ItemPage: __( 'Item page', 'abds-seo' ),
+};
+
+const SUPPORTED_SCHEMA_TYPES = Object.keys( SCHEMA_TYPE_LABELS );
+
+/**
+ * Options of the schema-type select for one content type: the first, empty
+ * value is "the default for this type" (labelled with what it resolves to),
+ * then every other supported type.
+ *
+ * @param {string} postType Post type slug.
+ * @return {Array<{label: string, value: string}>} Select options.
+ */
+function schemaTypeOptions( postType ) {
+	const fallback = defaultSchemaType( postType );
+	return [
+		{
+			label: sprintf(
+				/* translators: %s: the schema type used when nothing else is chosen (e.g. Article). */
+				__( '%s (default)', 'abds-seo' ),
+				SCHEMA_TYPE_LABELS[ fallback ]
+			),
+			value: '',
+		},
+		...SUPPORTED_SCHEMA_TYPES.filter( ( type ) => type !== fallback ).map(
+			( type ) => ( { label: SCHEMA_TYPE_LABELS[ type ], value: type } )
+		),
+	];
+}
 
 const TRI_STATE_TO_SELECT = ( value ) => {
 	if ( true === value ) {
@@ -295,11 +479,32 @@ function TypeLevelRow( {
 				<SelectControl
 					label={ __( 'Schema type', 'abds-seo' ) }
 					help={ __(
-						"Recorded as this type's policy; the actual structured-data output does not yet branch on it.",
+						"Printed in this type's structured data. Page types (Web page, About page…) leave out the author and dates, which only articles have.",
 						'abds-seo'
 					) }
 					value={ form.schema_type }
-					options={ SCHEMA_TYPE_OPTIONS }
+					options={
+						! form.schema_type ||
+						SUPPORTED_SCHEMA_TYPES.includes( form.schema_type )
+							? schemaTypeOptions( itemKey )
+							: [
+									...schemaTypeOptions( itemKey ),
+									{
+										label: sprintf(
+											/* translators: 1: a schema type saved earlier that is no longer supported, 2: the type printed instead. */
+											__(
+												'%1$s (not supported — %2$s is used)',
+												'abds-seo'
+											),
+											form.schema_type,
+											SCHEMA_TYPE_LABELS[
+												defaultSchemaType( itemKey )
+											]
+										),
+										value: form.schema_type,
+									},
+							  ]
+					}
 					onChange={ field( 'schema_type' ) }
 				/>
 			) }
@@ -661,6 +866,7 @@ function SearchAppearanceScreen() {
 			render: () => (
 				<GlobalTab
 					settings={ snapshot.global }
+					defaults={ snapshot.schema_defaults }
 					onSaved={ setSnapshot }
 				/>
 			),

@@ -77,6 +77,7 @@ class ABDS_SEO_Policy_Engine {
 		$raw = array(
 			'blog_public'           => self::blog_public(),
 			'type_settings'         => $type_settings,
+			'type_key'              => $post instanceof WP_Post ? $post->post_type : '',
 			'global_default_robots' => self::global_default_robots(),
 			'noindex_meta'          => $post instanceof WP_Post && '1' === (string) get_post_meta( $post->ID, '_abds_seo_noindex', true ),
 			'nofollow_meta'         => $post instanceof WP_Post && '1' === (string) get_post_meta( $post->ID, '_abds_seo_nofollow', true ),
@@ -214,26 +215,37 @@ class ABDS_SEO_Policy_Engine {
 			'follow'      => $follow,
 			'canonical'   => $canonical,
 			'in_sitemap'  => $in_sitemap,
-			'schema_type' => self::resolve_schema_type( $type_settings ),
+			'schema_type' => self::resolve_schema_type( $type_settings, (string) ( $raw['type_key'] ?? '' ) ),
 		);
 	}
 
 	/**
-	 * Type layer for schema_type. Per the R2 plan's D2 (coordinator
-	 * decision): a stored per-type override IS real, reported policy now,
-	 * not deferred UI-only to R4 — but the JSON-LD *output* itself
-	 * (ABDS_SEO_Meta_Builder::build_article_schema()) still hardcodes
-	 * 'Article' for every post type regardless of this value until a
-	 * later release wires it through; only the reported policy is real
-	 * today.
+	 * Type layer for schema_type: the stored per-type value when it is one of
+	 * ABDS_SEO_Schema_Validator::PAGE_TYPES, otherwise the default for that
+	 * content type (WebPage for `page`, Article for the rest -- both for an
+	 * unset type and as the fallback for an unknown stored value). The graph
+	 * (ABDS_SEO_Schema_Graph) prints exactly this type. An unknown stored value is
+	 * not silently accepted: the audit reports it (see
+	 * stored_schema_type_for_post_type()).
 	 *
-	 * @param array $type_settings This type_key's settings sub-array.
+	 * @param array  $type_settings This type_key's settings sub-array.
+	 * @param string $type_key      Post-type slug ('' for terms and archives).
 	 * @return string
 	 */
-	protected static function resolve_schema_type( array $type_settings ): string {
-		$schema_type = trim( (string) ( $type_settings['schema_type'] ?? '' ) );
+	protected static function resolve_schema_type( array $type_settings, string $type_key = '' ): string {
+		return ABDS_SEO_Schema_Validator::resolve_page_type( (string) ( $type_settings['schema_type'] ?? '' ), $type_key )['type'];
+	}
 
-		return '' !== $schema_type ? $schema_type : 'Article';
+	/**
+	 * The raw stored schema_type of a post type, exactly as saved ("" when
+	 * never set). Lets the audit tell "never set" from "set to something we
+	 * cannot print" -- resolve() reports only the effective type.
+	 *
+	 * @param string $post_type Post type slug.
+	 * @return string
+	 */
+	public static function stored_schema_type_for_post_type( string $post_type ): string {
+		return trim( (string) ( self::type_settings_for_key( $post_type )['schema_type'] ?? '' ) );
 	}
 
 	/**

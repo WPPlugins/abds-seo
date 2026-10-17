@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: ABDS SEO 0.13.0\n"
+"Project-Id-Version: ABDS SEO 0.14.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/abds-seo\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-09T09:58:08+00:00\n"
+"POT-Creation-Date: 2026-10-17T00:49:06+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: abds-seo\n"
@@ -21,12 +21,10 @@ msgstr ""
 #: admin/class-abds-seo-admin.php:471
 #: admin/class-abds-seo-score-visibility.php:104
 #: admin/class-abds-seo-score-visibility.php:593
-#: build/index.js:3
-#: build/index.js:5
 #: src/index.js:83
 #: src/index.js:88
-#: src/sidebar.js:969
-#: src/sidebar.js:999
+#: src/sidebar.js:967
+#: src/sidebar.js:997
 msgid "ABDS SEO"
 msgstr ""
 
@@ -56,10 +54,10 @@ msgstr ""
 #: admin/class-abds-seo-admin.php:357
 #: admin/class-abds-seo-admin.php:397
 #: admin/class-abds-seo-admin.php:434
-#: admin/class-abds-seo-admin.php:1071
-#: admin/class-abds-seo-admin.php:1135
-#: admin/class-abds-seo-admin.php:1183
-#: includes/class-abds-seo-core.php:514
+#: admin/class-abds-seo-admin.php:1074
+#: admin/class-abds-seo-admin.php:1138
+#: admin/class-abds-seo-admin.php:1186
+#: includes/class-abds-seo-core.php:518
 #: includes/class-abds-seo-noindex-activation-notice.php:95
 msgid "You do not have permission to perform this action."
 msgstr ""
@@ -71,7 +69,6 @@ msgstr ""
 
 #: admin/class-abds-seo-admin.php:498
 #: admin/class-abds-seo-admin.php:499
-#: build/audit.js:7
 #: src/audit.js:1312
 msgid "Site Audit"
 msgstr ""
@@ -120,42 +117,38 @@ msgstr ""
 msgid "Pages Affected by Noindex/Nofollow Activation"
 msgstr ""
 
-#: admin/class-abds-seo-admin.php:961
-#: admin/class-abds-seo-admin.php:972
-#: admin/class-abds-seo-admin.php:986
-#: admin/class-abds-seo-admin.php:998
-#: admin/class-abds-seo-admin.php:1009
-#: admin/class-abds-seo-admin.php:1021
-#: admin/class-abds-seo-admin.php:1036
-#: admin/class-abds-seo-admin.php:1047
-#: admin/class-abds-seo-admin.php:1058
-#: admin/class-abds-seo-admin.php:1113
+#: admin/class-abds-seo-admin.php:964
+#: admin/class-abds-seo-admin.php:975
+#: admin/class-abds-seo-admin.php:989
+#: admin/class-abds-seo-admin.php:1001
+#: admin/class-abds-seo-admin.php:1012
+#: admin/class-abds-seo-admin.php:1024
+#: admin/class-abds-seo-admin.php:1039
+#: admin/class-abds-seo-admin.php:1050
+#: admin/class-abds-seo-admin.php:1061
+#: admin/class-abds-seo-admin.php:1116
 msgid "You do not have permission to view this page."
 msgstr ""
 
-#: admin/class-abds-seo-admin.php:1120
+#: admin/class-abds-seo-admin.php:1123
 msgid "ABDS SEO — Monthly report"
 msgstr ""
 
-#: admin/class-abds-seo-admin.php:1121
+#: admin/class-abds-seo-admin.php:1124
 msgid "The white-label monthly report is available on a paid plan."
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:141
 #: admin/class-abds-seo-score-visibility.php:544
-#: build/index.js:1
-#: build/index.js:5
-#: src/sidebar.js:140
-#: src/sidebar.js:1448
+#: src/sidebar.js:141
+#: src/sidebar.js:1477
 msgid "SEO title"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:153
 #: admin/class-abds-seo-score-visibility.php:545
-#: build/index.js:1
-#: build/index.js:5
-#: src/sidebar.js:141
-#: src/sidebar.js:1456
+#: src/sidebar.js:142
+#: src/sidebar.js:1485
 msgid "Meta description"
 msgstr ""
 
@@ -165,10 +158,8 @@ msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:180
 #: admin/class-abds-seo-score-visibility.php:546
-#: build/index.js:1
-#: build/index.js:4
-#: src/sidebar.js:142
-#: src/sidebar.js:1224
+#: src/sidebar.js:143
+#: src/sidebar.js:1250
 msgid "Focus keyword"
 msgstr ""
 
@@ -177,8 +168,7 @@ msgid "Set a focus keyword to get a live SEO score and recommendations."
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:229
-#: build/index.js:5
-#: src/sidebar.js:1486
+#: src/sidebar.js:1515
 msgid "Change history"
 msgstr ""
 
@@ -193,69 +183,59 @@ msgid "No issues found for this focus keyword."
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:339
-#: build/index.js:4
-#: src/sidebar.js:1246
+#: src/sidebar.js:1275
 msgid "Could not analyze this page's content. The plugin could not read what a visitor actually sees — the page's template or builder may render content outside what a normal fetch can follow. No SEO score for now."
 msgstr ""
 
 #. translators: 1: raw points earned, 2: raw points possible.
 #: admin/class-abds-seo-score-visibility.php:384
 #: admin/class-abds-seo-score-visibility.php:514
-#: build/index.js:2
-#: src/sidebar.js:856
+#: src/sidebar.js:854
 #, php-format,js-format
 msgid "What the score is made of (%1$d of %2$d points)"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:388
 #: admin/class-abds-seo-score-visibility.php:507
-#: build/index.js:2
-#: src/sidebar.js:863
+#: src/sidebar.js:861
 msgid "What the score is made of"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:503
-#: build/index.js:1
-#: src/sidebar.js:360
+#: src/sidebar.js:358
 msgid "(No title)"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:504
-#: build/index.js:1
-#: src/sidebar.js:364
+#: src/sidebar.js:362
 msgid "(No description)"
 msgstr ""
 
 #. translators: 1: recommendations fixed so far, 2: recommendations seen so far.
 #: admin/class-abds-seo-score-visibility.php:516
-#: build/index.js:5
-#: src/sidebar.js:1276
+#: src/sidebar.js:1305
 #, php-format,js-format
 msgid "Fixed %1$d of %2$d"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:537
-#: build/index.js:5
-#: src/sidebar.js:1490
+#: src/sidebar.js:1519
 msgid "The change history is empty."
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:538
-#: build/index.js:1
-#: src/sidebar.js:200
+#: src/sidebar.js:201
 msgid "Roll back"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:539
-#: build/index.js:1
-#: src/sidebar.js:192
-#: src/sidebar.js:196
+#: src/sidebar.js:193
+#: src/sidebar.js:197
 msgid "(empty)"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:547
-#: build/index.js:1
-#: src/sidebar.js:143
+#: src/sidebar.js:144
 msgid "Meta description (AI)"
 msgstr ""
 
@@ -325,7 +305,7 @@ msgid "Run first site audit"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:222
-#: includes/class-abds-seo-core.php:496
+#: includes/class-abds-seo-core.php:500
 msgid "Average of the technical and content scores across analyzed pages."
 msgstr ""
 
@@ -358,7 +338,7 @@ msgid "Run again"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:310
-#: includes/class-abds-seo-core.php:497
+#: includes/class-abds-seo-core.php:501
 msgid "Average content score across analyzed pages."
 msgstr ""
 
@@ -375,7 +355,6 @@ msgid "Manage in Search Appearance"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:331
-#: build/indexing.js:3
 #: src/indexing.js:645
 msgid "Sitemap"
 msgstr ""
@@ -411,7 +390,7 @@ msgid "Review affected pages"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:371
-#: includes/class-abds-seo-core.php:513
+#: includes/class-abds-seo-core.php:517
 #: includes/class-abds-seo-noindex-activation-notice.php:84
 msgid "Got it, dismiss"
 msgstr ""
@@ -530,10 +509,8 @@ msgstr ""
 
 #: admin/partials/indexing-page.php:50
 #: admin/partials/reports-page.php:274
-#: build/admin.js:3
-#: build/index.js:1
 #: src/admin.js:218
-#: src/sidebar.js:101
+#: src/sidebar.js:102
 msgid "Upgrade plan"
 msgstr ""
 
@@ -626,11 +603,10 @@ msgid "Type"
 msgstr ""
 
 #: admin/partials/noindex-activation-review-page.php:39
-#: build/search-appearance.js:1
-#: src/search-appearance.js:271
-#: src/search-appearance.js:494
-#: src/search-appearance.js:506
-#: src/search-appearance.js:516
+#: src/search-appearance.js:455
+#: src/search-appearance.js:699
+#: src/search-appearance.js:711
+#: src/search-appearance.js:721
 msgid "Noindex"
 msgstr ""
 
@@ -723,7 +699,6 @@ msgid "Date"
 msgstr ""
 
 #: admin/partials/reports-page.php:180
-#: build/admin.js:5
 #: src/admin.js:882
 msgid "Status"
 msgstr ""
@@ -912,13 +887,11 @@ msgid "Keep the plugin's tables and settings after deletion"
 msgstr ""
 
 #: admin/partials/settings-page.php:57
-#: build/indexing.js:3
-#: build/search-appearance.js:1
 #: src/indexing.js:431
-#: src/search-appearance.js:147
-#: src/search-appearance.js:341
-#: src/search-appearance.js:525
-#: src/search-appearance.js:606
+#: src/search-appearance.js:294
+#: src/search-appearance.js:546
+#: src/search-appearance.js:730
+#: src/search-appearance.js:811
 msgid "Save changes"
 msgstr ""
 
@@ -952,11 +925,11 @@ msgstr ""
 msgid "Unknown change type."
 msgstr ""
 
-#: includes/api/class-abds-seo-search-appearance-rest-controller.php:292
+#: includes/api/class-abds-seo-search-appearance-rest-controller.php:348
 msgid "That post type is not public."
 msgstr ""
 
-#: includes/api/class-abds-seo-search-appearance-rest-controller.php:318
+#: includes/api/class-abds-seo-search-appearance-rest-controller.php:374
 msgid "That taxonomy is not public."
 msgstr ""
 
@@ -964,8 +937,34 @@ msgstr ""
 msgid "No focus keyword is set — content analysis was skipped for this page."
 msgstr ""
 
+#. translators: 1: the schema type saved for this content type, 2: the type printed instead.
+#: includes/audit/class-abds-seo-audit-check-schema.php:73
+#, php-format
+msgid "The schema type \"%1$s\" saved for this content type cannot be printed; %2$s is used instead."
+msgstr ""
+
+#. translators: %s: comma-separated names of the other active SEO plugins.
+#: includes/audit/class-abds-seo-audit-check-schema.php:88
+#, php-format
+msgid "Another SEO plugin is active (%s), so any structured data on this page comes from it, not from ABDS SEO."
+msgstr ""
+
+#: includes/audit/class-abds-seo-audit-check-schema.php:105
+msgid "The page has no structured data."
+msgstr ""
+
+#: includes/audit/class-abds-seo-audit-check-schema.php:115
+msgid "The page's structured data refers to items that are not described, or describes the same item twice."
+msgstr ""
+
+#. translators: %s: comma-separated names of the duplicated structured-data types.
+#: includes/audit/class-abds-seo-audit-check-schema.php:129
+#, php-format
+msgid "The page's structured data describes more than one of: %s. Search engines will pick one of them."
+msgstr ""
+
 #. translators: %d: HTTP status code, or 0 if the request never got a response at all.
-#: includes/audit/class-abds-seo-audit-engine.php:136
+#: includes/audit/class-abds-seo-audit-engine.php:137
 #, php-format
 msgid "Could not fetch the page to check its rendered content (HTTP %d)."
 msgstr ""
@@ -1161,122 +1160,182 @@ msgid "Check your business name, address, and phone number in the plugin's setti
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:212
-msgid "Focus keyword missing from the title"
+msgid "No structured data on the page"
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:213
-msgid "The title is one of the strongest signals of what a page is about — leaving out the focus keyword weakens that signal."
+msgid "Structured data tells search engines what the page and the site are. Without any, the page cannot qualify for rich results and search engines have to guess at the site's identity."
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:214
-msgid "Work the focus keyword naturally into the SEO title."
+msgid "ABDS SEO prints structured data automatically. If it is missing, check that no theme or plugin setting turns structured data off, then run the audit again."
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:219
-msgid "Focus keyword missing from a subheading"
+msgid "Structured data refers to something it does not describe"
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:220
-msgid "Keyword-relevant subheadings help both readers scanning the page and search engines understand its structure."
+msgid "When the markup points at an item that is not described, or describes the same item twice, search engines may drop it or read it wrongly."
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:221
-msgid "Add the focus keyword to at least one subheading."
+msgid "This is usually caused by a theme or another plugin adding or changing structured data. If you use the abds_seo_schema_graph filter, make sure every @id stays unique and every reference points at an item that exists; otherwise switch off the other source's structured data."
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:226
-msgid "Focus keyword missing from the first paragraph"
+msgid "Two sources describe the same thing"
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:227
-msgid "The opening paragraph is what readers and search engines see first — the focus keyword belongs there early."
+msgid "When two sources both describe the organization, the website or the page itself, search engines pick one of them and may use the less complete one."
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:228
-msgid "Add the focus keyword to the first paragraph."
+msgid "Keep a single source. Switch off structured data in your theme or in the other plugin — those settings live there; ABDS SEO never changes another plugin's output."
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:233
-msgid "Missing subheadings"
+msgid "Unsupported schema type for this content type"
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:234
-msgid "Subheadings break up long content, making it easier to scan and helping search engines understand the page's structure."
+msgid "The saved schema type is not one ABDS SEO can print, so it is ignored and the default type is used instead — which may not describe these pages correctly."
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:235
-msgid "Add subheadings to break up the content."
+msgid "Open ABDS SEO → Search Appearance → Content Types, choose a supported schema type for this content type (Article, NewsArticle, BlogPosting, WebPage, AboutPage, ContactPage, CollectionPage or ItemPage) and save."
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:240
-msgid "Focus keyword missing from the meta description"
+msgid "Another SEO plugin controls structured data"
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:241
-msgid "A meta description containing the focus keyword is more likely to match what the searcher typed, and search engines often bold matching terms in results."
+msgid "To avoid two competing descriptions of your site, ABDS SEO prints no structured data of its own while another SEO plugin is active. The structured data on this page comes from that plugin, and ABDS SEO's own structured-data settings (organization, schema type, breadcrumbs) have no effect."
 msgstr ""
 
 #: includes/audit/class-abds-seo-issue-catalog.php:242
+msgid "Keeping one SEO plugin is the safest setup. To use ABDS SEO's structured data instead, deactivate the other plugin's structured-data output (or the plugin itself). Nothing is switched off automatically."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:250
+msgid "Focus keyword missing from the title"
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:251
+msgid "The title is one of the strongest signals of what a page is about — leaving out the focus keyword weakens that signal."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:252
+msgid "Work the focus keyword naturally into the SEO title."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:257
+msgid "Focus keyword missing from a subheading"
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:258
+msgid "Keyword-relevant subheadings help both readers scanning the page and search engines understand its structure."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:259
+msgid "Add the focus keyword to at least one subheading."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:264
+msgid "Focus keyword missing from the first paragraph"
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:265
+msgid "The opening paragraph is what readers and search engines see first — the focus keyword belongs there early."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:266
+msgid "Add the focus keyword to the first paragraph."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:271
+msgid "Missing subheadings"
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:272
+msgid "Subheadings break up long content, making it easier to scan and helping search engines understand the page's structure."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:273
+msgid "Add subheadings to break up the content."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:278
+msgid "Focus keyword missing from the meta description"
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:279
+msgid "A meta description containing the focus keyword is more likely to match what the searcher typed, and search engines often bold matching terms in results."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php:280
 msgid "Work the focus keyword naturally into the meta description."
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:247
+#: includes/audit/class-abds-seo-issue-catalog.php:285
 msgid "Focus keyword missing from the URL"
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:248
+#: includes/audit/class-abds-seo-issue-catalog.php:286
 msgid "A URL containing the focus keyword is a small but real relevance signal, and is clearer to readers who see the URL before clicking."
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:249
+#: includes/audit/class-abds-seo-issue-catalog.php:287
 msgid "Work the focus keyword into the page's URL slug."
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:254
+#: includes/audit/class-abds-seo-issue-catalog.php:292
 msgid "Focus keyword missing from image alt text"
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:255
+#: includes/audit/class-abds-seo-issue-catalog.php:293
 msgid "Alt text containing the focus keyword reinforces the page's topic for image search and accessibility."
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:256
+#: includes/audit/class-abds-seo-issue-catalog.php:294
 msgid "Add the focus keyword to an image's alt text where it genuinely describes the image."
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:261
+#: includes/audit/class-abds-seo-issue-catalog.php:299
 msgid "Missing outbound or internal links"
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:262
+#: includes/audit/class-abds-seo-issue-catalog.php:300
 msgid "Links to relevant pages (yours or elsewhere) help both readers and search engines understand context and discover more content."
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:263
+#: includes/audit/class-abds-seo-issue-catalog.php:301
 msgid "Add a relevant internal or outbound link to the content."
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:268
+#: includes/audit/class-abds-seo-issue-catalog.php:306
 msgid "Content is short"
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:269
+#: includes/audit/class-abds-seo-issue-catalog.php:307
 msgid "Very short content usually can't cover a topic thoroughly enough to compete with longer, more complete pages."
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:270
+#: includes/audit/class-abds-seo-issue-catalog.php:308
 msgid "Expand the content with more substantive, relevant text."
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:275
+#: includes/audit/class-abds-seo-issue-catalog.php:313
 msgid "Keyword density issue"
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:276
+#: includes/audit/class-abds-seo-issue-catalog.php:314
 msgid "Using the focus keyword too often reads as spam to search engines; using it too rarely weakens the page's topical relevance."
 msgstr ""
 
-#: includes/audit/class-abds-seo-issue-catalog.php:277
+#: includes/audit/class-abds-seo-issue-catalog.php:315
 msgid "Adjust how often the focus keyword appears in the content — add or remove occurrences so it reads naturally."
 msgstr ""
 
@@ -1284,42 +1343,40 @@ msgstr ""
 msgid "SEO Manager"
 msgstr ""
 
-#: includes/class-abds-seo-core.php:498
-#: build/search-appearance.js:1
-#: src/search-appearance.js:309
+#: includes/class-abds-seo-core.php:502
+#: src/search-appearance.js:514
 msgid "Leave blank to use the Global title template."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:499
-#: build/index.js:5
-#: src/sidebar.js:1342
+#: includes/class-abds-seo-core.php:503
+#: src/sidebar.js:1371
 msgid "Enter a focus keyword to see block-level recommendations."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:500
+#: includes/class-abds-seo-core.php:504
 #: includes/content-analysis/class-abds-seo-content-analyzer.php:949
 msgid "Add the focus keyword to the page title."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:501
+#: includes/class-abds-seo-core.php:505
 #: includes/content-analysis/class-abds-seo-content-analyzer.php:955
 msgid "Mention the keyword in the first 100 words of the text."
 msgstr ""
 
 #. translators: %d: word count -- this is only a canary lookup by exact msgid, never actually rendered with a real count.
 #. translators: %d: minimum recommended word count.
-#: includes/class-abds-seo-core.php:503
+#: includes/class-abds-seo-core.php:507
 #: includes/content-analysis/class-abds-seo-content-analyzer.php:978
 #, php-format
 msgid "This page is under %d words — consider expanding it."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:504
+#: includes/class-abds-seo-core.php:508
 #: includes/scanner/class-abds-seo-site-scanner.php:109
 msgid "The title exceeds the recommended length (60 characters)."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:512
+#: includes/class-abds-seo-core.php:516
 msgid "This plugin's translation for your site's language appears to be installed, but some screens are still showing in English. Try re-downloading translations (Dashboard → Updates → \"Update translations\") to see if that resolves it."
 msgstr ""
 
@@ -1462,12 +1519,15 @@ msgstr ""
 msgid "Readability"
 msgstr ""
 
+#: includes/frontend/class-abds-seo-schema-context.php:315
+msgid "Home"
+msgstr ""
+
 #: includes/indexnow/class-abds-seo-indexnow-submitter.php:165
 msgid "Skipped: this site is not publicly reachable (local/development environment)."
 msgstr ""
 
 #: includes/license/class-abds-seo-feature-presentation.php:44
-#: build/admin.js:4
 #: src/admin.js:590
 msgid "AI assistant (BYOK)"
 msgstr ""
@@ -1493,7 +1553,6 @@ msgid "Analyze competitors in the search results and find content gaps."
 msgstr ""
 
 #: includes/license/class-abds-seo-feature-presentation.php:56
-#: build/admin.js:4
 #: src/admin.js:612
 msgid "Google Search Console"
 msgstr ""
@@ -1667,13 +1726,11 @@ msgid "The license has been revoked."
 msgstr ""
 
 #: includes/license/class-abds-seo-license-controller.php:194
-#: build/admin.js:5
 #: src/admin.js:815
 msgid "Could not activate the license."
 msgstr ""
 
 #: includes/license/class-abds-seo-license-notices.php:66
-#: build/admin.js:1
 #: src/admin.js:170
 msgid "Manage license"
 msgstr ""
@@ -1822,215 +1879,171 @@ msgstr ""
 msgid "The LocalBusiness markup is incomplete: %s"
 msgstr ""
 
-#: build/admin.js:1
 #: src/admin.js:55
 msgid "Collapse"
 msgstr ""
 
-#: build/admin.js:1
 #: src/admin.js:56
 msgid "Details"
 msgstr ""
 
-#: build/admin.js:1
-#: src/admin.js:162
-msgid "Your plan:"
-msgstr ""
-
 #. translators: %s: price(s), e.g. "$7/mo · ₴299/міс".
-#: build/admin.js:2
 #: src/admin.js:148
 #, js-format
 msgid "from %s"
 msgstr ""
 
+#: src/admin.js:162
+msgid "Your plan:"
+msgstr ""
+
 #. translators: %s: minimum tier name, e.g. "Business".
-#: build/admin.js:3
 #: src/admin.js:204
 #, js-format
 msgid "Available from %s"
 msgstr ""
 
-#: build/admin.js:3
 #: src/admin.js:237
 msgid "Features and plans"
 msgstr ""
 
-#: build/admin.js:3
 #: src/admin.js:241
 msgid "All features are active on your plan. Thank you for your support!"
 msgstr ""
 
-#: build/admin.js:3
 #: src/admin.js:249
 msgid "These features are available on higher plans — here is what they give you:"
 msgstr ""
 
-#: build/admin.js:3
 #: src/admin.js:285
 msgid "Every feature"
 msgstr ""
 
-#: build/admin.js:3
 #: src/admin.js:287
 msgid "What this plugin does — included free, and what a paid plan adds."
 msgstr ""
 
-#: build/admin.js:3
 #: src/admin.js:293
 msgid "Included free"
 msgstr ""
 
-#: build/admin.js:3
 #: src/admin.js:317
 msgid "Paid plans add"
 msgstr ""
 
 #. translators: %s: minimum tier name, e.g. "Business".
-#: build/admin.js:4
 #: src/admin.js:342
 #, js-format
 msgid "(%s)"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:396
 msgid "Your plan"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:410
 msgid "Price unavailable right now"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:423
 msgid "Buy"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:452
 msgid "Upgrade"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:454
 msgid "Pick a plan to unlock premium features on this site."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:463
 msgid "Currency"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:489
 msgid "Already purchased? Enter your license key in the card below to activate it on this site."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:497
 msgid "Compare plans in detail →"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:579
 msgid "Welcome to ABDS SEO"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:580
 msgid "Basic content analysis already works — page scanning and hints are available right away, with no setup."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:584
 msgid "In a minute we will show what else you can connect. Everything is optional — this wizard blocks nothing and can be skipped anytime."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:591
 msgid "Generate and improve titles, descriptions, and content. Works on your own AI provider key."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:595
 msgid "Optional. The key is yours, you pay the provider directly; ABDS takes no commission. You can connect it in Settings."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:601
 msgid "Search-results data: SERP and DataForSEO"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:602
 msgid "Competitor analysis in search, content gaps, backlinks, and keyword data."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:606
 msgid "Optional, on your own provider keys. You can add it later in Settings."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:613
 msgid "Real Google data — clicks, impressions, CTR — to find pages losing traffic."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:617
 msgid "A free official API (OAuth). Connect it in Settings whenever it is convenient."
 msgstr ""
 
-#: build/admin.js:4
-#: build/admin.js:5
 #: src/admin.js:623
 #: src/admin.js:933
 msgid "License key"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:624
 msgid "If you have an ABDS SEO key, enter it to unlock premium features on your plan."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:628
 msgid "No key? No problem — the free features work without it."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:634
 msgid "Done!"
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:635
 msgid "Run the first scan on the dashboard, and connect integrations in Settings anytime."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:639
 msgid "You can open this wizard again with the button on the dashboard."
 msgstr ""
 
-#: build/admin.js:4
 #: src/admin.js:679
 msgid "Quick setup for ABDS SEO"
 msgstr ""
 
 #. translators: 1: current step number, 2: total steps.
-#: build/admin.js:5
 #: src/admin.js:686
 #, js-format
 msgid "Step %1$d of %2$d"
 msgstr ""
 
-#: build/admin.js:5
-#: build/audit.js:5
-#: build/audit.js:6
-#: build/highlight-overlay.js:2
 #: src/admin.js:704
 #: src/audit.js:729
 #: src/audit.js:945
@@ -2038,224 +2051,177 @@ msgstr ""
 msgid "Go to settings"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:711
 msgid "Skip the wizard"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:716
 msgid "Back"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:721
 msgid "Done"
 msgstr ""
 
-#: build/admin.js:5
-#: build/audit.js:3
 #: src/admin.js:722
 #: src/audit.js:611
 msgid "Next"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:742
 msgid "Run the setup wizard"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:750
 msgid "Active"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:751
 msgid "Expired"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:752
 msgid "Revoked"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:753
 msgid "Not found"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:754
 msgid "Site limit"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:755
 msgid "Not activated"
 msgstr ""
 
-#: build/admin.js:5
 #: src/admin.js:779
 msgid "Could not load the license status."
 msgstr ""
 
-#: build/admin.js:5
-#: src/admin.js:848
-msgid "ABDS SEO license"
-msgstr ""
-
-#: build/admin.js:5
-#: src/admin.js:850
-msgid "The license key unlocks premium features on your plan (Pro/Business/Agency). It is a separate category from provider keys: the license is with ABDS, while provider keys (AI, SERP, DataForSEO) are your own with their services. Basic content analysis works without a license too."
-msgstr ""
-
-#: build/admin.js:5
-#: src/admin.js:855
-msgid "This is the license key for the ABDS SEO product itself. It is checked against the ABDS server — unlike the provider keys below (your own keys that work directly from your site)."
-msgstr ""
-
-#: build/admin.js:5
-#: src/admin.js:873
-msgid "Key:"
-msgstr ""
-
-#: build/admin.js:5
-#: src/admin.js:892
-msgid "Plan"
-msgstr ""
-
-#: build/admin.js:5
-#: src/admin.js:898
-msgid "Valid until"
-msgstr ""
-
-#: build/admin.js:5
-#: src/admin.js:905
-msgid "Sites"
-msgstr ""
-
-#: build/admin.js:5
-#: src/admin.js:913
-msgid "Last check"
-msgstr ""
-
-#: build/admin.js:5
-#: src/admin.js:833
-msgid "The license has been deactivated on this site."
-msgstr ""
-
-#: build/admin.js:5
-#: src/admin.js:926
-msgid "Deactivate on this site"
-msgstr ""
-
-#: build/admin.js:5
 #: src/admin.js:808
 msgid "The license has been activated."
 msgstr ""
 
-#: build/admin.js:5
+#: src/admin.js:833
+msgid "The license has been deactivated on this site."
+msgstr ""
+
+#: src/admin.js:848
+msgid "ABDS SEO license"
+msgstr ""
+
+#: src/admin.js:850
+msgid "The license key unlocks premium features on your plan (Pro/Business/Agency). It is a separate category from provider keys: the license is with ABDS, while provider keys (AI, SERP, DataForSEO) are your own with their services. Basic content analysis works without a license too."
+msgstr ""
+
+#: src/admin.js:855
+msgid "This is the license key for the ABDS SEO product itself. It is checked against the ABDS server — unlike the provider keys below (your own keys that work directly from your site)."
+msgstr ""
+
+#: src/admin.js:873
+msgid "Key:"
+msgstr ""
+
+#: src/admin.js:892
+msgid "Plan"
+msgstr ""
+
+#: src/admin.js:898
+msgid "Valid until"
+msgstr ""
+
+#: src/admin.js:905
+msgid "Sites"
+msgstr ""
+
+#: src/admin.js:913
+msgid "Last check"
+msgstr ""
+
+#: src/admin.js:926
+msgid "Deactivate on this site"
+msgstr ""
+
 #: src/admin.js:943
 msgid "Activate"
 msgstr ""
 
-#: build/audit.js:1
-#: build/audit.js:2
 #: src/audit.js:46
 #: src/audit.js:56
 #: src/audit.js:305
 msgid "Critical"
 msgstr ""
 
-#: build/audit.js:1
 #: src/audit.js:47
 msgid "High"
 msgstr ""
 
-#: build/audit.js:1
 #: src/audit.js:48
 msgid "Medium"
 msgstr ""
 
-#: build/audit.js:1
 #: src/audit.js:49
 msgid "Low"
 msgstr ""
 
-#: build/audit.js:1
 #: src/audit.js:50
 msgid "Notice"
 msgstr ""
 
-#: build/audit.js:1
-#: build/audit.js:2
 #: src/audit.js:57
 #: src/audit.js:306
 msgid "Warnings"
 msgstr ""
 
-#: build/audit.js:1
-#: build/audit.js:2
 #: src/audit.js:58
 #: src/audit.js:307
 msgid "Informational"
 msgstr ""
 
 #. translators: %d: number of pages checked.
-#: build/audit.js:2
 #: src/audit.js:275
 #, js-format
 msgid "Pages checked: %d"
 msgstr ""
 
-#: build/audit.js:2
 #: src/audit.js:315
 msgid "Filter by severity"
 msgstr ""
 
-#: build/audit.js:2
 #: src/audit.js:343
 msgid "Counts issues found, not pages — a page with two problems counts twice. Click a tile to filter the list below."
 msgstr ""
 
-#: build/audit.js:2
-#: build/audit.js:7
-#: build/highlight-overlay.js:2
 #: src/audit.js:545
 #: src/audit.js:1038
 #: src/highlight-overlay.js:204
 msgid "Edit"
 msgstr ""
 
-#: build/audit.js:2
-#: build/audit.js:7
 #: src/audit.js:550
 #: src/audit.js:1043
 msgid "Open page"
 msgstr ""
 
-#: build/audit.js:2
 #: src/audit.js:596
 msgid "Previous"
 msgstr ""
 
 #. translators: 1: current page, 2: total pages.
-#: build/audit.js:3
 #: src/audit.js:601
 #, js-format
 msgid "%1$d of %2$d"
 msgstr ""
 
 #. translators: %d: total number of affected pages.
-#: build/audit.js:4
 #: src/audit.js:620
 #, js-format
 msgid "Show all (%d)"
 msgstr ""
 
 #. translators: %d: number of affected pages.
-#: build/audit.js:5
 #: src/audit.js:683
 #, js-format
 msgid "%d page"
@@ -2263,13 +2229,11 @@ msgid_plural "%d pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/audit.js:5
 #: src/audit.js:717
 msgid "How to fix:"
 msgstr ""
 
 #. translators: %d: number of pages that failed to load.
-#: build/audit.js:6
 #: src/audit.js:738
 #, js-format
 msgid "Could not load %d page to check its rendered content — this is one environment issue, not several separate content problems. Most often it means your hosting blocks the site from reaching itself."
@@ -2277,30 +2241,24 @@ msgid_plural "Could not load %d pages to check their rendered content — this i
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/audit.js:6
-#: build/audit.js:7
 #: src/audit.js:754
 #: src/audit.js:1085
 msgid "No pages to show."
 msgstr ""
 
-#: build/audit.js:6
 #: src/audit.js:801
 msgid "No issues found"
 msgstr ""
 
-#: build/audit.js:6
 #: src/audit.js:804
 msgid "Every checked page passed every check in this audit."
 msgstr ""
 
-#: build/audit.js:6
 #: src/audit.js:843
 msgid "No issues at this severity — try a different tile or clear the filter."
 msgstr ""
 
 #. translators: %d: number of issues on this page.
-#: build/audit.js:7
 #: src/audit.js:1017
 #, js-format
 msgid "%d issue"
@@ -2308,683 +2266,657 @@ msgid_plural "%d issues"
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/audit.js:7
 #: src/audit.js:1081
 msgid "No pages at this severity — try a different tile or clear the filter."
 msgstr ""
 
-#: build/audit.js:7
 #: src/audit.js:1138
 msgid "View"
 msgstr ""
 
-#: build/audit.js:7
 #: src/audit.js:1146
 msgid "By issues"
 msgstr ""
 
-#: build/audit.js:7
 #: src/audit.js:1154
 msgid "By pages"
 msgstr ""
 
-#: build/audit.js:7
 #: src/audit.js:1289
 msgid "Could not start the audit."
 msgstr ""
 
-#: build/audit.js:7
 #: src/audit.js:1313
 msgid "Runs every check against every published page and shows the results as they come in."
 msgstr ""
 
-#: build/audit.js:7
 #: src/audit.js:1332
 msgid "Run audit"
 msgstr ""
 
-#: build/audit.js:7
 #: src/audit.js:1333
 msgid "Starting…"
 msgstr ""
 
-#: build/audit.js:7
 #: src/audit.js:1334
 msgid "Started"
 msgstr ""
 
 #. translators: 1: pages checked so far, 2: total pages.
-#: build/audit.js:8
 #: src/audit.js:1350
 #, js-format
 msgid "%1$d of %2$d pages checked…"
 msgstr ""
 
-#: build/audit.js:8
 #: src/audit.js:1357
 msgid "Queued, starting…"
 msgstr ""
 
-#: build/audit.js:8
 #: src/audit.js:1361
 msgid "This hasn't moved in a while. On some hosting setups background tasks can be slow to start — if this doesn't progress for several minutes, check that WP-Cron / Action Scheduler is actually running on this site."
 msgstr ""
 
-#: build/audit.js:8
 #: src/audit.js:1381
 msgid "Results"
 msgstr ""
 
-#: build/audit.js:8
 #: src/audit.js:1398
 msgid "Issues found"
 msgstr ""
 
-#: build/audit.js:8
 #: src/audit.js:1399
 msgid "Pages checked"
 msgstr ""
 
 #. translators: %d: number of SEO issues found on this page.
-#: build/highlight-overlay.js:2
 #: src/highlight-overlay.js:166
 #, js-format
 msgid "SEO issues (%d)"
 msgstr ""
 
-#: build/highlight-overlay.js:2
 #: src/highlight-overlay.js:226
 msgid "Show on page"
 msgstr ""
 
-#: build/index.js:1
-#: src/sidebar.js:112
-msgid "Add"
-msgstr ""
-
-#: build/index.js:1
-#: src/sidebar.js:113
-msgid "Adapt"
-msgstr ""
-
-#: build/index.js:1
-#: src/sidebar.js:114
-msgid "Delete"
-msgstr ""
-
-#. translators: 1: points earned, 2: points possible.
-#: build/index.js:3
-#: src/sidebar.js:893
-#, js-format
-msgid "%1$d/%2$d"
-msgstr ""
-
-#: build/index.js:3
-#: src/sidebar.js:973
-msgid "Could not analyze this page's content, so its SEO score could not be checked before publishing."
-msgstr ""
-
-#. translators: 1: current content score, 2: minimum recommended score.
-#: build/index.js:4
-#: src/sidebar.js:1005
-#, js-format
-msgid "Content SEO score %1$d is below the recommended threshold %2$d."
-msgstr ""
-
-#: build/index.js:4
-#: src/sidebar.js:1029
-msgid "Competitors in search"
-msgstr ""
-
-#: build/index.js:4
-#: src/sidebar.js:1033
-msgid "See who ranks for your focus keyword and how your page compares."
-msgstr ""
-
-#: build/index.js:4
-#: src/sidebar.js:1044
-msgid "CTR title testing"
-msgstr ""
-
-#: build/index.js:4
-#: src/sidebar.js:1048
-msgid "Test title and description variants and keep the best click-through rate."
-msgstr ""
-
-#: build/index.js:4
-#: src/sidebar.js:1059
-msgid "Suggest internal links"
-msgstr ""
-
-#: build/index.js:4
-#: src/sidebar.js:1063
-msgid "Get AI-suggested internal links for this page, with one click to insert or skip each one."
-msgstr ""
-
-#: build/index.js:4
-#: src/sidebar.js:1229
-msgid "Keyword"
-msgstr ""
-
-#: build/index.js:4
-#: src/sidebar.js:1253
-msgid "Rechecking…"
-msgstr ""
-
-#: build/index.js:4
-#: src/sidebar.js:1266
-msgid "Content SEO score"
-msgstr ""
-
-#: build/index.js:4
-#: src/sidebar.js:1269
-msgid "updating…"
-msgstr ""
-
-#: build/index.js:5
-#: src/sidebar.js:1293
-msgid "Keyword density:"
-msgstr ""
-
-#: build/index.js:5
-#: src/sidebar.js:1329
-msgid "Core checks passed."
-msgstr ""
-
-#: build/index.js:5
-#: src/sidebar.js:1337
-msgid "Block-level recommendations"
-msgstr ""
-
-#: build/index.js:5
-#: src/sidebar.js:1350
-msgid "No block-level issues found."
-msgstr ""
-
-#: build/index.js:5
-#: src/sidebar.js:1444
-msgid "Google search snippet"
-msgstr ""
-
-#: build/indexing.js:1
 #: src/indexing.js:50
 msgid "Could not load sitemap status."
 msgstr ""
 
-#: build/indexing.js:1
+#: src/indexing.js:74
+msgid "Could not regenerate the sitemap."
+msgstr ""
+
+#: src/indexing.js:99
+msgid "Could not re-check the sitemap."
+msgstr ""
+
 #: src/indexing.js:123
 msgid "A competing SEO plugin is active — this sitemap is switched off; the other plugin's own sitemap (if any) is in effect instead."
 msgstr ""
 
-#: build/indexing.js:1
 #: src/indexing.js:132
 msgid "This sitemap could not be confirmed live — WordPress's own built-in sitemap is active instead, so the site is not left without one."
 msgstr ""
 
 #. translators: %s: the underlying connection error.
-#: build/indexing.js:2
 #: src/indexing.js:145
 #, js-format
 msgid "Could not verify this sitemap right now: %s. This doesn't mean it's broken — some hosts block a site from reaching its own address, or the check simply timed out. WordPress's built-in sitemap remains active as a fallback in the meantime."
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:151
 msgid "Could not verify this sitemap right now. This doesn't mean it's broken — some hosts block a site from reaching its own address, or the check simply timed out. WordPress's built-in sitemap remains active as a fallback in the meantime."
 msgstr ""
 
-#: build/indexing.js:2
-#: src/indexing.js:99
-msgid "Could not re-check the sitemap."
-msgstr ""
-
-#: build/indexing.js:2
 #: src/indexing.js:164
 msgid "Checking…"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:165
 msgid "Check again"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:172
 msgid "Sitemap URL"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:184
 msgid "URLs included"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:190
 msgid "Last generated"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:196
 msgid "Not yet generated"
 msgstr ""
 
-#: build/indexing.js:2
-#: src/indexing.js:74
-msgid "Could not regenerate the sitemap."
-msgstr ""
-
-#: build/indexing.js:2
 #: src/indexing.js:204
 msgid "Regenerate now"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:205
 msgid "Regenerating…"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:206
 msgid "Regenerated"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:242
 msgid "Could not load robots.txt."
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:277
 msgid "Could not save robots.txt."
 msgstr ""
 
-#: build/indexing.js:2
+#: src/indexing.js:298
+msgid "Could not restore the default."
+msgstr ""
+
 #: src/indexing.js:320
 msgid "A competing SEO plugin is active — this plugin's own sitemap is switched off, which affects the sitemap-declared check below."
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:338
 msgid "Sitemap declared in robots.txt"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:347
 msgid "/wp-admin/ disallowed"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:354
 msgid "Critical: a blanket Disallow: / blocks the entire site from crawling"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:358
 msgid "No site-wide blanket disallow"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:367
 msgid "Live content"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:371
 msgid "(empty file)"
 msgstr ""
 
-#: build/indexing.js:2
 #: src/indexing.js:378
 msgid "Edit robots.txt"
 msgstr ""
 
 #. translators: %s: absolute filesystem path to the physical robots.txt file.
-#: build/indexing.js:3
 #: src/indexing.js:394
 #, js-format
 msgid "A physical robots.txt file exists at %s — WordPress serves that file directly, so changes made here would never take effect. Remove or rename that file to use this editor."
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:404
 msgid "A Sitemap: line pointing at this site’s own sitemap is added automatically and is not part of the text below — it can’t be edited away by accident."
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:411
 msgid "robots.txt content"
 msgstr ""
 
-#: build/indexing.js:3
-#: build/search-appearance.js:1
 #: src/indexing.js:432
-#: src/search-appearance.js:148
-#: src/search-appearance.js:342
-#: src/search-appearance.js:526
-#: src/search-appearance.js:607
+#: src/search-appearance.js:295
+#: src/search-appearance.js:547
+#: src/search-appearance.js:731
+#: src/search-appearance.js:812
 msgid "Saving…"
 msgstr ""
 
-#: build/indexing.js:3
-#: build/search-appearance.js:1
 #: src/indexing.js:433
-#: src/search-appearance.js:149
-#: src/search-appearance.js:343
-#: src/search-appearance.js:527
-#: src/search-appearance.js:608
+#: src/search-appearance.js:296
+#: src/search-appearance.js:548
+#: src/search-appearance.js:732
+#: src/search-appearance.js:813
 msgid "Saved"
 msgstr ""
 
-#: build/indexing.js:3
-#: src/indexing.js:298
-msgid "Could not restore the default."
-msgstr ""
-
-#: build/indexing.js:3
 #: src/indexing.js:440
 msgid "Restore default"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:449
 msgid "This blocks the entire site from crawling"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:456
 msgid "This robots.txt contains \"Disallow: /\" under \"User-agent: *\", which tells every search engine to stop crawling the whole site. This is sometimes intentional — for a staging site, for example — but it will remove the site from search results if it isn’t."
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:466
 msgid "Cancel"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:473
 msgid "Save anyway"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:502
 msgid "Could not load IndexNow status."
 msgstr ""
 
-#: build/indexing.js:3
-#: src/indexing.js:550
-msgid "IndexNow tells participating search engines (Bing, Yandex, and others that support the protocol) the moment a page is published or updated, instead of waiting for their next crawl. Google discovers pages through this site’s sitemap, not through IndexNow."
-msgstr ""
-
-#: build/indexing.js:3
-#: src/indexing.js:558
-msgid "Notify search engines via IndexNow on publish/update"
-msgstr ""
-
-#: build/indexing.js:3
 #: src/indexing.js:527
 msgid "Could not save this setting."
 msgstr ""
 
-#: build/indexing.js:3
+#: src/indexing.js:550
+msgid "IndexNow tells participating search engines (Bing, Yandex, and others that support the protocol) the moment a page is published or updated, instead of waiting for their next crawl. Google discovers pages through this site’s sitemap, not through IndexNow."
+msgstr ""
+
+#: src/indexing.js:558
+msgid "Notify search engines via IndexNow on publish/update"
+msgstr ""
+
 #: src/indexing.js:568
 msgid "Key file"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:577
 msgid "Recent submissions"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:581
 msgid "No submissions yet."
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:589
 msgid "URL"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:590
 msgid "When"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:591
 msgid "Result"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:614
 msgid "Skipped"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:650
 msgid "Robots.txt"
 msgstr ""
 
-#: build/indexing.js:3
 #: src/indexing.js:655
 msgid "IndexNow"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:86
-msgid "Title separator"
+#: src/search-appearance.js:46
+msgid "Choose an image"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:87
-msgid "Used between the page title and the site name, e.g. \"Post Title - Site Name\"."
+#: src/search-appearance.js:47
+msgid "Use this image"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:96
-#: src/search-appearance.js:308
-msgid "Title template"
-msgstr ""
-
-#: build/search-appearance.js:1
-#: src/search-appearance.js:97
-msgid "Variables: {{title}} {{sep}} {{site_name}}. Leave blank to use the default \"Post Title {{sep}} Site Name\" shape."
-msgstr ""
-
-#: build/search-appearance.js:1
-#: src/search-appearance.js:106
-#: src/search-appearance.js:318
-msgid "Description template"
-msgstr ""
-
-#: build/search-appearance.js:1
-#: src/search-appearance.js:107
-msgid "Same variables as the title template. Leave blank to derive the description from each page's excerpt/content instead."
-msgstr ""
-
-#: build/search-appearance.js:1
-#: src/search-appearance.js:116
-msgid "Default robots"
-msgstr ""
-
-#: build/search-appearance.js:1
-#: src/search-appearance.js:117
-msgid "Applies to pages with no more specific policy from a Content Type, Taxonomy, or Archive setting."
-msgstr ""
-
-#: build/search-appearance.js:1
-#: src/search-appearance.js:124
-msgid "Index, Follow"
-msgstr ""
-
-#: build/search-appearance.js:1
-#: src/search-appearance.js:128
-msgid "Noindex, Follow"
-msgstr ""
-
-#: build/search-appearance.js:1
-#: src/search-appearance.js:132
-msgid "Index, Nofollow"
-msgstr ""
-
-#: build/search-appearance.js:1
-#: src/search-appearance.js:136
-msgid "Noindex, Nofollow"
-msgstr ""
-
-#: build/search-appearance.js:1
-#: src/search-appearance.js:67
-#: src/search-appearance.js:466
-#: src/search-appearance.js:569
+#: src/search-appearance.js:110
+#: src/search-appearance.js:671
+#: src/search-appearance.js:774
 msgid "Could not save these settings."
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:158
-msgid "Article (default)"
+#: src/search-appearance.js:129
+msgid "Title separator"
 msgstr ""
 
-#: build/search-appearance.js:1
+#: src/search-appearance.js:130
+msgid "Used between the page title and the site name, e.g. \"Post Title - Site Name\"."
+msgstr ""
+
+#: src/search-appearance.js:139
+#: src/search-appearance.js:513
+msgid "Title template"
+msgstr ""
+
+#: src/search-appearance.js:140
+msgid "Variables: {{title}} {{sep}} {{site_name}}. Leave blank to use the default \"Post Title {{sep}} Site Name\" shape."
+msgstr ""
+
+#: src/search-appearance.js:149
+#: src/search-appearance.js:523
+msgid "Description template"
+msgstr ""
+
+#: src/search-appearance.js:150
+msgid "Same variables as the title template. Leave blank to derive the description from each page's excerpt/content instead."
+msgstr ""
+
 #: src/search-appearance.js:159
-msgid "WebPage"
+msgid "Default robots"
 msgstr ""
 
-#: build/search-appearance.js:1
 #: src/search-appearance.js:160
-msgid "Product"
+msgid "Applies to pages with no more specific policy from a Content Type, Taxonomy, or Archive setting."
 msgstr ""
 
-#: build/search-appearance.js:1
+#: src/search-appearance.js:167
+msgid "Index, Follow"
+msgstr ""
+
+#: src/search-appearance.js:171
+msgid "Noindex, Follow"
+msgstr ""
+
+#: src/search-appearance.js:175
+msgid "Index, Nofollow"
+msgstr ""
+
+#: src/search-appearance.js:179
+msgid "Noindex, Nofollow"
+msgstr ""
+
+#: src/search-appearance.js:186
+msgid "Organization or person"
+msgstr ""
+
+#: src/search-appearance.js:188
+msgid "Who stands behind the site in your structured data. One entity per site, shared by every page."
+msgstr ""
+
+#: src/search-appearance.js:195
+msgid "This site represents"
+msgstr ""
+
+#: src/search-appearance.js:199
+msgid "An organization"
+msgstr ""
+
+#: src/search-appearance.js:203
+msgid "A person"
+msgstr ""
+
+#: src/search-appearance.js:211
+msgid "Name"
+msgstr ""
+
+#. translators: %s: the site name used when this field is empty.
+#: src/search-appearance.js:214
+#, js-format
+msgid "Leave blank to use the site name (%s)."
+msgstr ""
+
+#: src/search-appearance.js:230
+msgid "Photo"
+msgstr ""
+
+#: src/search-appearance.js:231
+msgid "Logo"
+msgstr ""
+
+#: src/search-appearance.js:246
+msgid "No image chosen — the theme's logo is used."
+msgstr ""
+
 #: src/search-appearance.js:263
-#: src/search-appearance.js:270
-#: src/search-appearance.js:493
-#: src/search-appearance.js:505
-#: src/search-appearance.js:515
-msgid "Index"
+msgid "Change image"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:267
-#: src/search-appearance.js:283
-msgid "Inherit from Global"
+#: src/search-appearance.js:264
+msgid "Choose image"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:279
-msgid "In sitemap"
+#: src/search-appearance.js:274
+msgid "Remove"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:286
-msgid "Include"
+#: src/search-appearance.js:280
+msgid "Profile links"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:287
-msgid "Exclude"
+#: src/search-appearance.js:281
+msgid "One address per line: social profiles, Wikipedia, Google Business Profile. Only http(s) addresses are kept."
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:296
-msgid "Schema type"
+#: src/search-appearance.js:310
+msgid "Article"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:297
-msgid "Recorded as this type's policy; the actual structured-data output does not yet branch on it."
+#: src/search-appearance.js:311
+msgid "News article"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:319
-msgid "Leave blank to use the Global description template."
+#: src/search-appearance.js:312
+msgid "Blog posting"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:328
-msgid "Run SEO analysis for this content"
+#: src/search-appearance.js:313
+msgid "Web page"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:329
-msgid "Recorded now; the SEO audit does not yet honor this switch."
+#: src/search-appearance.js:314
+msgid "About page"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:245
+#: src/search-appearance.js:315
+msgid "Contact page"
+msgstr ""
+
+#: src/search-appearance.js:316
+msgid "Collection page"
+msgstr ""
+
+#: src/search-appearance.js:317
+msgid "Item page"
+msgstr ""
+
+#. translators: %s: the schema type used when nothing else is chosen (e.g. Article).
+#: src/search-appearance.js:336
+#, js-format
+msgid "%s (default)"
+msgstr ""
+
+#: src/search-appearance.js:429
 msgid "Could not save this item."
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:437
+#: src/search-appearance.js:447
+#: src/search-appearance.js:454
+#: src/search-appearance.js:698
+#: src/search-appearance.js:710
+#: src/search-appearance.js:720
+msgid "Index"
+msgstr ""
+
+#: src/search-appearance.js:451
+#: src/search-appearance.js:467
+msgid "Inherit from Global"
+msgstr ""
+
+#: src/search-appearance.js:463
+msgid "In sitemap"
+msgstr ""
+
+#: src/search-appearance.js:470
+msgid "Include"
+msgstr ""
+
+#: src/search-appearance.js:471
+msgid "Exclude"
+msgstr ""
+
+#: src/search-appearance.js:480
+msgid "Schema type"
+msgstr ""
+
+#: src/search-appearance.js:481
+msgid "Printed in this type's structured data. Page types (Web page, About page…) leave out the author and dates, which only articles have."
+msgstr ""
+
+#. translators: 1: a schema type saved earlier that is no longer supported, 2: the type printed instead.
+#: src/search-appearance.js:495
+#, js-format
+msgid "%1$s (not supported — %2$s is used)"
+msgstr ""
+
+#: src/search-appearance.js:524
+msgid "Leave blank to use the Global description template."
+msgstr ""
+
+#: src/search-appearance.js:533
+msgid "Run SEO analysis for this content"
+msgstr ""
+
+#: src/search-appearance.js:534
+msgid "Recorded now; the SEO audit does not yet honor this switch."
+msgstr ""
+
+#: src/search-appearance.js:642
 msgid "Recommendation right now: Noindex (this site has a single published author)."
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:441
+#: src/search-appearance.js:646
 msgid "Recommendation right now: Index (this site has multiple published authors)."
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:485
+#: src/search-appearance.js:690
 msgid "Author Archive"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:490
+#: src/search-appearance.js:695
 msgid "Follow recommendation"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:502
+#: src/search-appearance.js:707
 msgid "Date Archive"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:512
+#: src/search-appearance.js:717
 msgid "Search Results"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:588
+#: src/search-appearance.js:793
 msgid "404 pages"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:590
+#: src/search-appearance.js:795
 msgid "Always Noindex. Not configurable."
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:594
+#: src/search-appearance.js:799
 msgid "Redirect attachment pages to their parent post"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:631
+#: src/search-appearance.js:836
 msgid "Could not load Search Appearance settings."
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:660
+#: src/search-appearance.js:865
 msgid "Global"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:670
+#: src/search-appearance.js:876
 msgid "Content Types"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:680
+#: src/search-appearance.js:886
 msgid "Taxonomies"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:687
+#: src/search-appearance.js:893
 msgid "Archives"
 msgstr ""
 
-#: build/search-appearance.js:1
-#: src/search-appearance.js:698
+#: src/search-appearance.js:904
 msgid "System"
+msgstr ""
+
+#: src/sidebar.js:113
+msgid "Add"
+msgstr ""
+
+#: src/sidebar.js:114
+msgid "Adapt"
+msgstr ""
+
+#: src/sidebar.js:115
+msgid "Delete"
+msgstr ""
+
+#. translators: 1: points earned, 2: points possible.
+#: src/sidebar.js:891
+#, js-format
+msgid "%1$d/%2$d"
+msgstr ""
+
+#: src/sidebar.js:971
+msgid "Could not analyze this page's content, so its SEO score could not be checked before publishing."
+msgstr ""
+
+#. translators: 1: current content score, 2: minimum recommended score.
+#: src/sidebar.js:1003
+#, js-format
+msgid "Content SEO score %1$d is below the recommended threshold %2$d."
+msgstr ""
+
+#: src/sidebar.js:1027
+msgid "Competitors in search"
+msgstr ""
+
+#: src/sidebar.js:1031
+msgid "See who ranks for your focus keyword and how your page compares."
+msgstr ""
+
+#: src/sidebar.js:1042
+msgid "CTR title testing"
+msgstr ""
+
+#: src/sidebar.js:1046
+msgid "Test title and description variants and keep the best click-through rate."
+msgstr ""
+
+#: src/sidebar.js:1057
+msgid "Suggest internal links"
+msgstr ""
+
+#: src/sidebar.js:1061
+msgid "Get AI-suggested internal links for this page, with one click to insert or skip each one."
+msgstr ""
+
+#: src/sidebar.js:1249
+msgid "Keyword analysis"
+msgstr ""
+
+#: src/sidebar.js:1257
+msgid "Keyword"
+msgstr ""
+
+#: src/sidebar.js:1282
+msgid "Rechecking…"
+msgstr ""
+
+#: src/sidebar.js:1295
+msgid "Content SEO score"
+msgstr ""
+
+#: src/sidebar.js:1298
+msgid "updating…"
+msgstr ""
+
+#: src/sidebar.js:1322
+msgid "Keyword density:"
+msgstr ""
+
+#: src/sidebar.js:1358
+msgid "Core checks passed."
+msgstr ""
+
+#: src/sidebar.js:1366
+msgid "Block-level recommendations"
+msgstr ""
+
+#: src/sidebar.js:1379
+msgid "No block-level issues found."
+msgstr ""
+
+#: src/sidebar.js:1473
+msgid "Google search snippet"
 msgstr ""

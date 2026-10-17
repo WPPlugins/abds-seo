@@ -87,6 +87,7 @@ class ABDS_SEO_Audit_Engine {
 			array(
 				new ABDS_SEO_Audit_Check_Technical(),
 				new ABDS_SEO_Audit_Check_Content(),
+				new ABDS_SEO_Audit_Check_Schema(),
 			)
 		);
 	}

@@ -777,6 +777,9 @@ class ABDS_SEO_Admin {
 
 				wp_set_script_translations( 'abds-seo-search-appearance', 'abds-seo', ABDS_SEO_PLUGIN_DIR . 'languages' );
 
+				// The Global tab's organization logo is picked from the media library.
+				wp_enqueue_media();
+
 				wp_localize_script(
 					'abds-seo-search-appearance',
 					'abdsSeoSearchAppearance',

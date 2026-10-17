@@ -158,66 +158,6 @@ class ABDS_SEO_Meta_Builder {
 	}
 
 	/**
-	 * Builds an Article JSON-LD node for a normal post/page from resolved
-	 * values. Emits only fields that have a value, so a node never carries
-	 * empty headline/image keys.
-	 *
-	 * @param array $context Resolved values: title (headline), description,
-	 *                       url, image, author, published, modified,
-	 *                       site_name (each '' if unset).
-	 * @return array The Article node.
-	 */
-	public static function build_article_schema( array $context ): array {
-		$node = array(
-			'@context' => 'https://schema.org',
-			'@type'    => 'Article',
-			'headline' => (string) ( $context['title'] ?? '' ),
-		);
-
-		$optional = array(
-			'description'   => (string) ( $context['description'] ?? '' ),
-			'datePublished' => (string) ( $context['published'] ?? '' ),
-			'dateModified'  => (string) ( $context['modified'] ?? '' ),
-		);
-		foreach ( $optional as $key => $value ) {
-			if ( '' !== $value ) {
-				$node[ $key ] = $value;
-			}
-		}
-
-		$url = (string) ( $context['url'] ?? '' );
-		if ( '' !== $url ) {
-			$node['mainEntityOfPage'] = array(
-				'@type' => 'WebPage',
-				'@id'   => $url,
-			);
-		}
-
-		$image = (string) ( $context['image'] ?? '' );
-		if ( '' !== $image ) {
-			$node['image'] = $image;
-		}
-
-		$author = (string) ( $context['author'] ?? '' );
-		if ( '' !== $author ) {
-			$node['author'] = array(
-				'@type' => 'Person',
-				'name'  => $author,
-			);
-		}
-
-		$site_name = (string) ( $context['site_name'] ?? '' );
-		if ( '' !== $site_name ) {
-			$node['publisher'] = array(
-				'@type' => 'Organization',
-				'name'  => $site_name,
-			);
-		}
-
-		return $node;
-	}
-
-	/**
 	 * The LocalBusiness node a request's <head> should carry, or null.
 	 * Printed only on the front page (the first page of it: /page/2/ of a
 	 * posts-index home is not the business's home) and only while the site's

@@ -86,6 +86,7 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/interface-abds-seo-audit-check.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-check-technical.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-check-content.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-check-schema.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-engine.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-audit-scheduler.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/audit/class-abds-seo-issue-catalog.php';
@@ -110,6 +111,9 @@ class ABDS_SEO_Core {
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-template-resolver.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-meta-builder.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-schema-graph.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-schema-context.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-schema-settings.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-compat-detector.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/frontend/class-abds-seo-frontend-output.php';
 

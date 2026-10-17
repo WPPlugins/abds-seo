@@ -163,6 +163,24 @@ class ABDS_SEO_Search_Appearance_Rest_Controller extends ABDS_SEO_REST_Base {
 						'required'          => false,
 						'sanitize_callback' => 'absint',
 					),
+					'schema_entity'        => array(
+						'required'          => false,
+						'type'              => 'string',
+						'sanitize_callback' => array( 'ABDS_SEO_Schema_Settings', 'entity' ),
+					),
+					'org_name'             => array(
+						'required'          => false,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'org_logo'             => array(
+						'required'          => false,
+						'sanitize_callback' => 'absint',
+					),
+					'org_profiles'         => array(
+						'required'          => false,
+						'sanitize_callback' => array( 'ABDS_SEO_Schema_Settings', 'profiles' ),
+					),
 				),
 			)
 		);
@@ -241,7 +259,27 @@ class ABDS_SEO_Search_Appearance_Rest_Controller extends ABDS_SEO_REST_Base {
 				'post_types'             => ABDS_SEO_Taxonomy_Helper::public_post_types(),
 				'taxonomies'             => ABDS_SEO_Taxonomy_Helper::public_taxonomies(),
 				'published_author_count' => ABDS_SEO_Author_Count::published_author_count(),
+				'schema_defaults'        => $this->schema_defaults( (array) $settings['global'] ),
 			)
+		);
+	}
+
+	/**
+	 * What the Global tab's "Organization / person" fields fall back to when
+	 * left empty, so the screen can show it instead of an unexplained blank:
+	 * the site name, and the theme's custom logo.
+	 *
+	 * @param array $global_settings Stored global settings.
+	 * @return array{site_name:string, theme_logo_url:string, logo_url:string}
+	 */
+	protected function schema_defaults( array $global_settings ): array {
+		$theme_logo_id = (int) get_theme_mod( 'custom_logo' );
+		$logo_id       = (int) ( $global_settings['org_logo'] ?? 0 );
+
+		return array(
+			'site_name'      => wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ),
+			'theme_logo_url' => $theme_logo_id > 0 ? (string) wp_get_attachment_image_url( $theme_logo_id, 'medium' ) : '',
+			'logo_url'       => $logo_id > 0 ? (string) wp_get_attachment_image_url( $logo_id, 'medium' ) : '',
 		);
 	}
 
@@ -266,6 +304,24 @@ class ABDS_SEO_Search_Appearance_Rest_Controller extends ABDS_SEO_REST_Base {
 		$og_image = $request->get_param( 'default_og_image' );
 		if ( null !== $og_image ) {
 			$settings['global']['default_og_image'] = (int) $og_image;
+		}
+
+		// Site entity for the structured-data graph. The values were already
+		// normalised by the route's sanitize callbacks.
+		if ( null !== $request->get_param( 'schema_entity' ) ) {
+			$settings['global']['schema_entity'] = (string) $request->get_param( 'schema_entity' );
+		}
+		if ( null !== $request->get_param( 'org_name' ) ) {
+			$settings['global']['org_name'] = (string) $request->get_param( 'org_name' );
+		}
+		if ( null !== $request->get_param( 'org_profiles' ) ) {
+			$settings['global']['org_profiles'] = (array) $request->get_param( 'org_profiles' );
+		}
+		if ( null !== $request->get_param( 'org_logo' ) ) {
+			$logo = (int) $request->get_param( 'org_logo' );
+
+			// Only a real image attachment (or 0 = none / theme logo) is accepted.
+			$settings['global']['org_logo'] = ( $logo > 0 && wp_attachment_is_image( $logo ) ) ? $logo : 0;
 		}
 
 		update_option( 'abds_seo_settings', $settings );

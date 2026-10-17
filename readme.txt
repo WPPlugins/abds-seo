@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.13.0
+Stable tag: 0.14.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,19 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.14.0 =
+* New: one linked structured-data graph per page instead of separate, unrelated scripts. The site (WebSite), the organization or person behind it, the page itself, its author and its breadcrumb trail now reference each other by stable IDs built on the page's canonical address, so a tagged or paginated request never creates a second copy.
+* New: Search Appearance → Global has an "Organization or person" section: the name, logo and profile links of who stands behind the site. Blank fields fall back to the site name and the theme's logo.
+* New: the schema type chosen for a content type in Search Appearance (Article, NewsArticle, BlogPosting, WebPage, AboutPage, ContactPage, CollectionPage, ItemPage) is now what the page actually prints. Page types leave out the author and dates, which only articles have.
+* New: a breadcrumb trail (BreadcrumbList) built from the real page hierarchy, or from a post's main category. Themes with their own trail can replace it with the abds_seo_breadcrumb_items filter.
+* New: the home page that lists the latest posts now carries the structured data too, and a licensed local-business profile merges into the single organization node instead of becoming a second one. Search results, 404 and noindex pages print only the site entities; paginated pages print a collection page rather than an article.
+* New: Site Audit reports pages with no structured data, markup that refers to items it does not describe, two sources describing the same thing, an unsupported saved schema type, and — for information only — another active SEO plugin. Nothing is ever switched off automatically.
+* Changed: the "Product" schema type, offered in Content Types by earlier versions but never printed, is no longer in the list. A saved "Product" is reported by the audit and the default type (Article, or Web page for static pages) is used.
+* Changed: with the ABDS SEO Pro add-on active, the block editor sidebar shows its keyword row (up to 5 keywords) in place of the single "Keyword" field.
+* Changed: static pages (the "page" content type) now print WebPage by default instead of Article — an article is a wrong signal for a page that is not one. Posts and other content types keep Article. A type you chose yourself in Search Appearance → Content Types is never touched; to keep Article for pages, pick "Article" there.
+* Changed: the organization name in structured data depends on the licence. On the home page, with a valid ABDS SEO Pro licence on a Business plan or higher, the name from the local-business profile replaces the name set under "Organization or person"; on every other page, and without the licence, the name from "Organization or person" (or the site name) is used. The same profile link listed in both places is printed once.
+* Fixed: in the block editor, the block recommendations in the ABDS SEO sidebar stopped opening after an internal change in 0.12.3, and the panel failed instead of showing them. The panel no longer fails. Versions 0.12.3 to 0.13.0 are affected.
 
 = 0.13.0 =
 * New: every Site Audit problem now explains why it matters and how to fix it, with the list of affected pages, an Edit link for each, and a By issues / By pages switch.
