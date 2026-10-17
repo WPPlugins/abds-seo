@@ -99,16 +99,17 @@ class ABDS_SEO_Schema_Context {
 			$request['breadcrumbs'] = self::breadcrumbs( $home, $request );
 		}
 
+		// The licensed local profile reaches the graph twice: in full on the
+		// first page of the front page (local fields + extra @type), and as
+		// identity (name, profile links, logo fallback) on every other view,
+		// so the single #organization node carries the same name everywhere.
 		$licensed = ABDS_SEO_License_Accessor::gate()->allows( ABDS_SEO_Feature_Map::FEATURE_LOCAL_SEO );
 		$local    = null;
-		if ( $licensed && class_exists( 'ABDS_SEO_Local_SEO_Scanner' ) && is_front_page() && ! $paged ) {
-			$local = ABDS_SEO_Meta_Builder::local_business_head_node(
-				( new ABDS_SEO_Local_SEO_Scanner() )->get_reference_nap(),
-				$home,
-				$licensed,
-				is_front_page(),
-				$paged
-			);
+		$identity = null;
+		if ( $licensed && class_exists( 'ABDS_SEO_Local_SEO_Scanner' ) ) {
+			$nap      = ( new ABDS_SEO_Local_SEO_Scanner() )->get_reference_nap();
+			$identity = ABDS_SEO_Meta_Builder::build_local_business_schema( $nap, $home );
+			$local    = ABDS_SEO_Meta_Builder::local_business_head_node( $nap, $home, $licensed, is_front_page(), $paged );
 		}
 
 		return array(
@@ -127,6 +128,7 @@ class ABDS_SEO_Schema_Context {
 			'search_enabled' => (bool) apply_filters( 'abds_seo_schema_search_action', true ),
 			'entity'         => self::entity( $settings ),
 			'local_node'     => $local,
+			'local_identity' => $identity,
 			'request'        => $request,
 		);
 	}

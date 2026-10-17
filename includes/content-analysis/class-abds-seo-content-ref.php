@@ -17,7 +17,7 @@
  * Deliberately NOT a cryptographic hash — collision resistance against an
  * adversary is not the requirement; content-identity within one document
  * is. FNV-1a 32-bit: fast, dependency-free, and reproducible byte-for-byte
- * in JavaScript (src/sidebar.js's contentRef()) without an async Web
+ * in JavaScript (src/content-ref.js) without an async Web
  * Crypto call, which a synchronous editor-side lookup needs. A 32-bit
  * space is comfortably collision-free for the handful of headings/
  * paragraphs a real post has; two genuinely identical units (e.g. two

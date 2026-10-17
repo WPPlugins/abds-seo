@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: ABDS SEO 0.14.0\n"
+"Project-Id-Version: ABDS SEO 0.14.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/abds-seo\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-17T00:49:06+00:00\n"
+"POT-Creation-Date: 2026-10-17T02:54:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: abds-seo\n"
@@ -23,8 +23,8 @@ msgstr ""
 #: admin/class-abds-seo-score-visibility.php:593
 #: src/index.js:83
 #: src/index.js:88
-#: src/sidebar.js:967
-#: src/sidebar.js:997
+#: src/sidebar.js:956
+#: src/sidebar.js:986
 msgid "ABDS SEO"
 msgstr ""
 
@@ -57,7 +57,7 @@ msgstr ""
 #: admin/class-abds-seo-admin.php:1074
 #: admin/class-abds-seo-admin.php:1138
 #: admin/class-abds-seo-admin.php:1186
-#: includes/class-abds-seo-core.php:518
+#: includes/class-abds-seo-core.php:519
 #: includes/class-abds-seo-noindex-activation-notice.php:95
 msgid "You do not have permission to perform this action."
 msgstr ""
@@ -141,14 +141,14 @@ msgstr ""
 #: admin/class-abds-seo-score-visibility.php:141
 #: admin/class-abds-seo-score-visibility.php:544
 #: src/sidebar.js:141
-#: src/sidebar.js:1477
+#: src/sidebar.js:1470
 msgid "SEO title"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:153
 #: admin/class-abds-seo-score-visibility.php:545
 #: src/sidebar.js:142
-#: src/sidebar.js:1485
+#: src/sidebar.js:1478
 msgid "Meta description"
 msgstr ""
 
@@ -159,7 +159,7 @@ msgstr ""
 #: admin/class-abds-seo-score-visibility.php:180
 #: admin/class-abds-seo-score-visibility.php:546
 #: src/sidebar.js:143
-#: src/sidebar.js:1250
+#: src/sidebar.js:1239
 msgid "Focus keyword"
 msgstr ""
 
@@ -168,7 +168,7 @@ msgid "Set a focus keyword to get a live SEO score and recommendations."
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:229
-#: src/sidebar.js:1515
+#: src/sidebar.js:1508
 msgid "Change history"
 msgstr ""
 
@@ -183,43 +183,43 @@ msgid "No issues found for this focus keyword."
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:339
-#: src/sidebar.js:1275
+#: src/sidebar.js:1264
 msgid "Could not analyze this page's content. The plugin could not read what a visitor actually sees — the page's template or builder may render content outside what a normal fetch can follow. No SEO score for now."
 msgstr ""
 
 #. translators: 1: raw points earned, 2: raw points possible.
 #: admin/class-abds-seo-score-visibility.php:384
 #: admin/class-abds-seo-score-visibility.php:514
-#: src/sidebar.js:854
+#: src/sidebar.js:843
 #, php-format,js-format
 msgid "What the score is made of (%1$d of %2$d points)"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:388
 #: admin/class-abds-seo-score-visibility.php:507
-#: src/sidebar.js:861
+#: src/sidebar.js:850
 msgid "What the score is made of"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:503
-#: src/sidebar.js:358
+#: src/sidebar.js:347
 msgid "(No title)"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:504
-#: src/sidebar.js:362
+#: src/sidebar.js:351
 msgid "(No description)"
 msgstr ""
 
 #. translators: 1: recommendations fixed so far, 2: recommendations seen so far.
 #: admin/class-abds-seo-score-visibility.php:516
-#: src/sidebar.js:1305
+#: src/sidebar.js:1294
 #, php-format,js-format
 msgid "Fixed %1$d of %2$d"
 msgstr ""
 
 #: admin/class-abds-seo-score-visibility.php:537
-#: src/sidebar.js:1519
+#: src/sidebar.js:1512
 msgid "The change history is empty."
 msgstr ""
 
@@ -305,7 +305,7 @@ msgid "Run first site audit"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:222
-#: includes/class-abds-seo-core.php:500
+#: includes/class-abds-seo-core.php:501
 msgid "Average of the technical and content scores across analyzed pages."
 msgstr ""
 
@@ -338,7 +338,7 @@ msgid "Run again"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:310
-#: includes/class-abds-seo-core.php:501
+#: includes/class-abds-seo-core.php:502
 msgid "Average content score across analyzed pages."
 msgstr ""
 
@@ -355,7 +355,7 @@ msgid "Manage in Search Appearance"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:331
-#: src/indexing.js:645
+#: src/indexing.js:667
 msgid "Sitemap"
 msgstr ""
 
@@ -390,7 +390,7 @@ msgid "Review affected pages"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:371
-#: includes/class-abds-seo-core.php:517
+#: includes/class-abds-seo-core.php:518
 #: includes/class-abds-seo-noindex-activation-notice.php:84
 msgid "Got it, dismiss"
 msgstr ""
@@ -887,7 +887,7 @@ msgid "Keep the plugin's tables and settings after deletion"
 msgstr ""
 
 #: admin/partials/settings-page.php:57
-#: src/indexing.js:431
+#: src/indexing.js:453
 #: src/search-appearance.js:294
 #: src/search-appearance.js:546
 #: src/search-appearance.js:730
@@ -1343,40 +1343,40 @@ msgstr ""
 msgid "SEO Manager"
 msgstr ""
 
-#: includes/class-abds-seo-core.php:502
+#: includes/class-abds-seo-core.php:503
 #: src/search-appearance.js:514
 msgid "Leave blank to use the Global title template."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:503
-#: src/sidebar.js:1371
+#: includes/class-abds-seo-core.php:504
+#: src/sidebar.js:1360
 msgid "Enter a focus keyword to see block-level recommendations."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:504
+#: includes/class-abds-seo-core.php:505
 #: includes/content-analysis/class-abds-seo-content-analyzer.php:949
 msgid "Add the focus keyword to the page title."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:505
+#: includes/class-abds-seo-core.php:506
 #: includes/content-analysis/class-abds-seo-content-analyzer.php:955
 msgid "Mention the keyword in the first 100 words of the text."
 msgstr ""
 
 #. translators: %d: word count -- this is only a canary lookup by exact msgid, never actually rendered with a real count.
 #. translators: %d: minimum recommended word count.
-#: includes/class-abds-seo-core.php:507
+#: includes/class-abds-seo-core.php:508
 #: includes/content-analysis/class-abds-seo-content-analyzer.php:978
 #, php-format
 msgid "This page is under %d words — consider expanding it."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:508
+#: includes/class-abds-seo-core.php:509
 #: includes/scanner/class-abds-seo-site-scanner.php:109
 msgid "The title exceeds the recommended length (60 characters)."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:516
+#: includes/class-abds-seo-core.php:517
 msgid "This plugin's translation for your site's language appears to be installed, but some screens are still showing in English. Try re-downloading translations (Dashboard → Updates → \"Update translations\") to see if that resolves it."
 msgstr ""
 
@@ -1519,7 +1519,7 @@ msgstr ""
 msgid "Readability"
 msgstr ""
 
-#: includes/frontend/class-abds-seo-schema-context.php:315
+#: includes/frontend/class-abds-seo-schema-context.php:317
 msgid "Home"
 msgstr ""
 
@@ -2376,93 +2376,103 @@ msgstr ""
 msgid "Check again"
 msgstr ""
 
-#: src/indexing.js:172
+#. translators: 1: number of published posts and pages, 2: number of those in the sitemap.
+#: src/indexing.js:176
+#, js-format
+msgid "%1$d posts and pages are published, %2$d are in the sitemap."
+msgstr ""
+
+#: src/indexing.js:185
+msgid "A difference can be intended — for example content you excluded from the sitemap or set to noindex — or come from a setting or plugin that narrows the list, such as a multilingual one. This check only reports that the numbers differ, not why."
+msgstr ""
+
+#: src/indexing.js:194
 msgid "Sitemap URL"
 msgstr ""
 
-#: src/indexing.js:184
+#: src/indexing.js:206
 msgid "URLs included"
 msgstr ""
 
-#: src/indexing.js:190
+#: src/indexing.js:212
 msgid "Last generated"
 msgstr ""
 
-#: src/indexing.js:196
+#: src/indexing.js:218
 msgid "Not yet generated"
 msgstr ""
 
-#: src/indexing.js:204
+#: src/indexing.js:226
 msgid "Regenerate now"
 msgstr ""
 
-#: src/indexing.js:205
+#: src/indexing.js:227
 msgid "Regenerating…"
 msgstr ""
 
-#: src/indexing.js:206
+#: src/indexing.js:228
 msgid "Regenerated"
 msgstr ""
 
-#: src/indexing.js:242
+#: src/indexing.js:264
 msgid "Could not load robots.txt."
 msgstr ""
 
-#: src/indexing.js:277
+#: src/indexing.js:299
 msgid "Could not save robots.txt."
 msgstr ""
 
-#: src/indexing.js:298
+#: src/indexing.js:320
 msgid "Could not restore the default."
 msgstr ""
 
-#: src/indexing.js:320
+#: src/indexing.js:342
 msgid "A competing SEO plugin is active — this plugin's own sitemap is switched off, which affects the sitemap-declared check below."
 msgstr ""
 
-#: src/indexing.js:338
+#: src/indexing.js:360
 msgid "Sitemap declared in robots.txt"
 msgstr ""
 
-#: src/indexing.js:347
+#: src/indexing.js:369
 msgid "/wp-admin/ disallowed"
 msgstr ""
 
-#: src/indexing.js:354
+#: src/indexing.js:376
 msgid "Critical: a blanket Disallow: / blocks the entire site from crawling"
 msgstr ""
 
-#: src/indexing.js:358
+#: src/indexing.js:380
 msgid "No site-wide blanket disallow"
 msgstr ""
 
-#: src/indexing.js:367
+#: src/indexing.js:389
 msgid "Live content"
 msgstr ""
 
-#: src/indexing.js:371
+#: src/indexing.js:393
 msgid "(empty file)"
 msgstr ""
 
-#: src/indexing.js:378
+#: src/indexing.js:400
 msgid "Edit robots.txt"
 msgstr ""
 
 #. translators: %s: absolute filesystem path to the physical robots.txt file.
-#: src/indexing.js:394
+#: src/indexing.js:416
 #, js-format
 msgid "A physical robots.txt file exists at %s — WordPress serves that file directly, so changes made here would never take effect. Remove or rename that file to use this editor."
 msgstr ""
 
-#: src/indexing.js:404
+#: src/indexing.js:426
 msgid "A Sitemap: line pointing at this site’s own sitemap is added automatically and is not part of the text below — it can’t be edited away by accident."
 msgstr ""
 
-#: src/indexing.js:411
+#: src/indexing.js:433
 msgid "robots.txt content"
 msgstr ""
 
-#: src/indexing.js:432
+#: src/indexing.js:454
 #: src/search-appearance.js:295
 #: src/search-appearance.js:547
 #: src/search-appearance.js:731
@@ -2470,7 +2480,7 @@ msgstr ""
 msgid "Saving…"
 msgstr ""
 
-#: src/indexing.js:433
+#: src/indexing.js:455
 #: src/search-appearance.js:296
 #: src/search-appearance.js:548
 #: src/search-appearance.js:732
@@ -2478,75 +2488,75 @@ msgstr ""
 msgid "Saved"
 msgstr ""
 
-#: src/indexing.js:440
+#: src/indexing.js:462
 msgid "Restore default"
 msgstr ""
 
-#: src/indexing.js:449
+#: src/indexing.js:471
 msgid "This blocks the entire site from crawling"
 msgstr ""
 
-#: src/indexing.js:456
+#: src/indexing.js:478
 msgid "This robots.txt contains \"Disallow: /\" under \"User-agent: *\", which tells every search engine to stop crawling the whole site. This is sometimes intentional — for a staging site, for example — but it will remove the site from search results if it isn’t."
 msgstr ""
 
-#: src/indexing.js:466
+#: src/indexing.js:488
 msgid "Cancel"
 msgstr ""
 
-#: src/indexing.js:473
+#: src/indexing.js:495
 msgid "Save anyway"
 msgstr ""
 
-#: src/indexing.js:502
+#: src/indexing.js:524
 msgid "Could not load IndexNow status."
 msgstr ""
 
-#: src/indexing.js:527
+#: src/indexing.js:549
 msgid "Could not save this setting."
 msgstr ""
 
-#: src/indexing.js:550
+#: src/indexing.js:572
 msgid "IndexNow tells participating search engines (Bing, Yandex, and others that support the protocol) the moment a page is published or updated, instead of waiting for their next crawl. Google discovers pages through this site’s sitemap, not through IndexNow."
 msgstr ""
 
-#: src/indexing.js:558
+#: src/indexing.js:580
 msgid "Notify search engines via IndexNow on publish/update"
 msgstr ""
 
-#: src/indexing.js:568
+#: src/indexing.js:590
 msgid "Key file"
 msgstr ""
 
-#: src/indexing.js:577
+#: src/indexing.js:599
 msgid "Recent submissions"
 msgstr ""
 
-#: src/indexing.js:581
+#: src/indexing.js:603
 msgid "No submissions yet."
 msgstr ""
 
-#: src/indexing.js:589
+#: src/indexing.js:611
 msgid "URL"
 msgstr ""
 
-#: src/indexing.js:590
+#: src/indexing.js:612
 msgid "When"
 msgstr ""
 
-#: src/indexing.js:591
+#: src/indexing.js:613
 msgid "Result"
 msgstr ""
 
-#: src/indexing.js:614
+#: src/indexing.js:636
 msgid "Skipped"
 msgstr ""
 
-#: src/indexing.js:650
+#: src/indexing.js:672
 msgid "Robots.txt"
 msgstr ""
 
-#: src/indexing.js:655
+#: src/indexing.js:677
 msgid "IndexNow"
 msgstr ""
 
@@ -2842,81 +2852,81 @@ msgid "Delete"
 msgstr ""
 
 #. translators: 1: points earned, 2: points possible.
-#: src/sidebar.js:891
+#: src/sidebar.js:880
 #, js-format
 msgid "%1$d/%2$d"
 msgstr ""
 
-#: src/sidebar.js:971
+#: src/sidebar.js:960
 msgid "Could not analyze this page's content, so its SEO score could not be checked before publishing."
 msgstr ""
 
 #. translators: 1: current content score, 2: minimum recommended score.
-#: src/sidebar.js:1003
+#: src/sidebar.js:992
 #, js-format
 msgid "Content SEO score %1$d is below the recommended threshold %2$d."
 msgstr ""
 
-#: src/sidebar.js:1027
+#: src/sidebar.js:1016
 msgid "Competitors in search"
 msgstr ""
 
-#: src/sidebar.js:1031
+#: src/sidebar.js:1020
 msgid "See who ranks for your focus keyword and how your page compares."
 msgstr ""
 
-#: src/sidebar.js:1042
+#: src/sidebar.js:1031
 msgid "CTR title testing"
 msgstr ""
 
-#: src/sidebar.js:1046
+#: src/sidebar.js:1035
 msgid "Test title and description variants and keep the best click-through rate."
 msgstr ""
 
-#: src/sidebar.js:1057
+#: src/sidebar.js:1046
 msgid "Suggest internal links"
 msgstr ""
 
-#: src/sidebar.js:1061
+#: src/sidebar.js:1050
 msgid "Get AI-suggested internal links for this page, with one click to insert or skip each one."
 msgstr ""
 
-#: src/sidebar.js:1249
+#: src/sidebar.js:1238
 msgid "Keyword analysis"
 msgstr ""
 
-#: src/sidebar.js:1257
+#: src/sidebar.js:1246
 msgid "Keyword"
 msgstr ""
 
-#: src/sidebar.js:1282
+#: src/sidebar.js:1271
 msgid "Rechecking…"
 msgstr ""
 
-#: src/sidebar.js:1295
+#: src/sidebar.js:1284
 msgid "Content SEO score"
 msgstr ""
 
-#: src/sidebar.js:1298
+#: src/sidebar.js:1287
 msgid "updating…"
 msgstr ""
 
-#: src/sidebar.js:1322
+#: src/sidebar.js:1311
 msgid "Keyword density:"
 msgstr ""
 
-#: src/sidebar.js:1358
+#: src/sidebar.js:1347
 msgid "Core checks passed."
 msgstr ""
 
-#: src/sidebar.js:1366
+#: src/sidebar.js:1355
 msgid "Block-level recommendations"
 msgstr ""
 
-#: src/sidebar.js:1379
+#: src/sidebar.js:1368
 msgid "No block-level issues found."
 msgstr ""
 
-#: src/sidebar.js:1473
+#: src/sidebar.js:1466
 msgid "Google search snippet"
 msgstr ""

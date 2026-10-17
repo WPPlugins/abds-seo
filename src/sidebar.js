@@ -26,7 +26,7 @@ import {
 	SNIPPET_DESCRIPTION_MAX_WIDTH_PX,
 	truncateToPixelWidth,
 } from './snippet-width';
-import { pathMatches } from './block-match';
+import { findByRef, occurrenceOf } from './block-match';
 
 /**
  * Editor localisation (REST root, nonce, settings URL) from the free plugin.
@@ -205,34 +205,28 @@ function ChangesLogEntry( { entry, onUndo } ) {
 }
 
 /**
- * Depth-first-flattens the editor's own block tree, mirroring
- * ABDS_SEO_Block_Recommendations::flatten() on the backend so both sides
- * compute the same block_path for the same block. The editor's
+ * Depth-first-flattens the editor's own block tree, in the same order as
+ * ABDS_SEO_Block_Content_Adapter::flatten() on the backend. The editor's
  * getBlocks() tree never contains the null-blockName "freeform
  * whitespace between blocks" entries parse_blocks() inserts server-side
  * (that whitespace is purely a side effect of parsing serialized HTML),
- * so — unlike a naive raw-array-index walk — this needs no special
- * casing to line up: every entry here is already a real block.
+ * so every entry here is already a real block.
  *
- * @param {Array}    blocks Blocks at the current level (from getBlocks()).
- * @param {number[]} prefix Path prefix accumulated from parent levels.
- * @return {Array<{path: number[], clientId: string, name: string, block: Object}>} Flattened real blocks with their computed paths.
+ * @param {Array} blocks Blocks at the current level (from getBlocks()).
+ * @return {Array<{clientId: string, name: string, block: Object}>} Flattened real blocks, document order.
  */
-function flattenBlocks( blocks, prefix = [] ) {
+function flattenBlocks( blocks ) {
 	const flat = [];
 
-	blocks.forEach( ( block, index ) => {
-		const path = [ ...prefix, index ];
-
+	blocks.forEach( ( block ) => {
 		flat.push( {
-			path,
 			clientId: block.clientId,
 			name: block.name,
 			block,
 		} );
 
 		if ( block.innerBlocks && block.innerBlocks.length > 0 ) {
-			flat.push( ...flattenBlocks( block.innerBlocks, path ) );
+			flat.push( ...flattenBlocks( block.innerBlocks ) );
 		}
 	} );
 
@@ -270,30 +264,25 @@ function getBlockPlainText( block ) {
 }
 
 /**
- * Resolves a block_recommendations entry to a live clientId: first by
- * matching block_path + block_type exactly, then — if the block tree has
- * changed since the analysis ran (edits between analysis and viewing) —
- * falling back to a content_snippet substring match within blocks of the
- * same type. Returns null rather than guessing when neither matches, per
- * the agreed design: the recommendation stays visible in the list, just
+ * Resolves a block_recommendations entry to a live clientId: first by the
+ * block_ref hash of the block's text (see ./content-ref.js), then — if the
+ * text has changed since the analysis ran (edits between analysis and
+ * viewing) — by a content_snippet substring match within blocks of the same
+ * type. Returns null rather than guessing when neither matches, per the
+ * agreed design: the recommendation stays visible in the list, just
  * without a clickable/highlightable block.
  *
  * @param {Array}  flatBlocks     Flattened editor block tree (see flattenBlocks()).
  * @param {Object} recommendation One block_recommendations entry from the REST response.
+ * @param {number} occurrence     Zero-based occurrence among recommendations sharing ref, type and issue.
  * @return {?string} Matching clientId, or null.
  */
-function findMatchingClientId( flatBlocks, recommendation ) {
-	const {
-		block_path: path,
-		block_type: type,
-		content_snippet: snippet,
-	} = recommendation;
+function findMatchingClientId( flatBlocks, recommendation, occurrence = 0 ) {
+	const { block_type: type, content_snippet: snippet } = recommendation;
 
-	const byPath = flatBlocks.find(
-		( entry ) => entry.name === type && pathMatches( entry.path, path )
-	);
-	if ( byPath ) {
-		return byPath.clientId;
+	const byRef = findByRef( flatBlocks, recommendation, occurrence );
+	if ( byRef ) {
+		return byRef;
 	}
 
 	if ( snippet ) {
@@ -1380,7 +1369,11 @@ export default function AbdsSeoSidebar() {
 					</Notice>
 				) }
 				{ analysis?.block_recommendations?.map( ( rec, index ) => {
-					const clientId = findMatchingClientId( flatBlocks, rec );
+					const clientId = findMatchingClientId(
+						flatBlocks,
+						rec,
+						occurrenceOf( analysis.block_recommendations, index )
+					);
 					const suggestionType =
 						AI_SUGGESTION_TYPE_BY_ISSUE[ rec.issue ];
 

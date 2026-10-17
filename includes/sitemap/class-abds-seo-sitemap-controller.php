@@ -29,6 +29,12 @@ class ABDS_SEO_Sitemap_Controller {
 	const LAST_GENERATED_OPTION = 'abds_seo_sitemap_last_generated';
 
 	/**
+	 * Option holding how many of the last build's URLs were posts (not
+	 * autoloaded), for the coverage comparison.
+	 */
+	const POST_URLS_OPTION = 'abds_seo_sitemap_post_urls';
+
+	/**
 	 * Caches the real, loopback-verified answer to "does /sitemap.xml
 	 * actually serve XML right now" — same TTL class as
 	 * ABDS_SEO_Robots_Txt_Checker's own loopback cache, so a real
@@ -572,10 +578,12 @@ class ABDS_SEO_Sitemap_Controller {
 	 * @return string
 	 */
 	public function regenerate(): string {
-		$xml = ABDS_SEO_Sitemap_Generator::generate();
+		$built = ABDS_SEO_Sitemap_Generator::build();
+		$xml   = $built['xml'];
 
 		set_transient( self::TRANSIENT_KEY, $xml, self::TRANSIENT_TTL );
 		update_option( self::LAST_GENERATED_OPTION, time() );
+		update_option( self::POST_URLS_OPTION, $built['post_urls'], false );
 
 		return $xml;
 	}
@@ -625,7 +633,11 @@ class ABDS_SEO_Sitemap_Controller {
 	 * own docblock) but exposed so the real, split cause is visible in the
 	 * API rather than only inferable from probe_error's free text.
 	 *
-	 * @return array{status:string,probe_error:string,probe_error_type:string,url_count:int,last_generated:int,sitemap_url:string}
+	 * `coverage` is null unless published posts outnumber the post URLs in the
+	 * sitemap (see ABDS_SEO_Sitemap_Coverage for what that does and does not
+	 * mean), in which case it is { published, in_sitemap, missing }.
+	 *
+	 * @return array{status:string,probe_error:string,probe_error_type:string,url_count:int,last_generated:int,sitemap_url:string,coverage:?array}
 	 */
 	public function status(): array {
 		if ( $this->is_suppressed() ) {
@@ -636,11 +648,19 @@ class ABDS_SEO_Sitemap_Controller {
 				'url_count'        => 0,
 				'last_generated'   => 0,
 				'sitemap_url'      => home_url( '/sitemap.xml' ),
+				'coverage'         => null,
 			);
 		}
 
 		$probe = $this->probe_sitemap_status();
 		$xml   = $this->get_cached_xml();
+
+		// A cache built before the count was recorded has no number to
+		// compare: say nothing rather than guess.
+		$post_urls = get_option( self::POST_URLS_OPTION, null );
+		$coverage  = null === $post_urls || false === $post_urls
+			? null
+			: ABDS_SEO_Sitemap_Coverage::gap( ABDS_SEO_Sitemap_Coverage::published_count(), (int) $post_urls );
 
 		return array(
 			'status'           => $probe['status'],
@@ -649,6 +669,7 @@ class ABDS_SEO_Sitemap_Controller {
 			'url_count'        => substr_count( $xml, '<loc>' ),
 			'last_generated'   => (int) get_option( self::LAST_GENERATED_OPTION, 0 ),
 			'sitemap_url'      => home_url( '/sitemap.xml' ),
+			'coverage'         => $coverage,
 		);
 	}
 

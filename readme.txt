@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.14.0
+Stable tag: 0.14.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,12 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.14.1 =
+* Fixed: block recommendations in the editor sidebar are now matched to their block by the block's content fingerprint that the analysis sends, not only by a text fragment. Two identical paragraphs, or several images without text, each lead to their own block instead of the first one.
+* Changed: the organization in structured data now has the same name on every page. With a valid ABDS SEO Pro licence on a Business plan or higher and a filled local-business profile, the profile's name and profile links are used on all pages (0.14.0 used them on the home page only). Address, phone, hours, coordinates and the business type still appear on the home page only. Without the licence nothing changes: the name from "Organization or person", or the site name.
+* New: SEO → Indexing → Sitemap tells you when more posts and pages are published than the sitemap lists, with both numbers. It reports that the numbers differ, not why: a type or post you excluded, or a setting or plugin that narrows the list, can all cause it. Nothing is shown when they match.
+* Changed: the release package no longer contains the plugin's unit-test files. The readable source of the compiled scripts stays in src/.
 
 = 0.14.0 =
 * New: one linked structured-data graph per page instead of separate, unrelated scripts. The site (WebSite), the organization or person behind it, the page itself, its author and its breadcrumb trail now reference each other by stable IDs built on the page's canonical address, so a tagged or paginated request never creates a second copy.

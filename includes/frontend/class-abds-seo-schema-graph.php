@@ -59,7 +59,11 @@ class ABDS_SEO_Schema_Graph {
 	 *  - site_name, language   Plain strings ('' omits the property).
 	 *  - search_enabled        bool, print the WebSite SearchAction.
 	 *  - entity                { kind: organization|person, name, logo: {url,width,height}|null, same_as: string[] }
-	 *  - local_node            A LocalBusiness node (ABDS_SEO_Meta_Builder), already licence-gated; null = none.
+	 *  - local_node            The full LocalBusiness node (ABDS_SEO_Meta_Builder), already licence-gated; null = none.
+	 *                          Front page only: it brings the local fields (address, phone, hours...) and the extra @type.
+	 *  - local_identity        The same licensed node on EVERY view (null = unlicensed or no profile). Only its
+	 *                          organization-level fields (name, sameAs, logo fallback) are used, so the one
+	 *                          single organization id has the same name on every page.
 	 *  - request               { is_search, is_404, is_paged, is_singular, is_front_page, index: bool,
 	 *                            canonical, schema_type (already validated), title, description,
 	 *                            published, modified, author: {name,id}|null,
@@ -81,9 +85,10 @@ class ABDS_SEO_Schema_Graph {
 		$nodes   = array();
 		$nodes[] = self::website_node( $home, $site, $language, $entity_id, ! empty( $in['search_enabled'] ) );
 
-		$local = is_array( $in['local_node'] ?? null ) ? $in['local_node'] : null;
-		if ( null !== $local && ! $is_person ) {
-			$nodes[] = self::merge_local( self::entity_node( $home, $entity, $site, false ), $local, $home );
+		$local    = is_array( $in['local_node'] ?? null ) ? $in['local_node'] : null;
+		$identity = is_array( $in['local_identity'] ?? null ) ? $in['local_identity'] : null;
+		if ( ! $is_person && ( null !== $local || null !== $identity ) ) {
+			$nodes[] = self::merge_local( self::entity_node( $home, $entity, $site, false ), $local ?? $identity, $home, null !== $local );
 			$local   = null;
 		} else {
 			$nodes[] = self::entity_node( $home, $entity, $site, $is_person );
@@ -234,27 +239,36 @@ class ABDS_SEO_Schema_Graph {
 
 	/**
 	 * Folds a licensed LocalBusiness node into the organization: ONE node, one
+	 * identifier. Two competing organizations in one graph would make Google
+	 * pick one.
 	 *
-	 * @id, a type array. Two competing organizations in one graph would make
-	 * Google pick one.
+	 * With $full the local fields (address, phone, hours...) and the extra type
+	 * come along (front page); without it only the organization-level fields
+	 * do (name, profile links, logo fallback), so the name is the same on every
+	 * page.
 	 *
 	 * @param array  $org   Organization node.
 	 * @param array  $local LocalBusiness node (ABDS_SEO_Meta_Builder).
 	 * @param string $home  Home URL.
+	 * @param bool   $full  Whether to merge the local fields too.
 	 * @return array
 	 */
-	protected static function merge_local( array $org, array $local, string $home ): array {
-		$local_type = (string) ( $local['@type'] ?? 'LocalBusiness' );
+	protected static function merge_local( array $org, array $local, string $home, bool $full = true ): array {
+		if ( $full ) {
+			$local_type = (string) ( $local['@type'] ?? 'LocalBusiness' );
 
-		$org['@type'] = 'Organization' === $local_type ? 'Organization' : array( 'Organization', $local_type );
+			$org['@type'] = 'Organization' === $local_type ? 'Organization' : array( 'Organization', $local_type );
+		}
 
 		if ( '' !== trim( (string) ( $local['name'] ?? '' ) ) ) {
 			$org['name'] = $local['name'];
 		}
 
-		foreach ( array( 'telephone', 'address', 'priceRange', 'geo', 'openingHoursSpecification', 'areaServed', 'image' ) as $key ) {
-			if ( isset( $local[ $key ] ) ) {
-				$org[ $key ] = $local[ $key ];
+		if ( $full ) {
+			foreach ( array( 'telephone', 'address', 'priceRange', 'geo', 'openingHoursSpecification', 'areaServed', 'image' ) as $key ) {
+				if ( isset( $local[ $key ] ) ) {
+					$org[ $key ] = $local[ $key ];
+				}
 			}
 		}
 

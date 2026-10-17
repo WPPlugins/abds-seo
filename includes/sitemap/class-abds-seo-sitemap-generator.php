@@ -29,9 +29,22 @@ class ABDS_SEO_Sitemap_Generator {
 	 * @return string
 	 */
 	public static function generate(): string {
-		$urls = array_merge( self::post_urls(), self::term_urls() );
+		return self::build()['xml'];
+	}
 
-		return self::build_xml( $urls );
+	/**
+	 * Builds the sitemap and reports how many of its URLs are posts, which is
+	 * the number ABDS_SEO_Sitemap_Coverage compares with the published count.
+	 *
+	 * @return array{xml:string,post_urls:int}
+	 */
+	public static function build(): array {
+		$posts = self::post_urls();
+
+		return array(
+			'xml'       => self::build_xml( array_merge( $posts, self::term_urls() ) ),
+			'post_urls' => count( $posts ),
+		);
 	}
 
 	/**

@@ -168,6 +168,28 @@ function SitemapTab() {
 					</Notice>
 				) }
 
+				{ status.coverage && (
+					<Notice status="warning" isDismissible={ false }>
+						<p>
+							{ sprintf(
+								/* translators: 1: number of published posts and pages, 2: number of those in the sitemap. */
+								__(
+									'%1$d posts and pages are published, %2$d are in the sitemap.',
+									'abds-seo'
+								),
+								status.coverage.published,
+								status.coverage.in_sitemap
+							) }
+						</p>
+						<p>
+							{ __(
+								'A difference can be intended — for example content you excluded from the sitemap or set to noindex — or come from a setting or plugin that narrows the list, such as a multilingual one. This check only reports that the numbers differ, not why.',
+								'abds-seo'
+							) }
+						</p>
+					</Notice>
+				) }
+
 				<p>
 					<strong>{ __( 'Sitemap URL', 'abds-seo' ) }</strong>
 					{ ': ' }

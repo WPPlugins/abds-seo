@@ -137,6 +137,7 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/class-abds-seo-noindex-activation-notice.php';
 
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-generator.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-coverage.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/sitemap/class-abds-seo-sitemap-controller.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/indexnow/class-abds-seo-indexnow-key.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/indexnow/class-abds-seo-indexnow-submitter.php';
