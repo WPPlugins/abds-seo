@@ -28,6 +28,7 @@ import apiFetch from '@wordpress/api-fetch';
 import { BentoCard } from './shared/bento-card';
 import { SaveButton } from './shared/save-button';
 import { useSaveStatus } from './shared/use-save-status';
+import { RedirectsTab } from './redirects';
 
 /**
  * The Sitemap tab: status, URL count, last-generated time, a link to the
@@ -677,6 +678,11 @@ function IndexingScreen() {
 			title: __( 'IndexNow', 'abds-seo' ),
 			render: () => <IndexNowTab />,
 		},
+		{
+			name: 'redirects',
+			title: __( 'Redirects', 'abds-seo' ),
+			render: () => <RedirectsTab />,
+		},
 	];
 
 	const tabs = allTabs.filter( ( tab ) => readyTabs.includes( tab.name ) );
@@ -685,7 +691,18 @@ function IndexingScreen() {
 		return null;
 	}
 
-	return <TabPanel tabs={ tabs }>{ ( tab ) => tab.render() }</TabPanel>;
+	// admin.php?page=abds-seo-indexing#redirects opens the tab straight away
+	// (the notices on the content lists and the audit screen link there).
+	const wanted = window.location.hash.replace( '#', '' );
+	const initialTabName = tabs.some( ( tab ) => tab.name === wanted )
+		? wanted
+		: undefined;
+
+	return (
+		<TabPanel tabs={ tabs } initialTabName={ initialTabName }>
+			{ ( tab ) => tab.render() }
+		</TabPanel>
+	);
 }
 
 const root = document.getElementById( 'abds-seo-indexing-root' );

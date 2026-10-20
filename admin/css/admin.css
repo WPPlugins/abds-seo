@@ -800,6 +800,81 @@ a.abds-seo-service-state--link:hover span:last-child {
 	opacity: 0.7;
 }
 
+.abds-seo-pager {
+	display: flex;
+	align-items: center;
+	gap: var( --abds-space-2 );
+}
+
+/* Monthly report: period comparison + sparklines (Pro add-on, 0.12.0). The
+   verdict colour follows the metric's good direction, never the number's
+   sign; every colour is paired with a word and an arrow in the markup. */
+.abds-seo-comparison__bar {
+	display: flex;
+	gap: var( --abds-space-2 );
+	margin-bottom: var( --abds-space-3 );
+}
+
+.abds-seo-comparison__basis,
+.abds-seo-comparison__hint {
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-comparison__table td,
+.abds-seo-comparison__table th {
+	vertical-align: middle;
+}
+
+.abds-seo-comparison__change {
+	white-space: nowrap;
+	font-weight: var( --abds-font-weight-semibold );
+}
+
+.abds-seo-comparison__verdict {
+	font-weight: normal;
+}
+
+.abds-seo-comparison__table td.abds-seo-comparison__change--better {
+	color: var( --abds-color-good-text );
+}
+
+.abds-seo-comparison__table td.abds-seo-comparison__change--worse {
+	color: var( --abds-color-poor-text );
+}
+
+.abds-seo-comparison__table td.abds-seo-comparison__change--unchanged,
+.abds-seo-comparison__table td.abds-seo-comparison__change--changed,
+.abds-seo-comparison__table td.abds-seo-comparison__change--unknown {
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-sparkline {
+	display: block;
+	width: 96px;
+	height: 28px;
+	color: var( --abds-color-text-muted );
+}
+
+.abds-seo-sparkline--good {
+	color: var( --abds-color-good-text );
+}
+
+.abds-seo-sparkline--bad {
+	color: var( --abds-color-poor-text );
+}
+
+.abds-seo-sparkline__line {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.abds-seo-sparkline__dot {
+	fill: currentColor;
+}
+
 .abds-seo-decay-declining td {
 	background: var( --abds-color-poor-bg );
 }

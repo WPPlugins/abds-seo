@@ -89,6 +89,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</p>
 			</div>
 
+			<?php
+			/**
+			 * Fires before the report's sections, inside the card grid, for a
+			 * licensed site. The Pro add-on prints its period comparison here.
+			 *
+			 * @since 0.15.0
+			 *
+			 * @param array $report The generated report.
+			 */
+			do_action( 'abds_seo_monthly_report_before_sections', $report );
+			?>
+
 			<?php foreach ( $report['sections'] as $section ) : ?>
 				<section class="abds-seo-report-section abds-seo-bento-card abds-seo-bento-card--full">
 					<h3 class="abds-seo-bento-card__title"><?php echo esc_html( $section['title'] ); ?></h3>

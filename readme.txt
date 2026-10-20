@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 0.14.1
+Stable tag: 0.15.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,14 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.15.0 =
+* New: redirects. SEO → Indexing → Redirects holds rules of type 301, 302, 307 and 410 (gone). An old address may end in /* to cover everything below it (/blog/*), the request's query string is carried onto the new address, and a trailing slash does not matter. There are no regular expressions: they are too easy to get wrong in a way that locks a whole site into a loop. A rule that would send visitors in a circle, or through more than three redirects in a row, is refused when you save it, with an explanation.
+* New: a 404 log on the same screen — the missing addresses people asked for, how often, when last and where from, sortable, with a "Make a redirect" button on every row. Crawlers that announce themselves, WordPress service addresses and image, script and style files are not recorded. The log keeps at most 1000 addresses by default (adjustable); when it is full, the least requested, longest unseen one makes room. It can be switched off and cleared.
+* New: when you move a published page to the trash or delete it, the Redirects screen and a notice on the content list offer to redirect its old address. Nothing is redirected automatically.
+* New: Site Audit shows a notice when missing addresses are requested often (10 times or more), with a link to the 404 log.
+* Changed: the Monthly report now makes room for the comparison with earlier months that ABDS SEO Pro 0.12.0 adds. Without the add-on nothing changes.
+* Changed: redirects and the 404 log are switched off while another SEO plugin is active, like the rest of this plugin's front-end output.
 
 = 0.14.1 =
 * Fixed: block recommendations in the editor sidebar are now matched to their block by the block's content fingerprint that the analysis sends, not only by a text fragment. Two identical paragraphs, or several images without text, each lead to their own block instead of the first one.

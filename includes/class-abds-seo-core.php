@@ -176,6 +176,15 @@ class ABDS_SEO_Core {
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-indexing-rest-controller.php';
 		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-audit-rest-controller.php';
 
+		// Redirects + 404 log (0.15.0).
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/redirects/class-abds-seo-redirect-matcher.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/redirects/class-abds-seo-not-found-policy.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/redirects/class-abds-seo-redirect-repository.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/redirects/class-abds-seo-not-found-log.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/redirects/class-abds-seo-redirect-suggestions.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/redirects/class-abds-seo-redirect-runtime.php';
+		require_once ABDS_SEO_PLUGIN_DIR . 'includes/api/class-abds-seo-redirects-rest-controller.php';
+
 		if ( is_admin() ) {
 			require_once ABDS_SEO_PLUGIN_DIR . 'admin/class-abds-seo-admin.php';
 			require_once ABDS_SEO_PLUGIN_DIR . 'admin/class-abds-seo-score-visibility.php';
@@ -363,6 +372,12 @@ class ABDS_SEO_Core {
 
 		$audit_rest = new ABDS_SEO_Audit_Rest_Controller();
 		$audit_rest->register_hooks( $this->loader );
+
+		$redirects_rest = new ABDS_SEO_Redirects_Rest_Controller();
+		$redirects_rest->register_hooks( $this->loader );
+
+		( new ABDS_SEO_Redirect_Runtime() )->register_hooks( $this->loader );
+		( new ABDS_SEO_Redirect_Suggestions() )->register_hooks( $this->loader );
 
 		$onboarding = new ABDS_SEO_Onboarding();
 		$onboarding->register_hooks( $this->loader );

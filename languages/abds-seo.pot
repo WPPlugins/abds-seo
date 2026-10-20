@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: ABDS SEO 0.14.1\n"
+"Project-Id-Version: ABDS SEO 0.15.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/abds-seo\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-17T02:54:35+00:00\n"
+"POT-Creation-Date: 2026-10-17T20:27:54+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: abds-seo\n"
@@ -57,7 +57,7 @@ msgstr ""
 #: admin/class-abds-seo-admin.php:1074
 #: admin/class-abds-seo-admin.php:1138
 #: admin/class-abds-seo-admin.php:1186
-#: includes/class-abds-seo-core.php:519
+#: includes/class-abds-seo-core.php:534
 #: includes/class-abds-seo-noindex-activation-notice.php:95
 msgid "You do not have permission to perform this action."
 msgstr ""
@@ -305,7 +305,7 @@ msgid "Run first site audit"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:222
-#: includes/class-abds-seo-core.php:501
+#: includes/class-abds-seo-core.php:516
 msgid "Average of the technical and content scores across analyzed pages."
 msgstr ""
 
@@ -338,7 +338,7 @@ msgid "Run again"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:310
-#: includes/class-abds-seo-core.php:502
+#: includes/class-abds-seo-core.php:517
 msgid "Average content score across analyzed pages."
 msgstr ""
 
@@ -355,7 +355,7 @@ msgid "Manage in Search Appearance"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:331
-#: src/indexing.js:667
+#: src/indexing.js:668
 msgid "Sitemap"
 msgstr ""
 
@@ -390,7 +390,7 @@ msgid "Review affected pages"
 msgstr ""
 
 #: admin/partials/dashboard-page.php:371
-#: includes/class-abds-seo-core.php:518
+#: includes/class-abds-seo-core.php:533
 #: includes/class-abds-seo-noindex-activation-notice.php:84
 msgid "Got it, dismiss"
 msgstr ""
@@ -599,6 +599,8 @@ msgstr ""
 
 #: admin/partials/noindex-activation-review-page.php:38
 #: admin/partials/reports-page.php:177
+#: src/redirects.js:117
+#: src/redirects.js:429
 msgid "Type"
 msgstr ""
 
@@ -887,7 +889,7 @@ msgid "Keep the plugin's tables and settings after deletion"
 msgstr ""
 
 #: admin/partials/settings-page.php:57
-#: src/indexing.js:453
+#: src/indexing.js:454
 #: src/search-appearance.js:294
 #: src/search-appearance.js:546
 #: src/search-appearance.js:730
@@ -909,6 +911,71 @@ msgstr ""
 
 #: includes/api/class-abds-seo-indexing-rest-controller.php:231
 msgid "A physical robots.txt file exists in the site root, so changes here cannot take effect. Remove or rename that file first."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:208
+#: src/redirects.js:243
+msgid "The rule could not be saved."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:229
+msgid "That rule no longer exists."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:401
+msgid "Enter the old address to redirect from."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:403
+msgid "The old address must be on this site: enter a path such as /old-page."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:405
+msgid "A * is allowed only at the very end of the old address, after a slash (for example /blog/*)."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:407
+msgid "A rule for /* would redirect the whole site. Name a section, for example /blog/*."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:409
+msgid "Enter where visitors should be sent."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:411
+msgid "The new address must start with / (a page of this site) or be a full http(s) address."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:413
+msgid "A * in the new address is only allowed when the old address ends in /* too, and only at its very end."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:415
+msgid "Choose 301, 302, 307 or 410."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:417
+msgid "This rule would send the address to itself, so visitors would never arrive anywhere."
+msgstr ""
+
+#. translators: %s: the old address of a rule where the circle begins.
+#: includes/api/class-abds-seo-redirects-rest-controller.php:421
+#, php-format
+msgid "These rules would send a visitor round in a circle (starting from %s). Change the new address so the chain ends on a real page."
+msgstr ""
+
+#. translators: 1: the old address where the chain begins, 2: the longest chain allowed.
+#: includes/api/class-abds-seo-redirects-rest-controller.php:427
+#, php-format
+msgid "The chain of redirects starting from %1$s would be longer than %2$d steps. Point the earlier rules straight at the final address instead."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:432
+msgid "There is already a rule for this old address. Edit that one instead."
+msgstr ""
+
+#: includes/api/class-abds-seo-redirects-rest-controller.php:434
+msgid "The rule is not valid."
 msgstr ""
 
 #: includes/api/class-abds-seo-rest-controller.php:453
@@ -1343,40 +1410,40 @@ msgstr ""
 msgid "SEO Manager"
 msgstr ""
 
-#: includes/class-abds-seo-core.php:503
+#: includes/class-abds-seo-core.php:518
 #: src/search-appearance.js:514
 msgid "Leave blank to use the Global title template."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:504
+#: includes/class-abds-seo-core.php:519
 #: src/sidebar.js:1360
 msgid "Enter a focus keyword to see block-level recommendations."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:505
+#: includes/class-abds-seo-core.php:520
 #: includes/content-analysis/class-abds-seo-content-analyzer.php:949
 msgid "Add the focus keyword to the page title."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:506
+#: includes/class-abds-seo-core.php:521
 #: includes/content-analysis/class-abds-seo-content-analyzer.php:955
 msgid "Mention the keyword in the first 100 words of the text."
 msgstr ""
 
 #. translators: %d: word count -- this is only a canary lookup by exact msgid, never actually rendered with a real count.
 #. translators: %d: minimum recommended word count.
-#: includes/class-abds-seo-core.php:508
+#: includes/class-abds-seo-core.php:523
 #: includes/content-analysis/class-abds-seo-content-analyzer.php:978
 #, php-format
 msgid "This page is under %d words — consider expanding it."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:509
+#: includes/class-abds-seo-core.php:524
 #: includes/scanner/class-abds-seo-site-scanner.php:109
 msgid "The title exceeds the recommended length (60 characters)."
 msgstr ""
 
-#: includes/class-abds-seo-core.php:517
+#: includes/class-abds-seo-core.php:532
 msgid "This plugin's translation for your site's language appears to be installed, but some screens are still showing in English. Try re-downloading translations (Dashboard → Updates → \"Update translations\") to see if that resolves it."
 msgstr ""
 
@@ -1829,6 +1896,34 @@ msgstr ""
 msgid "The page has not been analyzed yet"
 msgstr ""
 
+#: includes/redirects/class-abds-seo-redirect-runtime.php:168
+msgid "This page has been removed."
+msgstr ""
+
+#. translators: %d: number of removed pages.
+#: includes/redirects/class-abds-seo-redirect-suggestions.php:147
+#, php-format
+msgid "%d removed page used to have a public address. Visitors and search engines asking for it will find nothing unless you redirect it."
+msgid_plural "%d removed pages used to have a public address. Visitors and search engines asking for them will find nothing unless you redirect them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/redirects/class-abds-seo-redirect-suggestions.php:152
+msgid "Review in Redirects"
+msgstr ""
+
+#. translators: 1: number of missing addresses, 2: how many requests the most requested one has had.
+#: includes/redirects/class-abds-seo-redirect-suggestions.php:173
+#, php-format
+msgid "The site has %1$d address that is requested often but does not exist (the most requested: %2$d times)."
+msgid_plural "The site has %1$d addresses that are requested often but do not exist (the most requested: %2$d times)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/redirects/class-abds-seo-redirect-suggestions.php:179
+msgid "Open the 404 log"
+msgstr ""
+
 #: includes/scanner/class-abds-seo-site-scanner.php:107
 msgid "The page title is missing."
 msgstr ""
@@ -2065,6 +2160,7 @@ msgstr ""
 
 #: src/admin.js:722
 #: src/audit.js:611
+#: src/redirects.js:74
 msgid "Next"
 msgstr ""
 
@@ -2073,6 +2169,9 @@ msgid "Run the setup wizard"
 msgstr ""
 
 #: src/admin.js:750
+#: src/redirects.js:134
+#: src/redirects.js:432
+#: src/redirects.js:456
 msgid "Active"
 msgstr ""
 
@@ -2197,6 +2296,7 @@ msgstr ""
 #: src/audit.js:545
 #: src/audit.js:1038
 #: src/highlight-overlay.js:204
+#: src/redirects.js:483
 msgid "Edit"
 msgstr ""
 
@@ -2206,6 +2306,7 @@ msgid "Open page"
 msgstr ""
 
 #: src/audit.js:596
+#: src/redirects.js:59
 msgid "Previous"
 msgstr ""
 
@@ -2338,141 +2439,141 @@ msgstr ""
 msgid "Show on page"
 msgstr ""
 
-#: src/indexing.js:50
+#: src/indexing.js:51
 msgid "Could not load sitemap status."
 msgstr ""
 
-#: src/indexing.js:74
+#: src/indexing.js:75
 msgid "Could not regenerate the sitemap."
 msgstr ""
 
-#: src/indexing.js:99
+#: src/indexing.js:100
 msgid "Could not re-check the sitemap."
 msgstr ""
 
-#: src/indexing.js:123
+#: src/indexing.js:124
 msgid "A competing SEO plugin is active — this sitemap is switched off; the other plugin's own sitemap (if any) is in effect instead."
 msgstr ""
 
-#: src/indexing.js:132
+#: src/indexing.js:133
 msgid "This sitemap could not be confirmed live — WordPress's own built-in sitemap is active instead, so the site is not left without one."
 msgstr ""
 
 #. translators: %s: the underlying connection error.
-#: src/indexing.js:145
+#: src/indexing.js:146
 #, js-format
 msgid "Could not verify this sitemap right now: %s. This doesn't mean it's broken — some hosts block a site from reaching its own address, or the check simply timed out. WordPress's built-in sitemap remains active as a fallback in the meantime."
 msgstr ""
 
-#: src/indexing.js:151
+#: src/indexing.js:152
 msgid "Could not verify this sitemap right now. This doesn't mean it's broken — some hosts block a site from reaching its own address, or the check simply timed out. WordPress's built-in sitemap remains active as a fallback in the meantime."
 msgstr ""
 
-#: src/indexing.js:164
+#: src/indexing.js:165
 msgid "Checking…"
 msgstr ""
 
-#: src/indexing.js:165
+#: src/indexing.js:166
 msgid "Check again"
 msgstr ""
 
 #. translators: 1: number of published posts and pages, 2: number of those in the sitemap.
-#: src/indexing.js:176
+#: src/indexing.js:177
 #, js-format
 msgid "%1$d posts and pages are published, %2$d are in the sitemap."
 msgstr ""
 
-#: src/indexing.js:185
+#: src/indexing.js:186
 msgid "A difference can be intended — for example content you excluded from the sitemap or set to noindex — or come from a setting or plugin that narrows the list, such as a multilingual one. This check only reports that the numbers differ, not why."
 msgstr ""
 
-#: src/indexing.js:194
+#: src/indexing.js:195
 msgid "Sitemap URL"
 msgstr ""
 
-#: src/indexing.js:206
+#: src/indexing.js:207
 msgid "URLs included"
 msgstr ""
 
-#: src/indexing.js:212
+#: src/indexing.js:213
 msgid "Last generated"
 msgstr ""
 
-#: src/indexing.js:218
+#: src/indexing.js:219
 msgid "Not yet generated"
 msgstr ""
 
-#: src/indexing.js:226
+#: src/indexing.js:227
 msgid "Regenerate now"
 msgstr ""
 
-#: src/indexing.js:227
+#: src/indexing.js:228
 msgid "Regenerating…"
 msgstr ""
 
-#: src/indexing.js:228
+#: src/indexing.js:229
 msgid "Regenerated"
 msgstr ""
 
-#: src/indexing.js:264
+#: src/indexing.js:265
 msgid "Could not load robots.txt."
 msgstr ""
 
-#: src/indexing.js:299
+#: src/indexing.js:300
 msgid "Could not save robots.txt."
 msgstr ""
 
-#: src/indexing.js:320
+#: src/indexing.js:321
 msgid "Could not restore the default."
 msgstr ""
 
-#: src/indexing.js:342
+#: src/indexing.js:343
 msgid "A competing SEO plugin is active — this plugin's own sitemap is switched off, which affects the sitemap-declared check below."
 msgstr ""
 
-#: src/indexing.js:360
+#: src/indexing.js:361
 msgid "Sitemap declared in robots.txt"
 msgstr ""
 
-#: src/indexing.js:369
+#: src/indexing.js:370
 msgid "/wp-admin/ disallowed"
 msgstr ""
 
-#: src/indexing.js:376
+#: src/indexing.js:377
 msgid "Critical: a blanket Disallow: / blocks the entire site from crawling"
 msgstr ""
 
-#: src/indexing.js:380
+#: src/indexing.js:381
 msgid "No site-wide blanket disallow"
 msgstr ""
 
-#: src/indexing.js:389
+#: src/indexing.js:390
 msgid "Live content"
 msgstr ""
 
-#: src/indexing.js:393
+#: src/indexing.js:394
 msgid "(empty file)"
 msgstr ""
 
-#: src/indexing.js:400
+#: src/indexing.js:401
 msgid "Edit robots.txt"
 msgstr ""
 
 #. translators: %s: absolute filesystem path to the physical robots.txt file.
-#: src/indexing.js:416
+#: src/indexing.js:417
 #, js-format
 msgid "A physical robots.txt file exists at %s — WordPress serves that file directly, so changes made here would never take effect. Remove or rename that file to use this editor."
 msgstr ""
 
-#: src/indexing.js:426
+#: src/indexing.js:427
 msgid "A Sitemap: line pointing at this site’s own sitemap is added automatically and is not part of the text below — it can’t be edited away by accident."
 msgstr ""
 
-#: src/indexing.js:433
+#: src/indexing.js:434
 msgid "robots.txt content"
 msgstr ""
 
-#: src/indexing.js:454
+#: src/indexing.js:455
 #: src/search-appearance.js:295
 #: src/search-appearance.js:547
 #: src/search-appearance.js:731
@@ -2480,7 +2581,7 @@ msgstr ""
 msgid "Saving…"
 msgstr ""
 
-#: src/indexing.js:455
+#: src/indexing.js:456
 #: src/search-appearance.js:296
 #: src/search-appearance.js:548
 #: src/search-appearance.js:732
@@ -2488,76 +2589,273 @@ msgstr ""
 msgid "Saved"
 msgstr ""
 
-#: src/indexing.js:462
+#: src/indexing.js:463
 msgid "Restore default"
 msgstr ""
 
-#: src/indexing.js:471
+#: src/indexing.js:472
 msgid "This blocks the entire site from crawling"
 msgstr ""
 
-#: src/indexing.js:478
+#: src/indexing.js:479
 msgid "This robots.txt contains \"Disallow: /\" under \"User-agent: *\", which tells every search engine to stop crawling the whole site. This is sometimes intentional — for a staging site, for example — but it will remove the site from search results if it isn’t."
 msgstr ""
 
-#: src/indexing.js:488
+#: src/indexing.js:489
+#: src/redirects.js:149
+#: src/redirects.js:673
 msgid "Cancel"
 msgstr ""
 
-#: src/indexing.js:495
+#: src/indexing.js:496
 msgid "Save anyway"
 msgstr ""
 
-#: src/indexing.js:524
+#: src/indexing.js:525
 msgid "Could not load IndexNow status."
 msgstr ""
 
-#: src/indexing.js:549
+#: src/indexing.js:550
 msgid "Could not save this setting."
 msgstr ""
 
-#: src/indexing.js:572
+#: src/indexing.js:573
 msgid "IndexNow tells participating search engines (Bing, Yandex, and others that support the protocol) the moment a page is published or updated, instead of waiting for their next crawl. Google discovers pages through this site’s sitemap, not through IndexNow."
 msgstr ""
 
-#: src/indexing.js:580
+#: src/indexing.js:581
 msgid "Notify search engines via IndexNow on publish/update"
 msgstr ""
 
-#: src/indexing.js:590
+#: src/indexing.js:591
 msgid "Key file"
 msgstr ""
 
-#: src/indexing.js:599
+#: src/indexing.js:600
 msgid "Recent submissions"
 msgstr ""
 
-#: src/indexing.js:603
+#: src/indexing.js:604
 msgid "No submissions yet."
 msgstr ""
 
-#: src/indexing.js:611
+#: src/indexing.js:612
 msgid "URL"
 msgstr ""
 
-#: src/indexing.js:612
+#: src/indexing.js:613
 msgid "When"
 msgstr ""
 
-#: src/indexing.js:613
+#: src/indexing.js:614
 msgid "Result"
 msgstr ""
 
-#: src/indexing.js:636
+#: src/indexing.js:637
 msgid "Skipped"
 msgstr ""
 
-#: src/indexing.js:672
+#: src/indexing.js:673
 msgid "Robots.txt"
 msgstr ""
 
-#: src/indexing.js:677
+#: src/indexing.js:678
 msgid "IndexNow"
+msgstr ""
+
+#: src/indexing.js:683
+#: src/redirects.js:401
+msgid "Redirects"
+msgstr ""
+
+#: src/redirects.js:24
+msgid "301 — moved permanently"
+msgstr ""
+
+#: src/redirects.js:25
+msgid "302 — moved temporarily"
+msgstr ""
+
+#: src/redirects.js:27
+msgid "307 — temporary, keeps the method"
+msgstr ""
+
+#: src/redirects.js:31
+msgid "410 — gone for good, no replacement"
+msgstr ""
+
+#. translators: 1: current page, 2: number of pages.
+#: src/redirects.js:64
+#, js-format
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#: src/redirects.js:99
+msgid "Edit redirect"
+msgstr ""
+
+#: src/redirects.js:100
+msgid "Add a redirect"
+msgstr ""
+
+#: src/redirects.js:108
+#: src/redirects.js:427
+msgid "Old address"
+msgstr ""
+
+#: src/redirects.js:109
+msgid "A path on this site, for example /old-page. End it with /* to cover everything below it (/blog/*). Letters in the path are case-sensitive; a trailing slash and the query string do not matter. Regular expressions are not supported."
+msgstr ""
+
+#: src/redirects.js:124
+#: src/redirects.js:428
+msgid "New address"
+msgstr ""
+
+#: src/redirects.js:125
+msgid "A path such as /new-page, or a full https:// address. If the old address ends in /*, the new one may end in /* as well and receives what the old * matched. The query string of the request is added to it."
+msgstr ""
+
+#: src/redirects.js:145
+msgid "Save redirect"
+msgstr ""
+
+#: src/redirects.js:189
+msgid "Could not load the redirects."
+msgstr ""
+
+#: src/redirects.js:202
+msgid "Could not load the 404 log."
+msgstr ""
+
+#: src/redirects.js:237
+msgid "Redirect saved."
+msgstr ""
+
+#: src/redirects.js:259
+msgid "Request error."
+msgstr ""
+
+#: src/redirects.js:327
+msgid "Another SEO plugin is active, so this plugin does not apply redirects or log 404s: the other plugin handles them. Rules you add here are saved but stay inactive until it is switched off."
+msgstr ""
+
+#: src/redirects.js:337
+msgid "Removed pages that may need a redirect"
+msgstr ""
+
+#: src/redirects.js:343
+msgid "These pages were published and then moved to the trash or deleted. Nothing is redirected until you decide where each should lead."
+msgstr ""
+
+#: src/redirects.js:364
+msgid "Create redirect"
+msgstr ""
+
+#: src/redirects.js:375
+#: src/redirects.js:623
+msgid "Dismiss"
+msgstr ""
+
+#: src/redirects.js:404
+msgid "Search"
+msgstr ""
+
+#: src/redirects.js:414
+msgid "No redirect matches this search."
+msgstr ""
+
+#: src/redirects.js:418
+msgid "No redirects yet. Add one above, or start from a missing address in the 404 log below."
+msgstr ""
+
+#: src/redirects.js:430
+msgid "Used"
+msgstr ""
+
+#: src/redirects.js:431
+msgid "Last used"
+msgstr ""
+
+#: src/redirects.js:445
+msgid "(gone)"
+msgstr ""
+
+#: src/redirects.js:490
+#: src/sidebar.js:115
+msgid "Delete"
+msgstr ""
+
+#: src/redirects.js:507
+msgid "404 log"
+msgstr ""
+
+#. translators: %d: the largest number of addresses the log keeps.
+#: src/redirects.js:512
+#, js-format
+msgid "Missing addresses that people or tools asked for, with how often. Crawlers that announce themselves, WordPress service addresses and image, script and style files are not recorded. The log keeps at most %d addresses; when it is full the least requested, longest unseen one makes room."
+msgstr ""
+
+#: src/redirects.js:520
+msgid "Keep a log of missing addresses"
+msgstr ""
+
+#: src/redirects.js:530
+msgid "Keep at most"
+msgstr ""
+
+#. translators: %s: a number of addresses.
+#: src/redirects.js:536
+#, js-format
+msgid "%s addresses"
+msgstr ""
+
+#: src/redirects.js:549
+msgid "No missing addresses recorded yet. They appear here when a visitor asks for a page that does not exist."
+msgstr ""
+
+#: src/redirects.js:553
+msgid "The log is switched off."
+msgstr ""
+
+#: src/redirects.js:559
+msgid "Missing address"
+msgstr ""
+
+#: src/redirects.js:565
+msgid "Requests"
+msgstr ""
+
+#: src/redirects.js:574
+msgid "Last request"
+msgstr ""
+
+#: src/redirects.js:578
+msgid "Came from"
+msgstr ""
+
+#: src/redirects.js:593
+msgid "(often)"
+msgstr ""
+
+#: src/redirects.js:606
+msgid "Make a redirect"
+msgstr ""
+
+#: src/redirects.js:644
+msgid "Clear the log"
+msgstr ""
+
+#: src/redirects.js:649
+msgid "Clear the whole 404 log?"
+msgstr ""
+
+#: src/redirects.js:658
+msgid "The 404 log was cleared."
+msgstr ""
+
+#: src/redirects.js:667
+msgid "Yes, clear it"
 msgstr ""
 
 #: src/search-appearance.js:46
@@ -2845,10 +3143,6 @@ msgstr ""
 
 #: src/sidebar.js:114
 msgid "Adapt"
-msgstr ""
-
-#: src/sidebar.js:115
-msgid "Delete"
 msgstr ""
 
 #. translators: 1: points earned, 2: points possible.

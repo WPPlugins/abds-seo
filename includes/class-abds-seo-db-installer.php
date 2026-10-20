@@ -52,6 +52,8 @@ class ABDS_SEO_DB_Installer {
 		'audit_runs',
 		'audit_urls',
 		'audit_issues',
+		'redirects',
+		'not_found',
 	);
 
 	/**
@@ -75,6 +77,8 @@ class ABDS_SEO_DB_Installer {
 		$audit_runs_table    = $wpdb->prefix . 'abds_seo_audit_runs';
 		$audit_urls_table    = $wpdb->prefix . 'abds_seo_audit_urls';
 		$audit_issues_table  = $wpdb->prefix . 'abds_seo_audit_issues';
+		$redirects_table     = $wpdb->prefix . 'abds_seo_redirects';
+		$not_found_table     = $wpdb->prefix . 'abds_seo_not_found';
 
 		$sql = "CREATE TABLE {$scans_table} (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -236,6 +240,35 @@ class ABDS_SEO_DB_Installer {
 			KEY audit_url_id (audit_url_id),
 			KEY category_severity (category, severity),
 			KEY issue_key (issue_key)
+		) {$charset_collate};
+
+		CREATE TABLE {$redirects_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			source VARCHAR(191) NOT NULL,
+			target TEXT NOT NULL,
+			type SMALLINT UNSIGNED NOT NULL DEFAULT 301,
+			active TINYINT(1) NOT NULL DEFAULT 1,
+			hits BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			last_hit DATETIME NULL,
+			created_at DATETIME NOT NULL,
+			updated_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY source (source),
+			KEY active (active)
+		) {$charset_collate};
+
+		CREATE TABLE {$not_found_table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			path VARCHAR(191) NOT NULL,
+			hits BIGINT UNSIGNED NOT NULL DEFAULT 1,
+			first_seen DATETIME NOT NULL,
+			last_seen DATETIME NOT NULL,
+			last_referer VARCHAR(255) NOT NULL DEFAULT '',
+			last_user_agent VARCHAR(191) NOT NULL DEFAULT '',
+			PRIMARY KEY  (id),
+			UNIQUE KEY path (path),
+			KEY hits (hits),
+			KEY last_seen (last_seen)
 		) {$charset_collate};";
 
 		dbDelta( $sql );

@@ -821,7 +821,7 @@ class ABDS_SEO_Admin {
 						'nonce'   => wp_create_nonce( 'wp_rest' ),
 						// Same §104-enforcing growing list as
 						// abdsSeoSearchAppearance.tabs.
-						'tabs'    => array( 'sitemap', 'robots_txt', 'indexnow' ),
+						'tabs'    => array( 'sitemap', 'robots_txt', 'indexnow', 'redirects' ),
 					)
 				);
 			}
