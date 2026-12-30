@@ -118,7 +118,7 @@ class ABDS_SEO_Robots_Editor {
 		$normalized = preg_replace( '/\r\n|\r/', "\n", $stripped );
 		$normalized = null !== $normalized ? $normalized : '';
 
-		return substr( trim( $normalized ), 0, self::MAX_LENGTH );
+		return mb_substr( trim( $normalized ), 0, self::MAX_LENGTH, 'UTF-8' );
 	}
 
 	/**

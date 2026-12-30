@@ -87,6 +87,7 @@ class ABDS_SEO_Settings_Installer {
 				'title_separator'      => '-',
 				'title_template'       => '{{title}} {{sep}} {{site_name}}',
 				'description_template' => '',
+				'description_max'      => 155,
 				'default_robots'       => 'index,follow',
 				'default_og_image'     => '',
 				'schema_entity'        => 'organization',

@@ -163,6 +163,10 @@ class ABDS_SEO_Search_Appearance_Rest_Controller extends ABDS_SEO_REST_Base {
 						'required'          => false,
 						'sanitize_callback' => 'absint',
 					),
+					'description_max'      => array(
+						'required'          => false,
+						'sanitize_callback' => 'absint',
+					),
 					'schema_entity'        => array(
 						'required'          => false,
 						'type'              => 'string',
@@ -299,6 +303,11 @@ class ABDS_SEO_Search_Appearance_Rest_Controller extends ABDS_SEO_REST_Base {
 			if ( null !== $value ) {
 				$settings['global'][ $field ] = (string) $value;
 			}
+		}
+
+		$description_max = $request->get_param( 'description_max' );
+		if ( null !== $description_max ) {
+			$settings['global']['description_max'] = ABDS_SEO_Meta_Builder::description_max( $description_max );
 		}
 
 		$og_image = $request->get_param( 'default_og_image' );

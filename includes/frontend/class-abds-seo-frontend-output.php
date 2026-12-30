@@ -53,11 +53,13 @@ class ABDS_SEO_Frontend_Output {
 		// Priority 1: emit canonical/description early, before most themes'
 		// own head output, matching where SEO plugins conventionally sit.
 		$loader->add_action( 'wp_head', $this, 'render_head', 1 );
-		// Also priority 1: unlike render_head() (singular-only), this must
-		// fire on every request type — archives/search/404 included — since
-		// F2.5's whole point is making the Policy Engine's resolved index/
-		// follow real everywhere it applies, not just on single posts.
-		$loader->add_action( 'wp_head', $this, 'print_meta_robots', 1 );
+		// Robots directives join WordPress's own single tag, on every request
+		// type — archives/search/404 included — since F2.5's whole point is
+		// making the Policy Engine's resolved index/follow real everywhere.
+		// Late, so that what others asked for is already there to respect.
+		$loader->add_filter( 'wp_robots', $this, 'filter_wp_robots', 1000 );
+		// Only for a theme that removed WordPress's robots tag altogether.
+		$loader->add_action( 'wp_head', $this, 'print_meta_robots_fallback', 1 );
 		$loader->add_action( 'template_redirect', $this, 'dequeue_core_head_tags' );
 		// Priority 5: WordPress core's own redirect_canonical() also runs on
 		// template_redirect at the default priority (10) and, for an
@@ -115,29 +117,44 @@ class ABDS_SEO_Frontend_Output {
 	}
 
 	/**
-	 * Prints the meta robots tag for the current request (R2, F2.5) — the
-	 * first real consumer of ABDS_SEO_Policy_Engine::resolve_current_request().
-	 * This is where the R1-migrated-but-previously-inert _abds_seo_noindex/
-	 * _abds_seo_nofollow post meta starts actually affecting the live site
-	 * for the first time (see that class's own docblock, and the
-	 * conscious-activation mechanism in ABDS_SEO_Noindex_Activation that
-	 * ships in the same release). Unlike render_head(), NOT gated on
-	 * is_singular() — archive/search/404 pages get a real answer too, now
-	 * that the Policy Engine models them via its pseudo-keys. Always prints
-	 * both directives explicitly (never omits one), since the underlying
-	 * values can come from long-unaudited migrated data. Hooked to wp_head.
+	 * Adds the current request's robots answer (R2, F2.5) to the directives
+	 * WordPress prints in its one robots meta tag — the first real consumer of
+	 * ABDS_SEO_Policy_Engine::resolve_current_request(), where the
+	 * R1-migrated _abds_seo_noindex/_abds_seo_nofollow post meta affects the
+	 * live site (see ABDS_SEO_Noindex_Activation). Not gated on is_singular():
+	 * archive, search and 404 requests get an answer too. Both directives are
+	 * always stated, since the underlying values can come from long-unaudited
+	 * migrated data. Hooked to wp_robots.
+	 *
+	 * @param array $robots Directives so far.
+	 * @return array
 	 */
-	public function print_meta_robots(): void {
-		if ( $this->is_suppressed() ) {
+	public function filter_wp_robots( $robots ) {
+		// The login screen runs this filter too, without a front-end request.
+		if ( $this->is_suppressed() || ! did_action( 'wp' ) ) {
+			return $robots;
+		}
+
+		$policy = ABDS_SEO_Policy_Engine::resolve_current_request();
+
+		return ABDS_SEO_Meta_Builder::merge_robots( (array) $robots, (bool) $policy['index'], (bool) $policy['follow'] );
+	}
+
+	/**
+	 * Prints our own robots tag only when nothing hooks WordPress's: a theme
+	 * that removed wp_robots must not silently switch off a noindex the owner
+	 * set. Hooked to wp_head.
+	 */
+	public function print_meta_robots_fallback(): void {
+		if ( $this->is_suppressed() || false !== has_action( 'wp_head', 'wp_robots' ) ) {
 			return;
 		}
 
 		$policy = ABDS_SEO_Policy_Engine::resolve_current_request();
 
 		printf(
-			'<meta name="robots" content="%s,%s" />' . "\n",
-			esc_attr( $policy['index'] ? 'index' : 'noindex' ),
-			esc_attr( $policy['follow'] ? 'follow' : 'nofollow' )
+			'<meta name="robots" content="%s" />' . "\n",
+			esc_attr( implode( ', ', array_keys( ABDS_SEO_Meta_Builder::merge_robots( array(), (bool) $policy['index'], (bool) $policy['follow'] ) ) ) )
 		);
 	}
 
@@ -165,6 +182,115 @@ class ABDS_SEO_Frontend_Output {
 	}
 
 	/**
+	 * The WordPress page behind a listing view: the posts page for the blog
+	 * index, the WooCommerce shop page for the shop. These views are not
+	 * "singular", yet the owner fills the SEO fields on exactly that page.
+	 *
+	 * @return int Page ID, 0 when this request is not such a view.
+	 */
+	protected function listing_page_id(): int {
+		$page_id = 0;
+
+		if ( is_home() && ! is_front_page() ) {
+			$page_id = (int) get_option( 'page_for_posts' );
+		} elseif ( function_exists( 'is_shop' ) && function_exists( 'wc_get_page_id' ) && is_shop() ) {
+			$page_id = (int) wc_get_page_id( 'shop' );
+		}
+
+		if ( $page_id <= 0 ) {
+			return 0;
+		}
+
+		// Polylang: use the page of the language being viewed.
+		if ( function_exists( 'pll_get_post' ) ) {
+			$translated = (int) pll_get_post( $page_id );
+			if ( $translated > 0 ) {
+				$page_id = $translated;
+			}
+		}
+
+		return $page_id;
+	}
+
+	/**
+	 * The taxonomy term this request lists, if it is a term archive.
+	 *
+	 * @return WP_Term|null
+	 */
+	protected function listing_term(): ?WP_Term {
+		$queried = get_queried_object();
+
+		return ( is_category() || is_tag() || is_tax() ) && $queried instanceof WP_Term ? $queried : null;
+	}
+
+	/**
+	 * Context for the shop, the blog index and term archives, or null for any
+	 * other non-singular view (nothing is printed there, as before).
+	 *
+	 * The canonical of a paginated view is that page itself, never page one.
+	 *
+	 * @return array<string,string>|null
+	 */
+	protected function build_listing_context(): ?array {
+		$page_id = $this->listing_page_id();
+		$page    = $page_id > 0 ? get_post( $page_id ) : null;
+		$term    = null === $page ? $this->listing_term() : null;
+
+		if ( null === $page && null === $term ) {
+			return null;
+		}
+
+		$global    = (array) ( get_option( 'abds_seo_settings', array() )['global'] ?? array() );
+		$site_name = (string) get_bloginfo( 'name' );
+		$separator = (string) ( $global['title_separator'] ?? '-' );
+		$max       = ABDS_SEO_Meta_Builder::description_max( $global['description_max'] ?? 0 );
+		$heading   = null !== $page ? get_the_title( $page ) : $term->name;
+
+		$title = ABDS_SEO_Meta_Builder::resolve_title(
+			null !== $page ? (string) get_post_meta( $page_id, '_abds_seo_title', true ) : '',
+			$heading,
+			$site_name,
+			$separator,
+			(string) ( $global['title_template'] ?? '' )
+		);
+
+		if ( null !== $page ) {
+			$description = ABDS_SEO_Meta_Builder::resolve_description(
+				(string) get_post_meta( $page_id, '_abds_seo_description', true ),
+				(string) $page->post_excerpt,
+				(string) $page->post_content,
+				(string) ( $global['description_template'] ?? '' ),
+				$heading,
+				$site_name,
+				$separator,
+				$max
+			);
+		} else {
+			// A term has no SEO fields of its own: only its description speaks
+			// for it (a generic template would give every category the same text).
+			$description = ABDS_SEO_Meta_Builder::resolve_description( '', '', (string) $term->description, '', '', '', '-', $max );
+		}
+
+		$url = null !== $page && ! is_paged()
+			? (string) ABDS_SEO_Policy_Engine::resolve( $page )['canonical']
+			: ABDS_SEO_Schema_Context::collection_canonical( is_paged() );
+
+		$image = null !== $page ? (string) get_the_post_thumbnail_url( $page, 'full' ) : '';
+		if ( '' === $image && (int) ( $global['default_og_image'] ?? 0 ) > 0 ) {
+			$image = (string) wp_get_attachment_image_url( (int) $global['default_og_image'], 'full' );
+		}
+
+		return array(
+			'title'       => $title,
+			'description' => $description,
+			'url'         => $url,
+			'site_name'   => $site_name,
+			'image'       => $image,
+			'type'        => 'website',
+		);
+	}
+
+	/**
 	 * Returns the explicit SEO title on a singular view; otherwise, when a
 	 * Global title template is configured (R2, F2.2), resolves through it;
 	 * otherwise the untouched WordPress-default title (post title +
@@ -177,8 +303,17 @@ class ABDS_SEO_Frontend_Output {
 	 * @return string
 	 */
 	public function filter_document_title( $title ) {
-		if ( $this->is_suppressed() || ! is_singular() ) {
+		if ( $this->is_suppressed() ) {
 			return $title;
+		}
+
+		if ( ! is_singular() ) {
+			// The shop and blog pages carry their own SEO title. Later pages of
+			// the listing keep WordPress's title, which names the page number.
+			$page_id = is_paged() ? 0 : $this->listing_page_id();
+			$listing = $page_id > 0 ? trim( (string) get_post_meta( $page_id, '_abds_seo_title', true ) ) : '';
+
+			return '' !== $listing ? $listing : $title;
 		}
 
 		$post_id   = get_queried_object_id();
@@ -209,7 +344,7 @@ class ABDS_SEO_Frontend_Output {
 
 	/**
 	 * Prints description, canonical, OG and Twitter Card tags on a singular
-	 * view, and the page's ONE JSON-LD graph on every front-end view (what
+	 * view, the shop, the blog index and term archives, and the page's ONE JSON-LD graph on every front-end view (what
 	 * the graph contains for a given view is decided in
 	 * ABDS_SEO_Schema_Graph). Does nothing when suppressed. Hooked to wp_head.
 	 */
@@ -219,6 +354,7 @@ class ABDS_SEO_Frontend_Output {
 		}
 
 		$context = null;
+		$listing = null;
 
 		if ( is_singular() ) {
 			$post = get_queried_object();
@@ -227,16 +363,20 @@ class ABDS_SEO_Frontend_Output {
 			}
 
 			$context = $this->build_context( $post );
+		} else {
+			$listing = $this->build_listing_context();
 		}
 
+		$tags = $context ?? $listing;
+
 		echo "\n<!-- ABDS SEO -->\n";
-		if ( null !== $context ) {
-			$this->print_description( $context['description'] );
-			$this->print_canonical( $context['url'] );
-			$this->print_open_graph( $context );
-			$this->print_twitter_card( $context );
+		if ( null !== $tags ) {
+			$this->print_description( $tags['description'] );
+			$this->print_canonical( $tags['url'] );
+			$this->print_open_graph( $tags );
+			$this->print_twitter_card( $tags );
 		}
-		$this->print_graph( ABDS_SEO_Schema_Context::build_for_current_request( $context ) );
+		$this->print_graph( ABDS_SEO_Schema_Context::build_for_current_request( $context, $listing ) );
 		echo "<!-- /ABDS SEO -->\n";
 	}
 
@@ -282,11 +422,12 @@ class ABDS_SEO_Frontend_Output {
 		$description = ABDS_SEO_Meta_Builder::resolve_description(
 			$seo_description,
 			(string) $post->post_excerpt,
-			wp_strip_all_tags( (string) $post->post_content ),
+			(string) $post->post_content,
 			$description_template,
 			get_the_title( $post ),
 			$site_name,
-			$separator
+			$separator,
+			ABDS_SEO_Meta_Builder::description_max( $global['description_max'] ?? 0 )
 		);
 
 		// R2 (F2.5): canonical is now resolved through the Policy Engine

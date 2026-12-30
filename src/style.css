@@ -1,9 +1,9 @@
 .abds-seo-snippet-preview {
 	font-family: arial, sans-serif;
-	border: 1px solid var( --abds-color-border );
-	border-radius: var( --abds-radius );
-	padding: var( --abds-space-3 );
-	margin-top: var( --abds-space-2 );
+	border: 1px solid var(--abds-color-border);
+	border-radius: var(--abds-radius);
+	padding: var(--abds-space-3);
+	margin-top: var(--abds-space-2);
 }
 
 /*
@@ -37,8 +37,8 @@
 }
 
 .abds-seo-char-count.is-over {
-	color: var( --abds-color-poor-text );
-	font-weight: var( --abds-font-weight-semibold );
+	color: var(--abds-color-poor-text);
+	font-weight: var(--abds-font-weight-semibold);
 }
 
 /*
@@ -55,8 +55,8 @@
 	display: block;
 	margin-top: 3px;
 	height: 3px;
-	border-radius: var( --abds-radius-pill );
-	background: var( --abds-color-border );
+	border-radius: var(--abds-radius-pill);
+	background: var(--abds-color-border);
 	overflow: hidden;
 }
 
@@ -64,25 +64,26 @@
 	display: block;
 	width: 100%;
 	height: 100%;
-	border-radius: var( --abds-radius-pill );
-	transform: scaleX( var( --abds-seo-char-gauge-ratio, 0 ) );
+	border-radius: var(--abds-radius-pill);
+	transform: scaleX(var(--abds-seo-char-gauge-ratio, 0));
 	transform-origin: left;
 	transition: transform 0.2s ease, background-color 0.2s ease;
 }
 
 .abds-seo-char-gauge__fill--good {
-	background: var( --abds-color-good-text );
+	background: var(--abds-color-good-text);
 }
 
 .abds-seo-char-gauge__fill--ok {
-	background: var( --abds-color-ok-text );
+	background: var(--abds-color-ok-text);
 }
 
 .abds-seo-char-gauge__fill--poor {
-	background: var( --abds-color-poor-text );
+	background: var(--abds-color-poor-text);
 }
 
 @media ( prefers-reduced-motion: reduce ) {
+
 	.abds-seo-char-gauge__fill {
 		transition: none;
 	}
@@ -98,19 +99,19 @@
 .abds-seo-score-row {
 	display: flex;
 	align-items: center;
-	gap: var( --abds-space-3 );
+	gap: var(--abds-space-3);
 }
 
 .abds-seo-score-row__label {
 	display: flex;
 	flex-direction: column;
-	font-weight: var( --abds-font-weight-semibold );
+	font-weight: var(--abds-font-weight-semibold);
 }
 
 .abds-seo-score-row__updating {
-	color: var( --abds-color-text-muted );
-	font-size: var( --abds-font-size-sm );
-	font-weight: var( --abds-font-weight-medium );
+	color: var(--abds-color-text-muted);
+	font-size: var(--abds-font-size-sm);
+	font-weight: var(--abds-font-weight-medium);
 }
 
 /*
@@ -120,9 +121,9 @@
  */
 .abds-seo-fix-counter {
 	display: block;
-	color: var( --abds-color-good-text );
-	font-size: var( --abds-font-size-sm );
-	font-weight: var( --abds-font-weight-medium );
+	color: var(--abds-color-good-text);
+	font-size: var(--abds-font-size-sm);
+	font-weight: var(--abds-font-weight-medium);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -134,13 +135,13 @@
 }
 
 .abds-seo-score-ring__svg {
-	transform: rotate( -90deg );
-	filter: drop-shadow( 0 1px 3px rgba( 0, 91, 187, 0.18 ) );
+	transform: rotate(-90deg);
+	filter: drop-shadow(0 1px 3px rgba(0, 91, 187, 0.18));
 }
 
 .abds-seo-score-ring__track {
 	fill: none;
-	stroke: var( --abds-color-border );
+	stroke: var(--abds-color-border);
 	stroke-width: 5;
 }
 
@@ -163,9 +164,9 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	font-size: var( --abds-font-size-base );
-	font-weight: var( --abds-font-weight-bold );
-	color: var( --abds-color-text );
+	font-size: var(--abds-font-size-base);
+	font-weight: var(--abds-font-weight-bold);
+	color: var(--abds-color-text);
 }
 
 /*
@@ -190,14 +191,15 @@
 }
 
 @keyframes abds-seo-recommendation-resolved-in {
+
 	from {
 		opacity: 0;
-		transform: translateY( -4px );
+		transform: translateY(-4px);
 	}
 
 	to {
 		opacity: 1;
-		transform: translateY( 0 );
+		transform: translateY(0);
 	}
 }
 
@@ -210,24 +212,26 @@
  */
 .abds-seo-recommendation--resolved__tick {
 	display: inline-block;
-	animation: abds-seo-tick-spring 0.45s cubic-bezier( 0.34, 1.56, 0.64, 1 );
+	animation: abds-seo-tick-spring 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes abds-seo-tick-spring {
+
 	0% {
-		transform: scale( 1 );
+		transform: scale(1);
 	}
 
 	45% {
-		transform: scale( 1.4 );
+		transform: scale(1.4);
 	}
 
 	100% {
-		transform: scale( 1 );
+		transform: scale(1);
 	}
 }
 
 @media ( prefers-reduced-motion: reduce ) {
+
 	.abds-seo-score-ring__fill {
 		transition: none;
 	}
@@ -247,14 +251,14 @@
  * generic browser triangle, matching the PanelRow rhythm around it.
  */
 .abds-seo-score-breakdown {
-	margin: 4px 0 var( --abds-space-3 );
-	font-size: var( --abds-font-size-sm );
+	margin: 4px 0 var(--abds-space-3);
+	font-size: var(--abds-font-size-sm);
 }
 
 .abds-seo-score-breakdown__summary {
 	cursor: pointer;
-	color: var( --abds-color-link );
-	font-weight: var( --abds-font-weight-medium );
+	color: var(--abds-color-link);
+	font-weight: var(--abds-font-weight-medium);
 	list-style: none;
 }
 
@@ -263,19 +267,19 @@
 }
 
 .abds-seo-score-breakdown__summary::before {
-	content: '▸';
+	content: "▸";
 	display: inline-block;
 	margin-right: 4px;
 	transition: transform 0.15s ease;
 }
 
 .abds-seo-score-breakdown[open] > .abds-seo-score-breakdown__summary::before {
-	transform: rotate( 90deg );
+	transform: rotate(90deg);
 }
 
 .abds-seo-score-breakdown__list {
 	list-style: none;
-	margin: var( --abds-space-2 ) 0 0;
+	margin: var(--abds-space-2) 0 0;
 	padding: 0;
 	display: flex;
 	flex-direction: column;
@@ -291,34 +295,35 @@
 .abds-seo-score-breakdown__icon {
 	flex-shrink: 0;
 	width: 14px;
-	font-weight: var( --abds-font-weight-bold );
+	font-weight: var(--abds-font-weight-bold);
 	text-align: center;
 }
 
 .abds-seo-score-breakdown__item--full .abds-seo-score-breakdown__icon {
-	color: var( --abds-color-good-text );
+	color: var(--abds-color-good-text);
 }
 
 .abds-seo-score-breakdown__item--partial .abds-seo-score-breakdown__icon {
-	color: var( --abds-color-ok-text );
+	color: var(--abds-color-ok-text);
 }
 
 .abds-seo-score-breakdown__item--empty .abds-seo-score-breakdown__icon {
-	color: var( --abds-color-poor-text );
+	color: var(--abds-color-poor-text);
 }
 
 .abds-seo-score-breakdown__label {
 	flex: 1;
-	color: var( --abds-color-text );
+	color: var(--abds-color-text);
 }
 
 .abds-seo-score-breakdown__points {
 	flex-shrink: 0;
 	font-variant-numeric: tabular-nums;
-	color: var( --abds-color-text-muted );
+	color: var(--abds-color-text-muted);
 }
 
 @media ( prefers-reduced-motion: reduce ) {
+
 	.abds-seo-score-breakdown__summary::before {
 		transition: none;
 	}
@@ -331,8 +336,8 @@
 }
 
 .abds-seo-history-entry {
-	border-bottom: 1px solid var( --abds-color-border );
-	padding: var( --abds-space-2 ) 0;
+	border-bottom: 1px solid var(--abds-color-border);
+	padding: var(--abds-space-2) 0;
 }
 
 .abds-seo-history-entry:last-child {
@@ -340,9 +345,9 @@
 }
 
 .abds-seo-history-meta {
-	color: var( --abds-color-text-muted );
-	font-size: var( --abds-font-size-sm );
-	margin-bottom: var( --abds-space-1 );
+	color: var(--abds-color-text-muted);
+	font-size: var(--abds-font-size-sm);
+	margin-bottom: var(--abds-space-1);
 }
 
 .abds-seo-history-values {
@@ -352,12 +357,12 @@
 }
 
 .abds-seo-history-before {
-	color: var( --abds-color-poor-text );
+	color: var(--abds-color-poor-text);
 	text-decoration: line-through;
 }
 
 .abds-seo-history-after {
-	color: var( --abds-color-good-text );
+	color: var(--abds-color-good-text);
 }
 
 .abds-seo-prepublish-list {
@@ -381,18 +386,18 @@
 
 .abds-seo-ai-diff-before,
 .abds-seo-ai-diff-after {
-	border-radius: var( --abds-radius );
-	padding: 6px var( --abds-space-2 );
-	margin-bottom: var( --abds-space-1 );
+	border-radius: var(--abds-radius);
+	padding: 6px var(--abds-space-2);
+	margin-bottom: var(--abds-space-1);
 	overflow-wrap: break-word;
 }
 
 .abds-seo-ai-diff-before {
-	background: var( --abds-color-poor-bg );
+	background: var(--abds-color-poor-bg);
 }
 
 .abds-seo-ai-diff-after {
-	background: var( --abds-color-good-bg );
+	background: var(--abds-color-good-bg);
 }
 
 .abds-seo-ai-suggest-actions {
@@ -412,14 +417,14 @@
 
 .abds-seo-serp-domain {
 	display: block;
-	color: var( --abds-color-good-text );
-	font-size: var( --abds-font-size-sm );
+	color: var(--abds-color-good-text);
+	font-size: var(--abds-font-size-sm);
 }
 
 .abds-seo-serp-snippet {
 	margin: 2px 0 0;
-	color: var( --abds-color-text-muted );
-	font-size: var( --abds-font-size-sm );
+	color: var(--abds-color-text-muted);
+	font-size: var(--abds-font-size-sm);
 }
 
 /*
@@ -442,6 +447,7 @@
 }
 
 @media print {
+
 	/* WordPress' own chrome is not part of the report. */
 	#adminmenumain,
 	#wpadminbar,

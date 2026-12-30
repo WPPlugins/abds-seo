@@ -155,6 +155,19 @@ function GlobalTab( { settings, defaults, onSaved } ) {
 					onChange={ field( 'description_template' ) }
 				/>
 
+				<TextControl
+					label={ __( 'Description length', 'abds-seo' ) }
+					help={ __(
+						'Longest description built automatically from the template, excerpt, content or category description, in characters (50–320). A description you write yourself is not cut.',
+						'abds-seo'
+					) }
+					type="number"
+					min={ 50 }
+					max={ 320 }
+					value={ form.description_max ?? 155 }
+					onChange={ field( 'description_max' ) }
+				/>
+
 				<SelectControl
 					label={ __( 'Default robots', 'abds-seo' ) }
 					help={ __(

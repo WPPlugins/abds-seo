@@ -3224,3 +3224,11 @@ msgstr ""
 #: src/sidebar.js:1466
 msgid "Google search snippet"
 msgstr ""
+
+#: src/search-appearance.js
+msgid "Description length"
+msgstr ""
+
+#: src/search-appearance.js
+msgid "Longest description built automatically from the template, excerpt, content or category description, in characters (50–320). A description you write yourself is not cut."
+msgstr ""

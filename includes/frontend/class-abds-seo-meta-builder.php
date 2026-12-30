@@ -21,11 +21,97 @@ if ( ! defined( 'ABSPATH' ) ) {
 class ABDS_SEO_Meta_Builder {
 
 	/**
-	 * Characters of fallback description derived from content when no
-	 * explicit meta description is set. Matches the snippet preview's
-	 * desktop budget ballpark (see src/snippet-width.js).
+	 * Default length of a description derived automatically (from a template,
+	 * an excerpt, content or a term description) when no explicit one is set.
+	 * The site can change it (Search Appearance, Global tab) within
+	 * DESCRIPTION_LIMIT_MIN..DESCRIPTION_LIMIT_MAX.
 	 */
-	const DESCRIPTION_FALLBACK_MAX = 160;
+	const DESCRIPTION_FALLBACK_MAX = 155;
+
+	const DESCRIPTION_LIMIT_MIN = 50;
+
+	const DESCRIPTION_LIMIT_MAX = 320;
+
+	/**
+	 * Adds this page's index/follow answer to WordPress's robots directives,
+	 * so the page carries ONE robots tag. The stricter answer wins: a noindex
+	 * or nofollow somebody else already set (core on search results,
+	 * WooCommerce on the cart) is never turned back into "index".
+	 *
+	 * @param array $robots Directives collected by the wp_robots filter.
+	 * @param bool  $index  This plugin's policy.
+	 * @param bool  $follow This plugin's policy.
+	 * @return array Directives, index/follow first.
+	 */
+	public static function merge_robots( array $robots, bool $index, bool $follow ): array {
+		$index  = $index && empty( $robots['noindex'] ) && empty( $robots['none'] );
+		$follow = $follow && empty( $robots['nofollow'] ) && empty( $robots['none'] );
+
+		unset( $robots['index'], $robots['noindex'], $robots['follow'], $robots['nofollow'] );
+
+		return array(
+			$index ? 'index' : 'noindex'    => true,
+			$follow ? 'follow' : 'nofollow' => true,
+		) + $robots;
+	}
+
+	/**
+	 * The length setting as stored, turned into a usable number.
+	 *
+	 * @param mixed $stored Stored global setting (may be missing or '').
+	 * @return int
+	 */
+	public static function description_max( $stored ): int {
+		$value = (int) $stored;
+		if ( $value <= 0 ) {
+			return self::DESCRIPTION_FALLBACK_MAX;
+		}
+
+		return max( self::DESCRIPTION_LIMIT_MIN, min( self::DESCRIPTION_LIMIT_MAX, $value ) );
+	}
+
+	/**
+	 * The ONE cleaner every automatically derived description goes through:
+	 * page builder shortcode tags, HTML, editor comments, entities and extra
+	 * whitespace are removed, the words stay.
+	 *
+	 * Deliberately not strip_shortcodes(): that also drops the text BETWEEN
+	 * the tags, which on a WPBakery page is the whole page. Only the bracket
+	 * tags themselves go -- and they go whether or not the shortcode is
+	 * registered, since a deactivated builder is exactly when they leak.
+	 *
+	 * @param string $raw Excerpt, content or term description as stored.
+	 * @return string Plain text, '' when nothing readable is left.
+	 */
+	public static function clean_text( string $raw ): string {
+		$text = html_entity_decode( $raw, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+
+		$steps = array(
+			// Block editor markup is made of comments, which tag stripping leaves alone.
+			'/<!--.*?-->/su'                          => ' ',
+			'#<(script|style)\b[^>]*>.*?</\1\s*>#siu' => ' ',
+			// WPBakery's raw blocks hold encoded code, not words.
+			'#\[(vc_raw_html|vc_raw_js)\b[^\]]*\].*?\[/\1\]#su' => ' ',
+			// A shortcode tag: [name], [/name], [name attr="..." /]; quoted values may hold brackets.
+			'#\[/?[A-Za-z][A-Za-z0-9_-]*+(?=[\s/\]])(?:[^\[\]"\']++|"[^"]*+"|\'[^\']*+\')*+\]#u' => ' ',
+			// A builder tag cut off before its closing bracket.
+			'#\[/?vc_[^\]]*$#u'                       => ' ',
+			// Block-level tags separate words; inline ones ("wo<b>rd</b>") do not.
+			'#</?(?:p|div|br|hr|li|ul|ol|h[1-6]|table|tr|td|th|blockquote|section|article|figure|figcaption|header|footer)\b[^>]*+>#iu' => ' ',
+			'#<[/!?]?[A-Za-z][^>]*+>#u'               => '',
+			'/[\s\x{00A0}\x{200B}]+/u'                => ' ',
+		);
+
+		foreach ( $steps as $pattern => $replacement ) {
+			$next = preg_replace( $pattern, $replacement, $text );
+			if ( null === $next ) {
+				return ''; // Broken encoding: print nothing rather than markup.
+			}
+			$text = $next;
+		}
+
+		return trim( $text );
+	}
 
 	/**
 	 * Resolves the document title: the explicit SEO title when set,
@@ -72,28 +158,29 @@ class ABDS_SEO_Meta_Builder {
 	/**
 	 * Resolves the meta description: the explicit one when set, otherwise
 	 * (R2, F2.2) a configured Global description template when one is set,
-	 * otherwise a trimmed excerpt (or, failing that, the plain content)
-	 * capped at DESCRIPTION_FALLBACK_MAX characters on a word boundary.
-	 * $description_template empty leaves this method's output unchanged
-	 * from R1.
+	 * otherwise the excerpt (or, failing that, the content), both cleaned by
+	 * clean_text(). Every derived result, template included, is cut on a word
+	 * boundary at $max. An explicit description is the owner's own words and
+	 * is printed as written.
 	 *
 	 * @param string $seo_description       Explicit _abds_seo_description (may be '').
 	 * @param string $excerpt               Post excerpt (may be '').
-	 * @param string $plain_content         Tag-stripped post content (may be '').
+	 * @param string $content               Post content as stored (may be '').
 	 * @param string $description_template  Optional {{title}}/{{sep}}/{{site_name}} template (may be '').
 	 * @param string $post_title            The post/page title, only used when $description_template is set.
 	 * @param string $site_name             Blog name, only used when $description_template is set.
 	 * @param string $separator             Title separator, only used when $description_template is set.
+	 * @param int    $max                   Longest derived description.
 	 * @return string Resolved description (may be '' when nothing to derive from).
 	 */
-	public static function resolve_description( string $seo_description, string $excerpt, string $plain_content, string $description_template = '', string $post_title = '', string $site_name = '', string $separator = '-' ): string {
+	public static function resolve_description( string $seo_description, string $excerpt, string $content, string $description_template = '', string $post_title = '', string $site_name = '', string $separator = '-', int $max = self::DESCRIPTION_FALLBACK_MAX ): string {
 		$seo_description = trim( $seo_description );
 		if ( '' !== $seo_description ) {
 			return $seo_description;
 		}
 
 		if ( '' !== trim( $description_template ) ) {
-			return trim(
+			$resolved = trim(
 				ABDS_SEO_Template_Resolver::resolve(
 					$description_template,
 					array(
@@ -103,16 +190,16 @@ class ABDS_SEO_Meta_Builder {
 					)
 				)
 			);
+
+			return self::truncate_on_word_boundary( $resolved, $max );
 		}
 
-		$source = '' !== trim( $excerpt ) ? $excerpt : $plain_content;
-		$source = trim( (string) preg_replace( '/\s+/u', ' ', $source ) );
-
+		$source = self::clean_text( $excerpt );
 		if ( '' === $source ) {
-			return '';
+			$source = self::clean_text( $content );
 		}
 
-		return self::truncate_on_word_boundary( $source, self::DESCRIPTION_FALLBACK_MAX );
+		return '' === $source ? '' : self::truncate_on_word_boundary( $source, $max );
 	}
 
 	/**
@@ -402,6 +489,9 @@ class ABDS_SEO_Meta_Builder {
 			$cut = mb_substr( $cut, 0, $space );
 		}
 
-		return rtrim( $cut, ' ,.;:—-' ) . '…';
+		// Not rtrim(): it reads its character list byte by byte, and the bytes of
+		// "—" also end Ukrainian letters ("є", "р"). Cutting one leaves invalid
+		// UTF-8, which esc_attr() turns into an empty string.
+		return (string) preg_replace( '/[\s,.;:—-]+$/u', '', $cut ) . '…';
 	}
 }

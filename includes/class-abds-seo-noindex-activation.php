@@ -4,7 +4,7 @@
  * up" documented in ABDS_SEO_Policy_Engine's own class docblock. Before
  * this release, _abds_seo_noindex/_abds_seo_nofollow post meta (written
  * years ago by a competitor-plugin migration, for sites that ran one) sat
- * completely inert — nothing read it back out. F2.5's print_meta_robots()
+ * completely inert — nothing read it back out. F2.5's robots output
  * is the first real consumer, so any site with migrated data starts
  * genuinely noindexing/nofollowing those pages the moment this release
  * activates — a real behavior change on a live site, not a UI change.

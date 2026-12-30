@@ -29,10 +29,12 @@ class ABDS_SEO_Schema_Context {
 	 *
 	 * @param array|null $singular Resolved singular context from ABDS_SEO_Frontend_Output::build_context()
 	 *                             (title, description, url, image, author, published, modified), or null off a singular view.
+	 * @param array|null $listing  Context of the shop, blog index or term archive the head tags were printed from
+	 *                             (url, description), or null. The graph says the same thing as the head.
 	 * @return array{'@context':string,'@graph':list<array>}
 	 */
-	public static function build_for_current_request( ?array $singular ): array {
-		$graph = ABDS_SEO_Schema_Graph::build( self::gather( $singular ) );
+	public static function build_for_current_request( ?array $singular, ?array $listing = null ): array {
+		$graph = ABDS_SEO_Schema_Graph::build( self::gather( $singular, $listing ) );
 
 		/**
 		 * Filters the finished JSON-LD graph before it is printed. Add or adjust
@@ -52,9 +54,10 @@ class ABDS_SEO_Schema_Context {
 	 * The builder input for the current request.
 	 *
 	 * @param array|null $singular Singular context, see build_for_current_request().
+	 * @param array|null $listing  Listing context, see build_for_current_request().
 	 * @return array
 	 */
-	public static function gather( ?array $singular ): array {
+	public static function gather( ?array $singular, ?array $listing = null ): array {
 		$home     = home_url( '/' );
 		$site     = self::plain( (string) get_bloginfo( 'name' ) );
 		$settings = (array) ( ( (array) get_option( 'abds_seo_settings', array() ) )['global'] ?? array() );
@@ -91,9 +94,9 @@ class ABDS_SEO_Schema_Context {
 				$request['image']       = self::post_image( $post, (string) $singular['image'], (int) ( $settings['default_og_image'] ?? 0 ) );
 				$request['author']      = self::author( $post, $home );
 			} else {
-				$request['canonical']   = self::collection_canonical( $paged );
+				$request['canonical']   = null !== $listing ? (string) $listing['url'] : self::collection_canonical( $paged );
 				$request['title']       = self::collection_title( $site );
-				$request['description'] = self::collection_description();
+				$request['description'] = null !== $listing ? (string) $listing['description'] : self::collection_description();
 			}
 
 			$request['breadcrumbs'] = self::breadcrumbs( $home, $request );
@@ -226,7 +229,7 @@ class ABDS_SEO_Schema_Context {
 	 * @param bool $paged Whether this is a paginated page.
 	 * @return string
 	 */
-	protected static function collection_canonical( bool $paged ): string {
+	public static function collection_canonical( bool $paged ): string {
 		$url = '';
 
 		$queried = get_queried_object();
@@ -290,7 +293,8 @@ class ABDS_SEO_Schema_Context {
 	}
 
 	/**
-	 * Description of a term archive, plain text.
+	 * Description of a term archive, plain text (the fallback for a view the
+	 * head printed no tags for).
 	 *
 	 * @return string
 	 */
@@ -299,7 +303,7 @@ class ABDS_SEO_Schema_Context {
 			return '';
 		}
 
-		return self::plain( (string) term_description() );
+		return ABDS_SEO_Meta_Builder::clean_text( (string) term_description() );
 	}
 
 	/**

@@ -2,9 +2,9 @@
 Contributors: abdsseo
 Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.15.0
+Stable tag: 0.15.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,14 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.15.1 =
+* Added: a "Description length" setting for automatic meta descriptions, 155 characters by default
+* Added: description, canonical and social tags on the blog page, the shop and category, tag and term archives
+* Added: the blog page and the shop use the SEO title and description entered on those pages
+* Changed: robots directives now share the single robots tag of WordPress instead of adding a second one
+* Fixed: descriptions, social tags and structured data no longer contain builder shortcodes, HTML, comments or styles
+* Fixed: an automatic description could be printed empty when cut after certain letters, such as Ukrainian р or є
 
 = 0.15.0 =
 * New: redirects. SEO → Indexing → Redirects holds rules of type 301, 302, 307 and 410 (gone). An old address may end in /* to cover everything below it (/blog/*), the request's query string is carried onto the new address, and a trailing slash does not matter. There are no regular expressions: they are too easy to get wrong in a way that locks a whole site into a loop. A rule that would send visitors in a circle, or through more than three redirects in a row, is refused when you save it, with an explanation.
@@ -215,6 +223,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
+
+= 0.15.1 =
+Fixes automatic meta descriptions that could be printed empty (Ukrainian and other non-Latin text) or contain page builder markup. Adds tags to the blog, shop and category pages.
 
 = 0.12.0 =
 New "Site Audit" screen with live progress: run every check on every page at once and watch results fill in. Always finishes, even on pages that fail to load. "SEO Audit" is renamed "Reports" (same data).
