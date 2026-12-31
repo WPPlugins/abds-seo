@@ -24,7 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class ABDS_SEO_Sitemap_Controller {
 
-	const TRANSIENT_KEY         = 'abds_seo_sitemap_xml';
+	// The suffix changes when the build itself changes, so that a map cached by
+	// the previous version is not served for up to 12 hours after an update.
+	const TRANSIENT_KEY         = 'abds_seo_sitemap_xml_2';
 	const TRANSIENT_TTL         = 12 * HOUR_IN_SECONDS;
 	const LAST_GENERATED_OPTION = 'abds_seo_sitemap_last_generated';
 
@@ -182,6 +184,9 @@ class ABDS_SEO_Sitemap_Controller {
 			$loader->add_action( $hook, $this, 'invalidate_cache' );
 		}
 		$loader->add_action( 'update_option_abds_seo_settings', $this, 'invalidate_cache' );
+		// Settings → Reading, "discourage search engines": the map built while
+		// the site was closed is empty and must not outlive the opening.
+		$loader->add_action( 'update_option_blog_public', $this, 'invalidate_cache' );
 
 		// permalink_structure_changed fires when an admin re-saves Permalinks
 		// in wp-admin — exactly the action already tried, by hand, on

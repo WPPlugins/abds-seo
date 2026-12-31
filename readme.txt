@@ -4,7 +4,7 @@ Tags: seo, content analysis, rank tracking, schema, gutenberg
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 0.15.1
+Stable tag: 0.15.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,12 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 6. Reports overview.
 
 == Changelog ==
+
+= 0.15.2 =
+* Added: the home page takes the site tagline as its meta description when there is no other text to use
+* Added: Site Audit lists the pages published without any meta description as a separate item
+* Fixed: with Polylang, the sitemap listed only the default language; sitemap.xml now lists every language
+* Fixed: the sitemap stayed empty for up to 12 hours after the site was opened to search engines
 
 = 0.15.1 =
 * Added: a "Description length" setting for automatic meta descriptions, 155 characters by default
@@ -223,6 +229,9 @@ The JavaScript and CSS in the `build/` folder are compiled with [@wordpress/scri
 * First MVP release: plugin core, migration module, technical audit, rule-based content analysis, meta-tag editor, settings page.
 
 == Upgrade Notice ==
+
+= 0.15.2 =
+Fixes the sitemap on Polylang sites (every language is listed now) and the sitemap staying empty after a site is opened to search engines. Home pages get a meta description from the tagline.
 
 = 0.15.1 =
 Fixes automatic meta descriptions that could be printed empty (Ukrainian and other non-Latin text) or contain page builder markup. Adds tags to the blog, shop and category pages.

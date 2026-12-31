@@ -78,7 +78,8 @@ class ABDS_SEO_Audit_Check_Technical implements ABDS_SEO_Audit_Check {
 				return array(
 					'issue_key' => $issue['code'],
 					'category'  => self::CATEGORY,
-					'severity'  => self::SEVERITY_MAP[ $issue['severity'] ] ?? 'notice',
+					// A page with no description at all must not sit among the many that merely lack a hand-written one.
+					'severity'  => 'no_description_output' === $issue['code'] ? 'high' : ( self::SEVERITY_MAP[ $issue['severity'] ] ?? 'notice' ),
 					'message'   => $issue['message'],
 					'details'   => self::locators( $issue['code'], (string) $post->post_content ),
 				);

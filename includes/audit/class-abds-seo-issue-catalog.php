@@ -128,6 +128,13 @@ class ABDS_SEO_Issue_Catalog {
 				'fix_location' => self::FIX_POST,
 				'docs_url'     => '',
 			),
+			'no_description_output'         => array(
+				'title'        => __( 'No meta description at all', 'abds-seo' ),
+				'why'          => __( 'Nothing is written by hand and there is no text in the excerpt or the content to take a description from, so the page is published without the tag and search engines compose the snippet themselves. Text kept only in page builder element settings, such as headings and buttons, cannot be used.', 'abds-seo' ),
+				'how_to_fix'   => __( 'Write a meta description in the SEO panel of the page. For the home page, the tagline in Settings → General is also used.', 'abds-seo' ),
+				'fix_location' => self::FIX_POST,
+				'docs_url'     => '',
+			),
 			'description_too_long'          => array(
 				'title'        => __( 'Meta description is too long', 'abds-seo' ),
 				'why'          => __( 'Search engines truncate long descriptions in results.', 'abds-seo' ),

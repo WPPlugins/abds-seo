@@ -109,13 +109,68 @@ class ABDS_SEO_Site_Scanner {
 			$issues[] = $this->issue( 'title_too_long', self::SEVERITY_INFO, __( 'The title exceeds the recommended length (60 characters).', 'abds-seo' ) );
 		}
 
-		if ( '' === trim( (string) $description ) ) {
+		if ( '' === trim( (string) $description ) && '' === $this->automatic_description( $post ) ) {
+			$issues[] = $this->issue( 'no_description_output', self::SEVERITY_WARNING, __( 'The page is published without any meta description.', 'abds-seo' ) );
+		} elseif ( '' === trim( (string) $description ) ) {
 			$issues[] = $this->issue( 'missing_meta_description', self::SEVERITY_WARNING, __( 'The meta description is missing.', 'abds-seo' ) );
 		} elseif ( mb_strlen( $description ) > self::DESCRIPTION_MAX_LENGTH ) {
 			$issues[] = $this->issue( 'description_too_long', self::SEVERITY_INFO, __( 'The meta description exceeds the recommended length (160 characters).', 'abds-seo' ) );
 		}
 
 		return $issues;
+	}
+
+	/**
+	 * The description the site prints for this page when none is written by
+	 * hand — the same sources, in the same order, as the front end uses.
+	 *
+	 * @param WP_Post $post Post object.
+	 * @return string '' when the page gets no description tag at all.
+	 */
+	protected function automatic_description( WP_Post $post ): string {
+		$global   = (array) ( get_option( 'abds_seo_settings', array() )['global'] ?? array() );
+		$language = function_exists( 'pll_get_post_language' ) ? (string) pll_get_post_language( $post->ID ) : '';
+		$tagline  = '';
+
+		if ( $this->is_static_front_page( (int) $post->ID, $language ) ) {
+			$tagline = (string) get_bloginfo( 'description' );
+			// Outside the front end Polylang does not translate the option by itself.
+			if ( '' !== $language && function_exists( 'pll_translate_string' ) ) {
+				$tagline = (string) pll_translate_string( $tagline, $language );
+			}
+		}
+
+		return ABDS_SEO_Meta_Builder::resolve_description(
+			'',
+			(string) $post->post_excerpt,
+			(string) $post->post_content,
+			(string) ( $global['description_template'] ?? '' ),
+			(string) $post->post_title,
+			(string) get_bloginfo( 'name' ),
+			(string) ( $global['title_separator'] ?? '-' ),
+			ABDS_SEO_Meta_Builder::description_max( $global['description_max'] ?? 0 ),
+			$tagline
+		);
+	}
+
+	/**
+	 * Whether the post is the page chosen as the home page, or its translation.
+	 *
+	 * @param int    $post_id  Post ID.
+	 * @param string $language Post language, '' without Polylang.
+	 * @return bool
+	 */
+	protected function is_static_front_page( int $post_id, string $language ): bool {
+		$front = 'page' === get_option( 'show_on_front' ) ? (int) get_option( 'page_on_front' ) : 0;
+
+		if ( $front > 0 && '' !== $language && function_exists( 'pll_get_post' ) ) {
+			$translated = (int) pll_get_post( $front, $language );
+			if ( $translated > 0 ) {
+				$front = $translated;
+			}
+		}
+
+		return $front > 0 && $post_id === $front;
 	}
 
 	/**

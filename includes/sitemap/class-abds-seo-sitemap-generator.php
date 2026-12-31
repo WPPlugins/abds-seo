@@ -61,6 +61,8 @@ class ABDS_SEO_Sitemap_Generator {
 			$post_ids = get_posts(
 				array(
 					'post_type'              => $post_type,
+					// Polylang narrows queries to the current language; one map lists them all.
+					'lang'                   => '',
 					'post_status'            => 'publish',
 					'posts_per_page'         => -1,
 					'fields'                 => 'ids',
@@ -109,6 +111,8 @@ class ABDS_SEO_Sitemap_Generator {
 				array(
 					'taxonomy'   => $taxonomy,
 					'hide_empty' => true,
+					// Every language, as for posts above.
+					'lang'       => '',
 				)
 			);
 

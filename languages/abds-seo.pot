@@ -3232,3 +3232,19 @@ msgstr ""
 #: src/search-appearance.js
 msgid "Longest description built automatically from the template, excerpt, content or category description, in characters (50–320). A description you write yourself is not cut."
 msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php
+msgid "No meta description at all"
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php
+msgid "Nothing is written by hand and there is no text in the excerpt or the content to take a description from, so the page is published without the tag and search engines compose the snippet themselves. Text kept only in page builder element settings, such as headings and buttons, cannot be used."
+msgstr ""
+
+#: includes/audit/class-abds-seo-issue-catalog.php
+msgid "Write a meta description in the SEO panel of the page. For the home page, the tagline in Settings → General is also used."
+msgstr ""
+
+#: includes/scanner/class-abds-seo-site-scanner.php
+msgid "The page is published without any meta description."
+msgstr ""

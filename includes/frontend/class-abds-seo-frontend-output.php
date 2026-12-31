@@ -263,7 +263,9 @@ class ABDS_SEO_Frontend_Output {
 				$heading,
 				$site_name,
 				$separator,
-				$max
+				$max,
+				// A shop page chosen as the home page is not "singular".
+				is_front_page() ? (string) get_bloginfo( 'description' ) : ''
 			);
 		} else {
 			// A term has no SEO fields of its own: only its description speaks
@@ -375,6 +377,8 @@ class ABDS_SEO_Frontend_Output {
 			$this->print_canonical( $tags['url'] );
 			$this->print_open_graph( $tags );
 			$this->print_twitter_card( $tags );
+		} else {
+			$this->print_description( $this->posts_home_description() );
 		}
 		$this->print_graph( ABDS_SEO_Schema_Context::build_for_current_request( $context, $listing ) );
 		echo "<!-- /ABDS SEO -->\n";
@@ -427,7 +431,8 @@ class ABDS_SEO_Frontend_Output {
 			get_the_title( $post ),
 			$site_name,
 			$separator,
-			ABDS_SEO_Meta_Builder::description_max( $global['description_max'] ?? 0 )
+			ABDS_SEO_Meta_Builder::description_max( $global['description_max'] ?? 0 ),
+			is_front_page() ? (string) get_bloginfo( 'description' ) : ''
 		);
 
 		// R2 (F2.5): canonical is now resolved through the Policy Engine
@@ -450,6 +455,25 @@ class ABDS_SEO_Frontend_Output {
 			'author'      => (string) get_the_author_meta( 'display_name', (int) $post->post_author ),
 			'published'   => (string) get_post_time( 'c', true, $post ),
 			'modified'    => (string) get_post_modified_time( 'c', true, $post ),
+		);
+	}
+
+	/**
+	 * The description of a home page that lists the latest posts: it has no
+	 * page to take one from, so the tagline is all there is.
+	 *
+	 * @return string '' on any other view, on its later pages, or without a tagline.
+	 */
+	protected function posts_home_description(): string {
+		if ( ! is_front_page() || ! is_home() || is_paged() ) {
+			return '';
+		}
+
+		$global = (array) ( get_option( 'abds_seo_settings', array() )['global'] ?? array() );
+
+		return ABDS_SEO_Meta_Builder::tagline_description(
+			(string) get_bloginfo( 'description' ),
+			ABDS_SEO_Meta_Builder::description_max( $global['description_max'] ?? 0 )
 		);
 	}
 

@@ -171,9 +171,11 @@ class ABDS_SEO_Meta_Builder {
 	 * @param string $site_name             Blog name, only used when $description_template is set.
 	 * @param string $separator             Title separator, only used when $description_template is set.
 	 * @param int    $max                   Longest derived description.
+	 * @param string $front_tagline         Site tagline, passed for the front page only: the last resort
+	 *                                      when neither the excerpt nor the content has any text.
 	 * @return string Resolved description (may be '' when nothing to derive from).
 	 */
-	public static function resolve_description( string $seo_description, string $excerpt, string $content, string $description_template = '', string $post_title = '', string $site_name = '', string $separator = '-', int $max = self::DESCRIPTION_FALLBACK_MAX ): string {
+	public static function resolve_description( string $seo_description, string $excerpt, string $content, string $description_template = '', string $post_title = '', string $site_name = '', string $separator = '-', int $max = self::DESCRIPTION_FALLBACK_MAX, string $front_tagline = '' ): string {
 		$seo_description = trim( $seo_description );
 		if ( '' !== $seo_description ) {
 			return $seo_description;
@@ -199,7 +201,26 @@ class ABDS_SEO_Meta_Builder {
 			$source = self::clean_text( $content );
 		}
 
-		return '' === $source ? '' : self::truncate_on_word_boundary( $source, $max );
+		return '' === $source ? self::tagline_description( $front_tagline, $max ) : self::truncate_on_word_boundary( $source, $max );
+	}
+
+	/**
+	 * The site tagline as a description of the home page. WordPress's stock
+	 * tagline says nothing about the site, so it counts as no tagline.
+	 *
+	 * @param string $tagline Site tagline.
+	 * @param int    $max     Longest description.
+	 * @return string Description, '' when the tagline is empty or stock.
+	 */
+	public static function tagline_description( string $tagline, int $max = self::DESCRIPTION_FALLBACK_MAX ): string {
+		$text  = self::clean_text( $tagline );
+		$stock = array( 'Just another WordPress site', 'Ще один сайт на WordPress', 'Ещё один сайт на WordPress' );
+
+		if ( '' === $text || in_array( $text, $stock, true ) ) {
+			return '';
+		}
+
+		return self::truncate_on_word_boundary( $text, $max );
 	}
 
 	/**
